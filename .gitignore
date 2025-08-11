@@ -1,2 +1,153 @@
-build
+# ===================================================================
+#  Audiobookshelf-Kirigami
+#  C++/Qt/QML/Kirigami/CMake
+# ===================================================================
 
+# ---------- CMake / Build ----------
+/build*/
+cmake-build-*/
+out/
+install/
+compile_commands.json
+.ninja_deps
+.ninja_log
+CMakeCache.txt
+CMakeFiles/
+CPackConfig.cmake
+CPackSourceConfig.cmake
+Makefile
+*.ninja
+
+# ---------- Qt ----------
+*.pro.user*
+*.qmlproject.user*
+*.pri.user*
+*.pro.autosave
+*.qmlproject.autosave
+*.autosave
+moc_*.cpp
+qrc_*.cpp
+ui_*.h
+*.qmlc
+*.jsc
+*.qm
+*.moc
+Qt6*Config.cmake
+
+# ---------- QtCreator ----------
+*.user
+*.user.*
+.qtc_clangd/
+.qtcreator/
+.qtcsettings/
+CMakeLists.txt.user
+CMakeLists.txt.user.*
+.qmake.stash
+.qmake.cache
+
+# ---------- CLion ----------
+.idea/
+cmake-build-*/
+out/
+# (CLion also uses compile_commands.json, already listed)
+
+# ---------- Visual Studio / VS Code ----------
+.vscode/
+.vs/
+*.vcxproj*
+*.sln
+*.sdf
+*.opensdf
+*.suo
+*.userprefs
+*.VC.db
+*.VC.VC.opendb
+*.aps
+*.ipch/
+
+# ---------- KDevelop ----------
+.kdev4/
+*.kdev4
+.kateproject
+.kateproject.d
+
+# ---------- Kate ----------
+.kateproject
+.kateproject.d
+*.kate-swp
+
+# ---------- Eclipse CDT ----------
+.cproject
+.project
+.settings/
+build/
+
+# ---------- Sublime Text ----------
+*.sublime-project
+*.sublime-workspace
+
+# ---------- Vim / Neovim ----------
+*.swp
+*.swo
+*~
+.vim/
+.vimrc
+Session.vim
+
+# ---------- Emacs ----------
+*~
+\#*\#
+.\#*
+*.elc
+auto-save-list
+tramp
+.elc
+dir-locals.el
+
+# ---------- JetBrains Fleet ----------
+.fleet/
+
+# ---------- Language specifics ----------
+# C/C++
+*.o
+*.a
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.debug
+*.dSYM/
+*.gcov
+*.gcda
+*.gcno
+
+# QML cache
+.qmlc
+.jsc
+.cache/
+
+# ---------- OS ----------
+# Linux
+*~
+.directory
+.Trash-*
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.DocumentRevisions-V100
+.Spotlight-V100
+.TemporaryItems
+.Trashes
+.VolumeIcon.icns
+.com.apple.timemachine.donotpresent
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk

@@ -1,0 +1,28 @@
+---
+stages:
+  - build
+
+variables:
+  BUILD_DIR: "$CI_PROJECT_DIR/build"
+
+build:opensuse:
+  stage: build
+  image: opensuse/tumbleweed:latest
+  cache:
+    key: "$CI_COMMIT_REF_SLUG"
+    paths:
+      - $BUILD_DIR/.ccache
+  before_script:
+    - zypper --non-interactive refresh
+    - zypper --non-interactive install --type pattern devel_C_C++
+    - zypper --non-interactive install --force-resolution cmake ninja kf6-extra-cmake-modules qt6-base-devel qt6-declarative-devel kf6-kirigami-devel kf6-kconfig-devel ccache
+  script:
+    - cmake -B $BUILD_DIR -G Ninja
+        -DCMAKE_BUILD_TYPE=Release
+        -DCMAKE_C_COMPILER_LAUNCHER=ccache
+        -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+    - cmake --build $BUILD_DIR
+  artifacts:
+    expire_in: 1 week
+    paths:
+      - $BUILD_DIR/absigami

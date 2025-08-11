@@ -3,17 +3,20 @@ project(absigami VERSION 0.0.1)
 
 find_package(Qt6 REQUIRED COMPONENTS Core Quick Widgets)
 find_package(KF6Kirigami REQUIRED)
+find_package(KF6Config REQUIRED)
 
 qt_standard_project_setup()
 
-# 1. создаём исполняемый файл
 qt_add_executable(absigami src/main.cpp)
 
-# 2. подключаем QML-модуль к той же цели
 qt_add_qml_module(absigami
     URI abs
     VERSION 1.0
-    QML_FILES qml/main.qml
+    QML_FILES
+        qml/main.qml
+        qml/Settings.qml
+        qml/LoginPage.qml
+        qml/HomePage.qml
 )
 
 target_link_libraries(absigami
@@ -22,4 +25,6 @@ target_link_libraries(absigami
     Qt6::Quick
     Qt6::Widgets
     KF6::Kirigami
+    KF6::ConfigCore
+    KF6::ConfigQml
 )

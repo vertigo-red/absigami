@@ -1,0 +1,42 @@
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{h,hpp,c,cpp,hxx,cxx,cc,mm}]
+indent_style = space
+indent_size = 4
+max_line_length = 100
+curly_bracket_next_line = false
+spaces_around_operators = true
+spaces_around_brackets = true
+align_multiline_parameters = false
+
+[{CMakeLists.txt,*.cmake}]
+indent_style = space
+indent_size = 2
+max_line_length = 120
+
+[*.{qml,js,mjs}]
+indent_style = space
+indent_size = 2
+max_line_length = 100
+
+[*.json]
+indent_style = space
+indent_size = 2
+max_line_length = 120
+
+[*.{yml,yaml}]
+indent_style = space
+indent_size = 2
+max_line_length = 120
+
+[*.md]
+indent_style = space
+indent_size = 2
+max_line_length = 80
+trim_trailing_whitespace = false
