@@ -1,28 +1,44 @@
----
+# GitLab CI configuration for building the project using make on openSUSE
 stages:
   - build
+  - test
 
 variables:
-  BUILD_DIR: "$CI_PROJECT_DIR/build"
+  # Set the make target if needed (default to build)
+  MAKE_TARGET: "build"
+  # Set the openSUSE image version
+  DOCKER_IMAGE: "opensuse/leap:latest"
 
-build:opensuse:
+build_job:
   stage: build
-  image: opensuse/tumbleweed:latest
-  cache:
-    key: "$CI_COMMIT_REF_SLUG"
-    paths:
-      - $BUILD_DIR/.ccache
-  before_script:
-    - zypper --non-interactive refresh
-    - zypper --non-interactive install --type pattern devel_C_C++
-    - zypper --non-interactive install --force-resolution cmake ninja kf6-extra-cmake-modules qt6-base-devel qt6-declarative-devel kf6-kirigami-devel kf6-kconfig-devel ccache
+  image: $DOCKER_IMAGE
   script:
-    - cmake -B $BUILD_DIR -G Ninja
-        -DCMAKE_BUILD_TYPE=Release
-        -DCMAKE_C_COMPILER_LAUNCHER=ccache
-        -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-    - cmake --build $BUILD_DIR
+    # Update package list and install required build tools
+    - zypper refresh
+    - zypper install -y make gcc gcc-c++ libstdc++-devel
+    # Install additional build dependencies that might be needed
+    - zypper install -y git
+    # Build the project using make
+    - make $MAKE_TARGET
   artifacts:
-    expire_in: 1 week
     paths:
-      - $BUILD_DIR/absigami
+      - build/
+    expire_in: 1 week
+  only:
+    - main
+    - develop
+    - /^v\d+\.\d+\.\d+/
+
+test_job:
+  stage: test
+  image: $DOCKER_IMAGE
+  script:
+    # Update package list and install required tools
+    - zypper refresh
+    - zypper install -y make gcc gcc-c++ libstdc++-devel git
+    # Run tests if available
+    - make test
+  only:
+    - main
+    - develop
+    - /^v\d+\.\d+\d+$/

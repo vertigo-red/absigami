@@ -1,51 +1,92 @@
 import QtQuick
-import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
+import QtQuick.Controls 2.15 as Controls
+import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import abs 1.0
 
 Kirigami.ScrollablePage {
-    title: "Вход"
+    title: "Login"
 
-    Kirigami.FormLayout {
-        id: form
+    ColumnLayout {
         anchors.centerIn: parent
-        width: Kirigami.Units.gridUnit * 20
+        width: Math.min(parent.width - Kirigami.Units.gridUnit * 4,
+                        Kirigami.Units.gridUnit * 22)
+        spacing: Kirigami.Units.smallSpacing
 
-        TextField {
+        Kirigami.Heading {
+            text: "Absigami"
+            level: 1
+            Layout.alignment: Qt.AlignHCenter
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.largeSpacing
+        }
+
+        Controls.TextField {
             id: urlField
-            Kirigami.FormData.label: "Server"
+            placeholderText: "https://server.audiobookshelf.com"
             text: Settings.serverUrl || "https://demo.audiobookshelf.com"
+            Layout.fillWidth: true
             onTextChanged: Settings.serverUrl = text
         }
 
-        TextField {
+        Controls.TextField {
             id: userField
-            Kirigami.FormData.label: "Username"
+            placeholderText: "Username"
             text: Settings.username || ""
+            Layout.fillWidth: true
             onTextChanged: Settings.username = text
         }
 
-        TextField {
+        Controls.TextField {
             id: passField
-            Kirigami.FormData.label: "Password"
+            placeholderText: "Password"
             echoMode: TextInput.Password
+            Layout.fillWidth: true
         }
 
-        Button {
+        Item { height: Kirigami.Units.smallSpacing; width: 1 }
+
+        Controls.BusyIndicator {
+            id: spinner
+            running: false
+            Layout.alignment: Qt.AlignHCenter
+        }
+
+        Controls.Label {
+            id: errorLabel
+            color: Kirigami.Theme.negativeTextColor
+            visible: text !== ""
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+
+        Controls.Button {
             id: loginBtn
             text: "Login"
             enabled: userField.text !== "" && passField.text !== ""
+            Layout.fillWidth: true
             onClicked: {
-                Settings.token = "fake-jwt-" + userField.text
-                Kirigami.ApplicationWindow.window.onLoginSuccess(Settings.token)
+                errorLabel.text = ""
+                spinner.running = true
+                Api.login(urlField.text, userField.text, passField.text)
             }
         }
 
         Shortcut {
-                sequence: "Return"
-                onActivated: loginBtn.clicked()
-            }
+            sequence: "Return"
+            onActivated: loginBtn.clicked()
+        }
     }
 
+    Connections {
+        target: Api
+        function onLoginError(msg) {
+            spinner.running = false
+            errorLabel.text = msg
+        }
+    }
 }

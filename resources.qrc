@@ -1,8 +1,0 @@
-<RCC>
-  <qresource prefix="/abs">
-    <file>qml/main.qml</file>
-    <file>qml/LoginPage.qml</file>
-    <file>qml/HomePage.qml</file>
-    <file>qml/Settings.qml</file>
-  </qresource>
-</RCC>
