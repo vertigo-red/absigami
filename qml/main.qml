@@ -11,11 +11,15 @@ Kirigami.ApplicationWindow {
 
     readonly property QtObject player: playerItem
 
-    pageStack.initialPage: Settings.loggedIn
-        ? Qt.resolvedUrl("HomePage.qml")
-        : Qt.resolvedUrl("LoginPage.qml")
+    pageStack.initialPage: Qt.resolvedUrl("LoginPage.qml")
 
-    footer: Settings.loggedIn && root.player.source !== "" ? playerBar : null
+    Component.onCompleted: {
+        Api.restoreCredentials()
+        if (Api.loggedIn)
+            Api.authorize()
+    }
+
+    footer: Api.loggedIn && root.player.source !== "" ? playerBar : null
 
     readonly property QtObject playerBar: PlayerBar {
         player: root.player
@@ -24,10 +28,17 @@ Kirigami.ApplicationWindow {
     Connections {
         target: Api
         function onLoginSuccess(token) {
-            Settings.token = token
-            Settings.serverUrl = Api.serverUrl
+            Api.persistCredentials()
             pageStack.clear()
             pageStack.push(Qt.resolvedUrl("HomePage.qml"))
+        }
+        function onAuthorizeSuccess() {
+            pageStack.clear()
+            pageStack.push(Qt.resolvedUrl("HomePage.qml"))
+        }
+        function onAuthorizeError(msg) {
+            Api.clearPersistedCredentials()
+            Api.logout()
         }
     }
 
@@ -40,7 +51,7 @@ Kirigami.ApplicationWindow {
     }
 
     function logout() {
-        Settings.token = ""
+        Api.clearPersistedCredentials()
         Api.logout()
         pageStack.clear()
         pageStack.push(Qt.resolvedUrl("LoginPage.qml"))

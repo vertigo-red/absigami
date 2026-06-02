@@ -4,12 +4,14 @@ project(absigami VERSION 0.0.1)
 find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia)
 find_package(KF6Kirigami REQUIRED)
 find_package(KF6Config REQUIRED)
+find_package(KF6Wallet QUIET)
 
 qt_standard_project_setup()
 
 qt_add_executable(absigami
     src/main.cpp
     src/audiobookshelfapi.cpp
+    src/wallet.cpp
 )
 
 qt_add_qml_module(absigami
@@ -38,3 +40,8 @@ target_link_libraries(absigami
     KF6::ConfigCore
     KF6::ConfigQml
 )
+
+if(KF6Wallet_FOUND)
+    target_link_libraries(absigami PRIVATE KF6::Wallet)
+    target_compile_definitions(absigami PRIVATE HAS_KWALLET)
+endif()

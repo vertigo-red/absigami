@@ -6,6 +6,7 @@
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    app.setApplicationName(QStringLiteral("absigami"));
 
     qmlRegisterSingletonInstance<AudiobookshelfApi>("abs", 1, 0, "Api",
         new AudiobookshelfApi(&app));

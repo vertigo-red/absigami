@@ -1,6 +1,8 @@
 #include "audiobookshelfapi.h"
+#include "wallet.h"
 #include <QUrlQuery>
 #include <QUrl>
+#include <QSslError>
 
 AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     : QObject(parent)
@@ -59,19 +61,34 @@ QNetworkRequest AudiobookshelfApi::makeRequest(const QString &path) const
 
 void AudiobookshelfApi::handleReply(QNetworkReply *reply, std::function<void(const QJsonDocument &)> onSuccess, std::function<void(const QString &)> onError)
 {
+    connect(reply, &QNetworkReply::sslErrors, this, [reply](const QList<QSslError> &) {
+        reply->ignoreSslErrors();
+    });
+
     connect(reply, &QNetworkReply::finished, this, [this, reply, onSuccess, onError]() {
         reply->deleteLater();
+        int httpStatus = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
+
         if (reply->error() != QNetworkReply::NoError) {
             QString msg = reply->errorString();
             QByteArray body = reply->readAll();
+            QString requestedUrl = reply->url().toString();
+
             if (!body.isEmpty()) {
                 QJsonDocument doc = QJsonDocument::fromJson(body);
                 if (doc.isObject()) {
                     QJsonObject obj = doc.object();
-                    if (obj.contains(QStringLiteral("error")))
-                        msg = obj[QStringLiteral("error")].toString();
+                    QString err = obj.value(QStringLiteral("error")).toString();
+                    if (err.isEmpty())
+                        err = obj.value(QStringLiteral("message")).toString();
+                    if (!err.isEmpty())
+                        msg = err;
+                } else if (!body.trimmed().isEmpty()) {
+                    msg = QString::fromUtf8(body.left(200).trimmed());
                 }
             }
+            if (httpStatus > 0)
+                msg = QStringLiteral("[HTTP %1] %2\n\nURL: %3").arg(httpStatus).arg(msg).arg(requestedUrl);
             if (onError)
                 onError(msg);
             else
@@ -89,20 +106,26 @@ void AudiobookshelfApi::login(const QString &serverUrl, const QString &username,
 {
     setServerUrl(serverUrl);
 
-    QUrl url(m_serverUrl + QStringLiteral("/api/login"));
+    QUrl url(m_serverUrl + QStringLiteral("/login"));
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::ContentTypeHeader, QStringLiteral("application/json"));
+    req.setRawHeader("Accept", "application/json");
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute, QNetworkRequest::NoLessSafeRedirectPolicy);
 
     QJsonObject body;
     body[QStringLiteral("username")] = username;
     body[QStringLiteral("password")] = password;
 
     QNetworkReply *reply = m_nam->post(req, QJsonDocument(body).toJson(QJsonDocument::Compact));
+    connect(reply, &QNetworkReply::sslErrors, this, [reply](const QList<QSslError> &) {
+        reply->ignoreSslErrors();
+    });
 
     handleReply(reply, [this, username](const QJsonDocument &doc) {
         QJsonObject obj = doc.object();
-        m_token = obj[QStringLiteral("token")].toString();
-        m_username = obj[QStringLiteral("user")].toObject()[QStringLiteral("username")].toString();
+        QJsonObject user = obj[QStringLiteral("user")].toObject();
+        m_token = user[QStringLiteral("token")].toString();
+        m_username = user[QStringLiteral("username")].toString();
         if (m_username.isEmpty())
             m_username = username;
         emit usernameChanged();
@@ -111,6 +134,43 @@ void AudiobookshelfApi::login(const QString &serverUrl, const QString &username,
     }, [this](const QString &msg) {
         emit loginError(msg);
     });
+}
+
+void AudiobookshelfApi::authorize()
+{
+    QNetworkReply *reply = m_nam->get(makeRequest(QStringLiteral("/api/authorize")));
+    connect(reply, &QNetworkReply::sslErrors, this, [reply](const QList<QSslError> &) {
+        reply->ignoreSslErrors();
+    });
+    handleReply(reply, [this](const QJsonDocument &) {
+        emit authorizeSuccess();
+    }, [this](const QString &msg) {
+        m_token.clear();
+        emit loggedInChanged();
+        emit authorizeError(msg);
+    });
+}
+
+void AudiobookshelfApi::persistCredentials()
+{
+    Wallet::save(m_serverUrl, m_username, m_token);
+}
+
+void AudiobookshelfApi::restoreCredentials()
+{
+    auto c = Wallet::load();
+    if (!c.valid)
+        return;
+    setServerUrl(c.serverUrl);
+    m_username = c.username;
+    m_token = c.token;
+    emit usernameChanged();
+    emit loggedInChanged();
+}
+
+void AudiobookshelfApi::clearPersistedCredentials()
+{
+    Wallet::clear();
 }
 
 void AudiobookshelfApi::logout()

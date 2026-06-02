@@ -30,6 +30,10 @@ public:
     Q_INVOKABLE void fetchLibraries();
     Q_INVOKABLE void fetchLibraryItems(const QString &libraryId);
     Q_INVOKABLE void fetchItem(const QString &itemId);
+    Q_INVOKABLE void authorize();
+    Q_INVOKABLE void persistCredentials();
+    Q_INVOKABLE void restoreCredentials();
+    Q_INVOKABLE void clearPersistedCredentials();
     Q_INVOKABLE void updateProgress(const QString &libraryItemId, double currentTime, double duration);
     Q_INVOKABLE QString coverUrl(const QString &itemId) const;
     Q_INVOKABLE QString streamUrl(const QString &itemId, int trackIndex) const;
@@ -37,6 +41,8 @@ public:
 signals:
     void loginSuccess(const QString &token);
     void loginError(const QString &message);
+    void authorizeSuccess();
+    void authorizeError(const QString &message);
     void librariesFetched(const QVariantList &libraries);
     void libraryItemsFetched(const QVariantList &items);
     void itemFetched(const QVariantMap &item);

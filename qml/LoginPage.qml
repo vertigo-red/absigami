@@ -46,6 +46,7 @@ Kirigami.ScrollablePage {
             placeholderText: "Password"
             echoMode: TextInput.Password
             Layout.fillWidth: true
+            onAccepted: loginBtn.clicked()
         }
 
         Item { height: Kirigami.Units.smallSpacing; width: 1 }
@@ -56,12 +57,15 @@ Kirigami.ScrollablePage {
             Layout.alignment: Qt.AlignHCenter
         }
 
-        Controls.Label {
+        TextEdit {
             id: errorLabel
             color: Kirigami.Theme.negativeTextColor
+            text: ""
             visible: text !== ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true
+            selectByMouse: true
+            readOnly: true
         }
 
         Controls.Button {
@@ -74,11 +78,6 @@ Kirigami.ScrollablePage {
                 spinner.running = true
                 Api.login(urlField.text, userField.text, passField.text)
             }
-        }
-
-        Shortcut {
-            sequence: "Return"
-            onActivated: loginBtn.clicked()
         }
     }
 
