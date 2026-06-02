@@ -15,9 +15,10 @@ Kirigami.ApplicationWindow {
         ? Qt.resolvedUrl("HomePage.qml")
         : Qt.resolvedUrl("LoginPage.qml")
 
-    footer: PlayerBar {
+    footer: Settings.loggedIn && root.player.source !== "" ? playerBar : null
+
+    readonly property QtObject playerBar: PlayerBar {
         player: root.player
-        visible: Settings.loggedIn && root.player.source !== ""
     }
 
     Connections {
