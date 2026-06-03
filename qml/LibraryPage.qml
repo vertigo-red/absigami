@@ -357,6 +357,9 @@ Kirigami.Page {
     }
 
     Component.onCompleted: {
+        Api.emitCachedLibraryItems(libraryId)
+        Api.emitCachedPlaylists()
+        Api.emitCachedCollections(libraryId)
         Api.fetchLibraryItems(libraryId)
         Api.fetchPlaylists()
         Api.fetchCollections(libraryId)

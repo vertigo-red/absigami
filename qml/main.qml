@@ -29,10 +29,12 @@ Kirigami.ApplicationWindow {
         target: Api
         function onLoginSuccess(token) {
             Api.persistCredentials()
+            Api.startAutoSync()
             pageStack.clear()
             pageStack.push(Qt.resolvedUrl("HomePage.qml"))
         }
         function onAuthorizeSuccess() {
+            Api.startAutoSync()
             pageStack.clear()
             pageStack.push(Qt.resolvedUrl("HomePage.qml"))
         }

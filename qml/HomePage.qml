@@ -18,6 +18,7 @@ Kirigami.Page {
             icon.name: "system-log-out"
             text: "Logout"
             onTriggered: {
+                Api.stopAutoSync()
                 Api.clearPersistedCredentials()
                 Api.logout()
                 pageStack.clear()
@@ -165,6 +166,14 @@ Kirigami.Page {
             Controls.TabButton { text: "Authors" }
             Controls.TabButton { text: "Playlists" }
             Controls.TabButton { text: "Collections" }
+        }
+
+        Controls.ProgressBar {
+            id: loadingBar
+            Layout.fillWidth: true
+            indeterminate: true
+            visible: page.isLoading
+            height: Kirigami.Units.smallSpacing
         }
 
         Item {
@@ -496,27 +505,7 @@ Kirigami.Page {
                     visible: collectionsModel.count === 0
                     text: "No collections"
                 }
-            }
         }
-
-        Rectangle {
-                anchors.fill: parent
-                visible: page.isLoading
-                color: Kirigami.Theme.backgroundColor
-
-                ColumnLayout {
-                    anchors.centerIn: parent
-                    spacing: Kirigami.Units.largeSpacing
-                    Controls.BusyIndicator {
-                        running: true
-                        Layout.alignment: Qt.AlignHCenter
-                    }
-                    Controls.Label {
-                        text: "Loading..."
-                        Layout.alignment: Qt.AlignHCenter
-                        color: Kirigami.Theme.disabledTextColor
-                    }
-                }
             }
         }
     }
@@ -572,12 +561,17 @@ Kirigami.Page {
     }
 
     Component.onCompleted: {
+        Api.emitCachedLibraries()
         Api.fetchLibraries()
     }
 
     function loadLibrary(libId) {
         if (libId === currentLibraryId || !libId) return
         currentLibraryId = libId
+        Api.setCurrentLibraryId(libId)
+        Api.emitCachedLibraryItems(libId)
+        Api.emitCachedPlaylists()
+        Api.emitCachedCollections(libId)
         pendingRequests = 3
         isLoading = true
         Api.fetchLibraryItems(libId)

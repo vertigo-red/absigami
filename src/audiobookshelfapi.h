@@ -7,6 +7,9 @@
 #include <QJsonObject>
 #include <QJsonArray>
 
+class JsonCache;
+class QTimer;
+
 class AudiobookshelfApi : public QObject
 {
     Q_OBJECT
@@ -40,6 +43,16 @@ public:
     Q_INVOKABLE QString coverUrl(const QString &itemId) const;
     Q_INVOKABLE QString streamUrl(const QString &itemId, int trackIndex) const;
 
+    Q_INVOKABLE void setCurrentLibraryId(const QString &id);
+    Q_INVOKABLE void startAutoSync();
+    Q_INVOKABLE void stopAutoSync();
+
+    Q_INVOKABLE bool emitCachedLibraries();
+    Q_INVOKABLE bool emitCachedLibraryItems(const QString &libraryId);
+    Q_INVOKABLE bool emitCachedPlaylists();
+    Q_INVOKABLE bool emitCachedCollections(const QString &libraryId);
+    Q_INVOKABLE bool emitCachedItem(const QString &itemId);
+
 signals:
     void loginSuccess(const QString &token);
     void loginError(const QString &message);
@@ -60,8 +73,13 @@ private:
     QNetworkRequest makeRequest(const QString &path) const;
     void handleReply(QNetworkReply *reply, std::function<void(const QJsonDocument &)> onSuccess, std::function<void(const QString &)> onError = nullptr);
 
+    QString cacheKey(const QString &path) const;
+
     QNetworkAccessManager *m_nam;
+    JsonCache *m_cache;
+    QTimer *m_syncTimer;
     QString m_serverUrl;
     QString m_token;
     QString m_username;
+    QString m_currentLibraryId;
 };

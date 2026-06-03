@@ -10,6 +10,7 @@ qt_standard_project_setup()
 qt_add_executable(absigami
     src/main.cpp
     src/audiobookshelfapi.cpp
+    src/jsoncache.cpp
     src/wallet.cpp
 )
 
