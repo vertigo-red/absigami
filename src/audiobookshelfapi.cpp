@@ -48,11 +48,15 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     , m_cache(new JsonCache(this))
     , m_mediaCache(new MediaCache(this))
     , m_syncTimer(new QTimer(this))
-    , m_syncInterval(60) {
+    , m_syncInterval(60)
+    , m_progressInterval(30) {
     QSettings settings;
     m_syncInterval = settings.value(
         QStringLiteral("syncInterval"), 60).toInt();
     if (m_syncInterval < 10) m_syncInterval = 10;
+    m_progressInterval = settings.value(
+        QStringLiteral("progressInterval"), 30).toInt();
+    if (m_progressInterval < 5) m_progressInterval = 5;
     m_syncTimer->setInterval(m_syncInterval * 1000);
     connect(m_syncTimer, &QTimer::timeout,
         this, &AudiobookshelfApi::fetchLibraries);
@@ -242,6 +246,36 @@ void AudiobookshelfApi::resetSyncInterval() {
     setSyncInterval(60);
     QSettings settings;
     settings.remove(QStringLiteral("syncInterval"));
+}
+
+int AudiobookshelfApi::progressInterval() const {
+    return m_progressInterval;
+}
+
+int AudiobookshelfApi::savedProgressInterval() const {
+    QSettings settings;
+    return settings.value(
+        QStringLiteral("progressInterval"), 30).toInt();
+}
+
+void AudiobookshelfApi::setProgressInterval(int seconds) {
+    if (seconds < 5) seconds = 5;
+    if (m_progressInterval != seconds) {
+        m_progressInterval = seconds;
+        emit progressIntervalChanged();
+    }
+}
+
+void AudiobookshelfApi::saveProgressInterval() {
+    QSettings settings;
+    settings.setValue(
+        QStringLiteral("progressInterval"), m_progressInterval);
+}
+
+void AudiobookshelfApi::resetProgressInterval() {
+    setProgressInterval(30);
+    QSettings settings;
+    settings.remove(QStringLiteral("progressInterval"));
 }
 
 void AudiobookshelfApi::startAutoSync() {

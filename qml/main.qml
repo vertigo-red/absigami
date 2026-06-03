@@ -43,8 +43,10 @@ Kirigami.ApplicationWindow {
             QtObject {
                 id: settingsState
                 property int saved: Api.savedSyncInterval()
+                property int savedProgress: Api.savedProgressInterval()
+                property bool intervalDirty: intervalSpin.value !== saved
+                property bool progressIntervalDirty: progressIntervalSpin.value !== savedProgress
             }
-            property bool intervalDirty: intervalSpin.value !== settingsState.saved
 
             RowLayout {
                 Layout.fillWidth: true
@@ -64,14 +66,43 @@ Kirigami.ApplicationWindow {
                     value: settingsState.saved
                     editable: true
                     Layout.fillWidth: true
-                    font.bold: intervalDirty
+                    font.bold: settingsState.intervalDirty
 
                     onValueModified: Api.setSyncInterval(value)
                 }
 
                 Controls.Label {
                     text: "sec"
-                    font.bold: intervalDirty
+                    font.bold: settingsState.intervalDirty
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Label {
+                    text: "Progress interval:"
+                }
+
+                Controls.SpinBox {
+                    id: progressIntervalSpin
+                    from: 5
+                    to: 300
+                    stepSize: 5
+                    value: settingsState.savedProgress
+                    editable: true
+                    Layout.fillWidth: true
+                    font.bold: settingsState.progressIntervalDirty
+
+                    onValueModified: Api.setProgressInterval(value)
+                }
+
+                Controls.Label {
+                    text: "sec"
+                    font.bold: settingsState.progressIntervalDirty
                 }
             }
 
@@ -85,11 +116,17 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     text: "Save"
-                    enabled: intervalDirty
+                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty
                     Layout.fillWidth: true
                     onClicked: {
-                        settingsState.saved = intervalSpin.value
-                        Api.saveSyncInterval()
+                        if (settingsState.intervalDirty) {
+                            settingsState.saved = intervalSpin.value
+                            Api.saveSyncInterval()
+                        }
+                        if (settingsState.progressIntervalDirty) {
+                            settingsState.savedProgress = progressIntervalSpin.value
+                            Api.saveProgressInterval()
+                        }
                     }
                 }
 
@@ -99,6 +136,9 @@ Kirigami.ApplicationWindow {
                         intervalSpin.value = 60
                         Api.resetSyncInterval()
                         settingsState.saved = 60
+                        progressIntervalSpin.value = 30
+                        Api.resetProgressInterval()
+                        settingsState.savedProgress = 30
                     }
                 }
             }

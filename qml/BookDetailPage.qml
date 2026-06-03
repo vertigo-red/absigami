@@ -272,13 +272,20 @@ Kirigami.ScrollablePage {
 
     Timer {
         id: progressTimer
-        interval: 30000
+        interval: Math.max(1000, Api.progressInterval * 1000)
         repeat: true
         running: true
         onTriggered: {
             var eng = Api.playerEngine
             if (eng && eng.playing && eng.duration > 0)
                 Api.updateProgress(bookId, eng.position / 1000, eng.duration / 1000)
+        }
+    }
+
+    Connections {
+        target: Api
+        function onProgressIntervalChanged() {
+            progressTimer.interval = Math.max(1000, Api.progressInterval * 1000)
         }
     }
 
