@@ -70,3 +70,5 @@ else()
         "Install: kwallet-devel (KF5) or kf6-kwallet-devel (KF6)")
 endif()
 target_link_libraries(absigami PRIVATE ${KWALLET_LIBRARY})
+
+install(TARGETS absigami RUNTIME DESTINATION bin)
