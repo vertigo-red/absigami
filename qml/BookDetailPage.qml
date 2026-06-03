@@ -80,8 +80,9 @@ Kirigami.ScrollablePage {
                 label: model.title || "Track " + (index + 1)
                 subtitle: model.duration ? formatDuration(model.duration) : ""
                 onClicked: {
-                    page.window.player.source = Api.streamUrl(bookId, index)
-                    page.window.player.play()
+                    var win = Kirigami.ApplicationWindow.windowForObject(page)
+                    win.player.source = Api.streamUrl(bookId, index)
+                    win.player.play()
                 }
             }
         }

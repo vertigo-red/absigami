@@ -68,7 +68,7 @@ Kirigami.ScrollablePage {
                 }
             }
 
-            onClicked: page.window.navigateTo("BookDetailPage.qml", {
+            onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
                 bookId: model.id,
                 bookName: model.name,
                 bookAuthor: model.author

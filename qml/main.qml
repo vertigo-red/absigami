@@ -45,8 +45,4 @@ Kirigami.ApplicationWindow {
     AudioEngine {
         id: playerItem
     }
-
-    function navigateTo(page, props) {
-        pageStack.push(Qt.resolvedUrl(page), props)
-    }
 }
