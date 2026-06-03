@@ -32,6 +32,8 @@ Kirigami.Page {
     ListModel { id: authorModel }
     ListModel { id: playlistModel }
     ListModel { id: collectionsModel }
+    ListModel { id: inProgressBooksModel }
+    ListModel { id: inProgressSeriesModel }
 
     Component {
         id: bookDelegate
@@ -147,6 +149,7 @@ Kirigami.Page {
         Controls.TabBar {
             id: contentTabs
             Layout.fillWidth: true
+            Controls.TabButton { text: "In Progress" }
             Controls.TabButton { text: "All" }
             Controls.TabButton { text: "Series" }
             Controls.TabButton { text: "Authors" }
@@ -161,6 +164,143 @@ Kirigami.Page {
             StackLayout {
                 currentIndex: contentTabs.currentIndex
                 anchors.fill: parent
+
+                Flickable {
+                    id: inProgressFlickable
+                    contentHeight: inProgressColumn.height
+                    clip: true
+
+                    Column {
+                        id: inProgressColumn
+                        width: parent.width
+
+                        Kirigami.Heading {
+                            text: "Started Books"
+                            level: 2
+                            topPadding: Kirigami.Units.largeSpacing
+                            leftPadding: Kirigami.Units.largeSpacing
+                            rightPadding: Kirigami.Units.largeSpacing
+                            bottomPadding: Kirigami.Units.smallSpacing
+                        }
+
+                        ListView {
+                            model: inProgressBooksModel
+                            interactive: false
+                            height: contentHeight
+                            spacing: 0
+                            delegate: Kirigami.AbstractCard {
+                                width: inProgressColumn.width
+                                contentItem: RowLayout {
+                                    spacing: Kirigami.Units.largeSpacing
+
+                                    Item {
+                                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                                        Layout.alignment: Qt.AlignVCenter
+                                        Image {
+                                            id: coverImg
+                                            anchors.fill: parent
+                                            source: Api.coverUrl(model.id)
+                                            fillMode: Image.PreserveAspectFit
+                                            visible: status === Image.Ready
+                                        }
+                                        Kirigami.Icon {
+                                            anchors.fill: parent
+                                            source: "audio-x-generic"
+                                            visible: coverImg.status !== Image.Ready
+                                        }
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
+                                        spacing: Kirigami.Units.smallSpacing
+                                        Controls.Label {
+                                            text: model.name || "(untitled)"
+                                            font.weight: Font.Bold
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                        Controls.Label {
+                                            text: model.author || "Unknown author"
+                                            color: Kirigami.Theme.disabledTextColor
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+                                onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
+                                    bookId: model.id,
+                                    bookName: model.name,
+                                    bookAuthor: model.author
+                                })
+                            }
+                        }
+
+                        Item { height: Kirigami.Units.largeSpacing; width: parent.width }
+
+                        Kirigami.Separator { width: parent.width }
+
+                        Item { height: Kirigami.Units.largeSpacing; width: parent.width }
+
+                        Kirigami.Heading {
+                            text: "Series with Unstarted Books"
+                            level: 2
+                            leftPadding: Kirigami.Units.largeSpacing
+                            rightPadding: Kirigami.Units.largeSpacing
+                            bottomPadding: Kirigami.Units.smallSpacing
+                        }
+
+                        ListView {
+                            model: inProgressSeriesModel
+                            interactive: false
+                            height: contentHeight
+                            spacing: 0
+                            delegate: Kirigami.AbstractCard {
+                                width: inProgressColumn.width
+                                contentItem: ColumnLayout {
+                                    Layout.leftMargin: Kirigami.Units.largeSpacing
+                                    Layout.rightMargin: Kirigami.Units.largeSpacing
+                                    spacing: Kirigami.Units.smallSpacing
+                                    Controls.Label {
+                                        text: model.name || "(unnamed series)"
+                                        font.weight: Font.Bold
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                    Controls.Label {
+                                        text: model.startedCount + " of " + model.count + " books started"
+                                        color: Kirigami.Theme.disabledTextColor
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                                onClicked: {
+                                    var entry = inProgressSeriesModel.get(index)
+                                    var books = []
+                                    for (var i = 0; i < allItems.length; ++i) {
+                                        var item = allItems[i]
+                                        var metadata = (item.media || {}).metadata || {}
+                                        var sn = metadata.seriesName || ""
+                                        if (sn === entry.name)
+                                            books.push(item)
+                                    }
+                                    pageStack.push(filteredBooksComponent, {
+                                        filterName: entry.name,
+                                        books: books
+                                    })
+                                }
+                            }
+                        }
+
+                        Item { height: Kirigami.Units.largeSpacing; width: parent.width }
+
+                        Kirigami.PlaceholderMessage {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            visible: inProgressBooksModel.count === 0 && inProgressSeriesModel.count === 0
+                            text: "No in-progress books"
+                        }
+                    }
+                }
 
                 Kirigami.CardsListView {
                 model: bookModel
@@ -429,14 +569,21 @@ Kirigami.Page {
 
     function rebuildModels() {
         bookModel.clear()
+        inProgressBooksModel.clear()
         var seriesMap = ({})
         var authorMap = ({})
+        var inProgressSeriesMap = ({})
 
         function extractAuthorName(item) {
             var metadata = (item.media || {}).metadata || {}
             if (metadata.authorName) return metadata.authorName
             var authors = metadata.authors || []
             return authors.length > 0 ? authors[0].name || "" : ""
+        }
+
+        function isBookStarted(item) {
+            var progress = (item.media || {}).progress || {}
+            return (progress.currentTime || 0) > 0 || progress.isFinished === true
         }
 
         for (var i = 0; i < allItems.length; ++i) {
@@ -463,6 +610,26 @@ Kirigami.Page {
                     authorMap[an] = { name: an, count: 0 }
                 authorMap[an].count++
             }
+
+            if (isBookStarted(item)) {
+                inProgressBooksModel.append({
+                    id: item.id,
+                    name: metadata.title || item.id,
+                    author: an
+                })
+
+                if (sn) {
+                    if (!inProgressSeriesMap[sn])
+                        inProgressSeriesMap[sn] = { name: sn, count: 0, startedCount: 0 }
+                    inProgressSeriesMap[sn].startedCount++
+                }
+            }
+
+            if (sn) {
+                if (!inProgressSeriesMap[sn])
+                    inProgressSeriesMap[sn] = { name: sn, count: 0, startedCount: 0 }
+                inProgressSeriesMap[sn].count++
+            }
         }
 
         seriesModel.clear()
@@ -472,5 +639,12 @@ Kirigami.Page {
         authorModel.clear()
         for (var ak in authorMap)
             authorModel.append(authorMap[ak])
+
+        inProgressSeriesModel.clear()
+        for (var psk in inProgressSeriesMap) {
+            var ps = inProgressSeriesMap[psk]
+            if (ps.startedCount > 0 && ps.startedCount < ps.count)
+                inProgressSeriesModel.append({ name: ps.name, count: ps.count, startedCount: ps.startedCount })
+        }
     }
 }
