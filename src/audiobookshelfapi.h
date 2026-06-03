@@ -6,8 +6,11 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QJsonArray>
+#include <QMap>
+#include <QStringList>
 
 class JsonCache;
+class MediaCache;
 class QTimer;
 
 class AudiobookshelfApi : public QObject
@@ -29,6 +32,10 @@ public:
     Q_INVOKABLE void setToken(const QString &token);
     QString token() const;
 
+    Q_PROPERTY(QObject* playerEngine READ playerEngine WRITE setPlayerEngine NOTIFY playerEngineChanged)
+    void setPlayerEngine(QObject *engine);
+    QObject* playerEngine() const;
+
     Q_INVOKABLE void login(const QString &serverUrl, const QString &username, const QString &password);
     Q_INVOKABLE void logout();
     Q_INVOKABLE void fetchLibraries();
@@ -43,7 +50,20 @@ public:
     Q_INVOKABLE void updateProgress(const QString &libraryItemId, double currentTime, double duration);
     Q_INVOKABLE QString coverUrl(const QString &itemId) const;
     Q_INVOKABLE QString streamUrl(const QString &itemId, int trackIndex) const;
+    Q_INVOKABLE QString playbackUrl(const QString &itemId, int trackIndex) const;
+    Q_INVOKABLE QStringList trackInos(const QString &itemId) const;
 
+    // Media cache support
+    Q_INVOKABLE void cacheItem(const QString &itemId, int trackCount);
+    Q_INVOKABLE bool isTrackCached(const QString &itemId, int trackIndex) const;
+    Q_INVOKABLE QString localTrackUrl(const QString &itemId, int trackIndex) const;
+    Q_INVOKABLE double itemCacheProgress(const QString &itemId) const;
+    Q_INVOKABLE QStringList cachedMediaItems() const;
+    Q_INVOKABLE void removeCachedItem(const QString &itemId);
+    Q_INVOKABLE void clearMediaCache();
+    Q_INVOKABLE void cancelItemDownload(const QString &itemId);
+    Q_PROPERTY(int mediaCacheSize READ mediaCacheSize NOTIFY mediaCacheSizeChanged)
+    int mediaCacheSize() const;
     int syncInterval() const;
     Q_INVOKABLE int savedSyncInterval() const;
 
@@ -76,6 +96,15 @@ signals:
     void usernameChanged();
     void serverUrlChanged();
     void syncIntervalChanged();
+    void playerEngineChanged();
+
+    // Media cache signals
+    void mediaCacheTrackCached(const QString &itemId, int trackIndex);
+    void mediaCacheItemCached(const QString &itemId);
+    void mediaCacheItemProgress(const QString &itemId, double progress);
+    void mediaCacheSizeChanged();
+    void mediaCacheCleared();
+    void mediaCacheDownloadError(const QString &itemId, int trackIndex, const QString &error);
 
 private:
     QNetworkRequest makeRequest(const QString &path) const;
@@ -85,10 +114,13 @@ private:
 
     QNetworkAccessManager *m_nam;
     JsonCache *m_cache;
+    MediaCache *m_mediaCache;
+    QObject *m_playerEngine = nullptr;
     QTimer *m_syncTimer;
     QString m_serverUrl;
     QString m_token;
     QString m_username;
     QString m_currentLibraryId;
     int m_syncInterval;
+    QMap<QString, QStringList> m_trackInos;
 };

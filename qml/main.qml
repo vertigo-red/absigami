@@ -13,6 +13,14 @@ Kirigami.ApplicationWindow {
 
     readonly property QtObject player: playerItem
 
+    function formatBytes(bytes) {
+        if (bytes <= 0) return "0 B"
+        var units = ["B", "KB", "MB", "GB"]
+        var i = Math.floor(Math.log(bytes) / Math.log(1024))
+        if (i >= units.length) i = units.length - 1
+        return (bytes / Math.pow(1024, i)).toFixed(i > 0 ? 1 : 0) + " " + units[i]
+    }
+
     pageStack.initialPage: Qt.resolvedUrl("LoginPage.qml")
 
     globalDrawer: Kirigami.GlobalDrawer {
@@ -97,6 +105,51 @@ Kirigami.ApplicationWindow {
 
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            Kirigami.Heading {
+                text: "Media Cache"
+                level: 3
+                leftPadding: Kirigami.Units.largeSpacing
+                topPadding: Kirigami.Units.largeSpacing
+                bottomPadding: 0
+            }
+
+            Controls.Label {
+                text: "Cached: " + formatBytes(Api.mediaCacheSize)
+                leftPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing
+                color: Kirigami.Theme.disabledTextColor
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Button {
+                    icon.name: "edit-delete"
+                    text: "Clear Cache"
+                    Layout.fillWidth: true
+                    onClicked: {
+                        Api.clearMediaCache()
+                    }
+                }
+            }
+
+            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
+
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            Kirigami.Heading {
+                text: "Account"
+                level: 3
+                leftPadding: Kirigami.Units.largeSpacing
+                topPadding: Kirigami.Units.largeSpacing
+                bottomPadding: 0
+            }
+
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.largeSpacing
@@ -121,6 +174,7 @@ Kirigami.ApplicationWindow {
     }
 
     Component.onCompleted: {
+        Api.playerEngine = playerItem
         Api.restoreCredentials()
         if (Api.loggedIn) {
             Api.authorize()

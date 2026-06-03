@@ -24,6 +24,9 @@ Kirigami.ScrollablePage {
     property double bookDuration: 0.0
     property bool isFinished: false
     property var trackDurationsMs: []
+    property int trackCount: 0
+    property bool isCaching: false
+    property double cacheProgress: 0.0
 
     ColumnLayout {
         width: parent.width
@@ -112,17 +115,74 @@ Kirigami.ScrollablePage {
                     }
                 }
 
-                Controls.Button {
+                ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignHCenter
-                    Layout.maximumWidth: Kirigami.Units.gridUnit * 15
-                    text: {
-                        if (isFinished) return "Replay"
-                        if (savedProgress > 0) return "Resume"
-                        return "Play"
+                    Layout.maximumWidth: Kirigami.Units.gridUnit * 20
+                    spacing: Kirigami.Units.smallSpacing
+
+                    Controls.Button {
+                        Layout.fillWidth: true
+                        text: {
+                            if (isFinished) return "Replay"
+                            if (savedProgress > 0) return "Resume"
+                            return "Play"
+                        }
+                        icon.name: "media-playback-start"
+                        onClicked: startPlayback()
                     }
-                    icon.name: "media-playback-start"
-                    onClicked: startPlayback()
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+                        visible: bookId !== ""
+
+                        Controls.Button {
+                            id: cacheButton
+                            text: {
+                                if (isCaching) return "Downloading..."
+                                if (cacheProgress >= 1.0) return "Remove cache"
+                                return "Cache offline"
+                            }
+                            icon.name: {
+                                if (cacheProgress >= 1.0) return "edit-delete"
+                                return "document-save"
+                            }
+                            enabled: !isCaching
+                            Layout.fillWidth: true
+                            onClicked: {
+                                if (cacheProgress >= 1.0) {
+                                    Api.removeCachedItem(bookId)
+                                    cacheProgress = 0.0
+                                } else if (trackCount > 0) {
+                                    isCaching = true
+                                    Api.cacheItem(bookId, trackCount)
+                                }
+                            }
+                        }
+                    }
+
+                    Controls.ProgressBar {
+                        Layout.fillWidth: true
+                        visible: isCaching && cacheProgress < 1.0
+                        from: 0.0; to: 1.0
+                        value: cacheProgress
+                    }
+
+                    Controls.Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Qt.AlignHCenter
+                        text: {
+                            if (isCaching && cacheProgress < 1.0)
+                                return Math.round(cacheProgress * trackCount) + " / " + trackCount + " tracks"
+                            if (cacheProgress >= 1.0)
+                                return "Cached offline"
+                            return ""
+                        }
+                        color: Kirigami.Theme.disabledTextColor
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
+                        visible: text !== ""
+                    }
                 }
             }
         }
@@ -198,10 +258,11 @@ Kirigami.ScrollablePage {
                     Controls.ToolButton {
                         icon.name: "media-playback-start"
                         onClicked: {
-                            var win = Kirigami.ApplicationWindow.windowForObject(page)
-                            win.player.setBookInfo(bookName, index, trackDurationsMs)
-                            win.player.source = Api.streamUrl(bookId, index)
-                            win.player.play()
+                            var eng = Api.playerEngine
+                            if (!eng) return
+                            eng.setBookInfo(bookName, index, trackDurationsMs)
+                            eng.source = Api.playbackUrl(bookId, index)
+                            eng.play()
                         }
                     }
                 }
@@ -215,9 +276,9 @@ Kirigami.ScrollablePage {
         repeat: true
         running: true
         onTriggered: {
-            var w = Kirigami.ApplicationWindow.windowForObject(page)
-            if (w && w.player.playing && w.player.duration > 0)
-                Api.updateProgress(bookId, w.player.position / 1000, w.player.duration / 1000)
+            var eng = Api.playerEngine
+            if (eng && eng.playing && eng.duration > 0)
+                Api.updateProgress(bookId, eng.position / 1000, eng.duration / 1000)
         }
     }
 
@@ -243,7 +304,7 @@ Kirigami.ScrollablePage {
             bookDuration = progress.duration || media.duration || 0
             isFinished = progress.isFinished || false
 
-            var tracks = media.audioTracks || []
+            var tracks = media.audioFiles || []
             var durs = []
             tracksModel.clear()
             for (var i = 0; i < tracks.length; ++i) {
@@ -252,11 +313,49 @@ Kirigami.ScrollablePage {
                 var dur = track.duration || 0
                 durs.push(dur * 1000)
                 tracksModel.append({
-                    title: track.title || tMeta.title || "Track " + (i + 1),
+                    title: tMeta.filename || "Track " + (i + 1),
                     duration: dur
                 })
             }
             trackDurationsMs = durs
+            trackCount = tracks.length
+            cacheProgress = Api.itemCacheProgress(bookId)
+            isCaching = cacheProgress > 0.0 && cacheProgress < 1.0
+        }
+    }
+
+    Connections {
+        target: Api
+        function onMediaCacheItemProgress(itemId, progress) {
+            if (itemId === bookId) {
+                cacheProgress = progress
+                isCaching = progress < 1.0
+            }
+        }
+        function onMediaCacheTrackCached(itemId, trackIndex) {
+            if (itemId === bookId)
+                cacheProgress = Api.itemCacheProgress(bookId)
+        }
+        function onMediaCacheItemCached(itemId) {
+            if (itemId === bookId) {
+                cacheProgress = 1.0
+                isCaching = false
+            }
+        }
+        function onMediaCacheCleared() {
+            cacheProgress = 0.0
+            isCaching = false
+        }
+    }
+
+    Connections {
+        target: Api
+        function onMediaCacheDownloadError(itemId, trackIndex, error) {
+            if (itemId === bookId) {
+                isCaching = false
+                cacheProgress = Api.itemCacheProgress(bookId)
+                console.warn("Cache error for track", trackIndex, ":", error)
+            }
         }
     }
 
@@ -266,7 +365,8 @@ Kirigami.ScrollablePage {
     }
 
     function startPlayback() {
-        var win = Kirigami.ApplicationWindow.windowForObject(page)
+        var eng = Api.playerEngine
+        if (!eng) return
         var startTrack = 0
         var seekPos = 0
 
@@ -283,9 +383,9 @@ Kirigami.ScrollablePage {
             }
         }
 
-        win.player.setBookInfo(bookName, startTrack, trackDurationsMs)
-        win.player.source = Api.streamUrl(bookId, startTrack)
-        win.player.play()
+        eng.setBookInfo(bookName, startTrack, trackDurationsMs)
+        eng.source = Api.playbackUrl(bookId, startTrack)
+        eng.play()
 
         if (seekPos > 0) {
             resumeSeekTimer.seekPos = seekPos
@@ -299,9 +399,9 @@ Kirigami.ScrollablePage {
         repeat: false
         property double seekPos: 0
         onTriggered: {
-            var w = Kirigami.ApplicationWindow.windowForObject(page)
-            if (w && w.player.seekable) {
-                w.player.seek(seekPos)
+            var eng = Api.playerEngine
+            if (eng && eng.seekable) {
+                eng.seek(seekPos)
             } else {
                 resumeSeekTimer.start()
             }

@@ -8,7 +8,6 @@
 #include <KWallet/Wallet>
 #endif
 
-#include <QDebug>
 #include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -27,11 +26,8 @@ static KWallet::Wallet *openWallet() {
         if (name.isEmpty())
             continue;
         auto *w = KWallet::Wallet::openWallet(name, 0);
-        if (w) {
-            qDebug() << "KWallet: opened wallet" << name;
+        if (w)
             return w;
-        }
-        qDebug() << "KWallet: could not open" << name;
     }
     qWarning("KWallet: no wallet available"
              " — credentials cannot be stored");
@@ -64,8 +60,6 @@ void Wallet::save(const QString &serverUrl,
         QString::fromLatin1(KEY_DATA), QString::fromUtf8(data));
     if (ret != 0)
         qWarning("KWallet: writePassword failed");
-    else
-        qDebug() << "KWallet: credentials saved";
     delete wallet;
 }
 
@@ -117,6 +111,5 @@ void Wallet::clear() {
 
     wallet->setFolder(QString::fromLatin1(FOLDER));
     wallet->removeEntry(QString::fromLatin1(KEY_DATA));
-    qDebug() << "KWallet: credentials cleared";
     delete wallet;
 }

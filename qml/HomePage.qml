@@ -1015,19 +1015,6 @@ Kirigami.Page {
             var media = item.media || {}
             var metadata = media.metadata || {}
 
-            var rawSn = metadata.seriesName
-            var rawSeries = metadata.series
-            if (rawSn || (Array.isArray(rawSeries) && rawSeries.length > 0)) {
-                var seriesNames = ""
-                if (Array.isArray(rawSeries)) {
-                    for (var si = 0; si < rawSeries.length; si++) {
-                        if (si > 0) seriesNames += ", "
-                        seriesNames += rawSeries[si].name || "?"
-                    }
-                }
-                console.log("DEBUG: title=" + (metadata.title || "?") + " | seriesName=" + rawSn + " | series=[" + seriesNames + "]")
-            }
-
             bookEntries.push({
                 id: item.id,
                 name: metadata.title || item.id,

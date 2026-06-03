@@ -305,10 +305,6 @@ Kirigami.Page {
                     onClicked: {
                         var coll = collectionsModel.get(index)
                         var collBooks = coll.books || []
-                        console.log("Clicked collection:", coll.name, "books count:", collBooks.length)
-                        if (collBooks.length > 0) {
-                            console.log("First book keys:", Object.keys(collBooks[0]).join(","))
-                        }
                         pageStack.push(filteredBooksComponent, {
                             filterName: coll.name,
                             books: collBooks
@@ -443,19 +439,6 @@ Kirigami.Page {
             var item = allItems[i]
             var media = item.media || {}
             var metadata = media.metadata || {}
-
-            var rawSn = metadata.seriesName
-            var rawSeries = metadata.series
-            if (rawSn || (Array.isArray(rawSeries) && rawSeries.length > 0)) {
-                var seriesNames = ""
-                if (Array.isArray(rawSeries)) {
-                    for (var si = 0; si < rawSeries.length; si++) {
-                        if (si > 0) seriesNames += ", "
-                        seriesNames += rawSeries[si].name || "?"
-                    }
-                }
-                console.log("DEBUG: title=" + (metadata.title || "?") + " | seriesName=" + rawSn + " | series=[" + seriesNames + "]")
-            }
 
             bookEntries.push({
                 id: item.id,

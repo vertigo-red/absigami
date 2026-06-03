@@ -11,6 +11,7 @@ qt_add_executable(absigami
     src/main.cpp
     src/audiobookshelfapi.cpp
     src/jsoncache.cpp
+    src/mediacache.cpp
     src/wallet.cpp
 )
 
