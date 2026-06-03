@@ -2,13 +2,13 @@
 
 #include "mediacache.h"
 
-#include <algorithm>
-
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSslError>
 #include <QStandardPaths>
+
+#include <algorithm>
 
 MediaCache::MediaCache(QObject *parent) : QObject(parent) {
     QDir dir(cacheBasePath());
