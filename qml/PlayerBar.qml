@@ -12,7 +12,7 @@ Controls.Control {
     Kirigami.Theme.colorSet: Kirigami.Theme.Header
 
     contentItem: ColumnLayout {
-        spacing: 0
+        spacing: 2
 
         Controls.Label {
             text: player.currentTitle || ""
@@ -26,20 +26,48 @@ Controls.Control {
         }
 
         Controls.Slider {
-            id: seekSlider
+            id: bookSlider
+            from: 0; to: player.bookDuration > 0 ? player.bookDuration : 1
+            value: player.bookPosition
+            enabled: false
             Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            implicitHeight: 8
+
+            background: Rectangle {
+                height: 3
+                color: Kirigami.Theme.disabledTextColor
+                radius: 2
+                anchors.verticalCenter: parent.verticalCenter
+                Rectangle {
+                    width: parent.width * (bookSlider.visualPosition)
+                    height: parent.height
+                    color: Kirigami.Theme.highlightColor
+                    radius: 2
+                }
+            }
+        }
+
+        Controls.Slider {
+            id: chapterSlider
             from: 0; to: player.duration || 1
             value: player.position
             enabled: player.seekable
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            implicitHeight: 8
 
             onMoved: player.seek(value)
 
             background: Rectangle {
-                height: 4
+                height: 3
                 color: Kirigami.Theme.disabledTextColor
                 radius: 2
+                anchors.verticalCenter: parent.verticalCenter
                 Rectangle {
-                    width: seekSlider.visualPosition * parent.width
+                    width: parent.width * (chapterSlider.visualPosition)
                     height: parent.height
                     color: Kirigami.Theme.highlightColor
                     radius: 2
@@ -51,26 +79,37 @@ Controls.Control {
             Layout.fillWidth: true
             spacing: Kirigami.Units.smallSpacing
 
-            Controls.Label {
-                text: formatTime(player.position)
-                color: Kirigami.Theme.textColor
-                font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
-            }
-
             Item { Layout.fillWidth: true }
 
             Controls.ToolButton {
+                text: "-10"
+                implicitWidth: Kirigami.Units.iconSizes.medium
+                implicitHeight: Kirigami.Units.iconSizes.medium
+                onClicked: player.seek(Math.max(0, player.position - 10000))
+            }
+
+            Controls.ToolButton {
                 icon.name: player.playing ? "media-playback-pause" : "media-playback-start"
+                implicitWidth: Kirigami.Units.iconSizes.medium
+                implicitHeight: Kirigami.Units.iconSizes.medium
                 onClicked: player.playing ? player.pause() : player.play()
             }
 
-            Item { Layout.fillWidth: true }
-
-            Controls.Label {
-                text: formatTime(player.duration)
-                color: Kirigami.Theme.textColor
-                font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
+            Controls.ToolButton {
+                text: "+10"
+                implicitWidth: Kirigami.Units.iconSizes.medium
+                implicitHeight: Kirigami.Units.iconSizes.medium
+                onClicked: player.seek(Math.min(player.duration, player.position + 10000))
             }
+
+            Item { Layout.fillWidth: true }
+        }
+
+        Controls.Label {
+            text: formatTime(player.position) + " / " + formatTime(player.duration)
+            color: Kirigami.Theme.textColor
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
+            Layout.alignment: Qt.AlignHCenter
         }
     }
 

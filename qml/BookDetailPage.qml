@@ -23,6 +23,7 @@ Kirigami.ScrollablePage {
     property double savedProgress: 0.0
     property double bookDuration: 0.0
     property bool isFinished: false
+    property var trackDurationsMs: []
 
     ColumnLayout {
         width: parent.width
@@ -198,7 +199,7 @@ Kirigami.ScrollablePage {
                         icon.name: "media-playback-start"
                         onClicked: {
                             var win = Kirigami.ApplicationWindow.windowForObject(page)
-                            win.player.currentTitle = page.bookName
+                            win.player.setBookInfo(bookName, index, trackDurationsMs)
                             win.player.source = Api.streamUrl(bookId, index)
                             win.player.play()
                         }
@@ -243,15 +244,19 @@ Kirigami.ScrollablePage {
             isFinished = progress.isFinished || false
 
             var tracks = media.audioTracks || []
+            var durs = []
             tracksModel.clear()
             for (var i = 0; i < tracks.length; ++i) {
                 var track = tracks[i]
                 var tMeta = track.metadata || {}
+                var dur = track.duration || 0
+                durs.push(dur * 1000)
                 tracksModel.append({
                     title: track.title || tMeta.title || "Track " + (i + 1),
-                    duration: track.duration || 0
+                    duration: dur
                 })
             }
+            trackDurationsMs = durs
         }
     }
 
@@ -266,8 +271,8 @@ Kirigami.ScrollablePage {
 
         if (savedProgress > 0 && !isFinished) {
             var cum = 0
-            for (var i = 0; i < tracksModel.count; ++i) {
-                var td = tracksModel.get(i).duration || 0
+            for (var i = 0; i < trackDurationsMs.length; ++i) {
+                var td = trackDurationsMs[i] / 1000
                 if (cum + td > savedProgress) {
                     startTrack = i
                     seekPos = (savedProgress - cum) * 1000
@@ -277,7 +282,7 @@ Kirigami.ScrollablePage {
             }
         }
 
-        win.player.currentTitle = page.bookName
+        win.player.setBookInfo(bookName, startTrack, trackDurationsMs)
         win.player.source = Api.streamUrl(bookId, startTrack)
         win.player.play()
 
