@@ -37,8 +37,8 @@ Kirigami.ApplicationWindow {
             pageStack.push(Qt.resolvedUrl("HomePage.qml"))
         }
         function onAuthorizeError(msg) {
-            Api.clearPersistedCredentials()
-            Api.logout()
+            pageStack.clear()
+            pageStack.push(Qt.resolvedUrl("LoginPage.qml"), { errorMessage: msg })
         }
     }
 
@@ -48,12 +48,5 @@ Kirigami.ApplicationWindow {
 
     function navigateTo(page, props) {
         pageStack.push(Qt.resolvedUrl(page), props)
-    }
-
-    function logout() {
-        Api.clearPersistedCredentials()
-        Api.logout()
-        pageStack.clear()
-        pageStack.push(Qt.resolvedUrl("LoginPage.qml"))
     }
 }

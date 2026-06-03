@@ -14,7 +14,12 @@ Kirigami.ScrollablePage {
         Kirigami.Action {
             icon.name: "system-log-out"
             text: "Logout"
-            onTriggered: page.window.logout()
+            onTriggered: {
+                Api.clearPersistedCredentials()
+                Api.logout()
+                pageStack.clear()
+                pageStack.push(Qt.resolvedUrl("LoginPage.qml"))
+            }
         }
     ]
 

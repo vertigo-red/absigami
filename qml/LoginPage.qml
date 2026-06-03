@@ -7,6 +7,8 @@ import abs 1.0
 Kirigami.ScrollablePage {
     title: "Login"
 
+    property string errorMessage: ""
+
     ColumnLayout {
         anchors.centerIn: parent
         width: Math.min(parent.width - Kirigami.Units.gridUnit * 4,
@@ -60,7 +62,7 @@ Kirigami.ScrollablePage {
         TextEdit {
             id: errorLabel
             color: Kirigami.Theme.negativeTextColor
-            text: ""
+            text: errorMessage
             visible: text !== ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true

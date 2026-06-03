@@ -138,7 +138,7 @@ void AudiobookshelfApi::login(const QString &serverUrl, const QString &username,
 
 void AudiobookshelfApi::authorize()
 {
-    QNetworkReply *reply = m_nam->get(makeRequest(QStringLiteral("/api/authorize")));
+    QNetworkReply *reply = m_nam->get(makeRequest(QStringLiteral("/api/me")));
     connect(reply, &QNetworkReply::sslErrors, this, [reply](const QList<QSslError> &) {
         reply->ignoreSslErrors();
     });
