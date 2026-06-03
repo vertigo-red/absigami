@@ -18,6 +18,8 @@ Kirigami.Page {
         Kirigami.Action {
             icon.name: "edit-find"
             text: "Search"
+            checkable: true
+            checked: searchVisible
             onTriggered: {
                 searchVisible = !searchVisible
                 if (searchVisible)
