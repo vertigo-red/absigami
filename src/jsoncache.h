@@ -1,13 +1,15 @@
+// Copyright 2024 <Copyright Owner>
+
 #pragma once
 
-#include <QObject>
-#include <QJsonDocument>
 #include <QDir>
+#include <QJsonDocument>
+#include <QObject>
 
-class JsonCache : public QObject
-{
+class JsonCache : public QObject {
     Q_OBJECT
-public:
+
+ public:
     explicit JsonCache(QObject *parent = nullptr);
 
     void save(const QString &key, const QJsonDocument &doc);
@@ -16,7 +18,7 @@ public:
     void remove(const QString &key);
     void clear();
 
-private:
+ private:
     QString sanitizeKey(const QString &key) const;
     QString filePath(const QString &key) const;
     QDir m_cacheDir;

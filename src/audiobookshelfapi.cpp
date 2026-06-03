@@ -1,42 +1,43 @@
 // Copyright 2024 <Copyright Owner>
 
 #include "audiobookshelfapi.h"
-#include "jsoncache.h"
-#include "mediacache.h"
 
+#include <QMetaType>
+#include <QSettings>
 #include <QSslError>
+#include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
-#include <QTimer>
-#include <QSettings>
-#include <QVariantMap>
 #include <QVariantList>
-#include <QMetaType>
+#include <QVariantMap>
 
+#include "jsoncache.h"
+#include "mediacache.h"
 #include "wallet.h"
 
-static QVariantMap stripNullValues(const QVariantMap &in)
-{
+static QVariantMap stripNullValues(const QVariantMap &in) {
     QVariantMap out;
     for (auto it = in.begin(); it != in.end(); ++it) {
         if (it.value().isNull())
             continue;
-        if (it.value().typeId() == QMetaType::QVariantMap)
+        if (it.value().typeId() == QMetaType::QVariantMap) {
             out.insert(it.key(), stripNullValues(it.value().toMap()));
-        else if (it.value().typeId() == QMetaType::QVariantList) {
+        } else if (it.value().typeId() == QMetaType::QVariantList) {
             QVariantList cleaned;
             for (const QVariant &v : it.value().toList()) {
                 if (v.isNull())
                     continue;
-                if (v.typeId() == QMetaType::QVariantMap)
+                if (v.typeId() == QMetaType::QVariantMap) {
                     cleaned.append(stripNullValues(v.toMap()));
-                else
+                } else {
                     cleaned.append(v);
+                }
             }
             if (!cleaned.isEmpty())
                 out.insert(it.key(), cleaned);
-        } else
+        } else {
             out.insert(it.key(), it.value());
+        }
     }
     return out;
 }
@@ -47,14 +48,14 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     , m_cache(new JsonCache(this))
     , m_mediaCache(new MediaCache(this))
     , m_syncTimer(new QTimer(this))
-    , m_syncInterval(60)
-{
+    , m_syncInterval(60) {
     QSettings settings;
     m_syncInterval = settings.value(
         QStringLiteral("syncInterval"), 60).toInt();
     if (m_syncInterval < 10) m_syncInterval = 10;
     m_syncTimer->setInterval(m_syncInterval * 1000);
-    connect(m_syncTimer, &QTimer::timeout, this, &AudiobookshelfApi::fetchLibraries);
+    connect(m_syncTimer, &QTimer::timeout,
+        this, &AudiobookshelfApi::fetchLibraries);
     connect(m_syncTimer, &QTimer::timeout, this, [this]() {
         if (!m_currentLibraryId.isEmpty()) {
             fetchLibraryItems(m_currentLibraryId);
@@ -86,8 +87,11 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
             emit mediaCacheCleared();
         });
     connect(m_mediaCache, &MediaCache::downloadError, this,
-        [this](const QString &itemId, int trackIndex, const QString &error) {
-            emit mediaCacheDownloadError(itemId, trackIndex, error);
+        [this](const QString &itemId,
+               int trackIndex,
+               const QString &error) {
+            emit mediaCacheDownloadError(
+                itemId, trackIndex, error);
         });
 }
 
@@ -157,17 +161,20 @@ void AudiobookshelfApi::handleReply(
             QString requestedUrl = reply->url().toString();
 
             if (!body.isEmpty()) {
-                QJsonDocument doc = QJsonDocument::fromJson(body);
+                QJsonDocument doc =
+                    QJsonDocument::fromJson(body);
                 if (doc.isObject()) {
                     QJsonObject obj = doc.object();
                     QString err = obj.value(
                         QStringLiteral("error")).toString();
                     if (err.isEmpty())
                         err = obj.value(
-                            QStringLiteral("message")).toString();
+                            QStringLiteral("message"))
+                            .toString();
                     if (!err.isEmpty())
                         msg = err;
-                } else if (!body.trimmed().isEmpty()) {
+                } else if (
+                    !body.trimmed().isEmpty()) {
                     msg = QString::fromUtf8(
                         body.left(200).trimmed());
                 }
@@ -175,7 +182,9 @@ void AudiobookshelfApi::handleReply(
             if (httpStatus > 0)
                 msg = QStringLiteral(
                     "[HTTP %1] %2\n\nURL: %3")
-                    .arg(httpStatus).arg(msg).arg(requestedUrl);
+                    .arg(httpStatus)
+                    .arg(msg)
+                    .arg(requestedUrl);
             if (onError)
                 onError(msg);
             else
@@ -189,8 +198,7 @@ void AudiobookshelfApi::handleReply(
     });
 }
 
-QString AudiobookshelfApi::cacheKey(const QString &path) const
-{
+QString AudiobookshelfApi::cacheKey(const QString &path) const {
     QString key = m_serverUrl + path;
     int idx = key.indexOf(QLatin1Char('?'));
     if (idx >= 0)
@@ -198,25 +206,22 @@ QString AudiobookshelfApi::cacheKey(const QString &path) const
     return key;
 }
 
-void AudiobookshelfApi::setCurrentLibraryId(const QString &id)
-{
+void AudiobookshelfApi::setCurrentLibraryId(
+    const QString &id) {
     m_currentLibraryId = id;
 }
 
-int AudiobookshelfApi::syncInterval() const
-{
+int AudiobookshelfApi::syncInterval() const {
     return m_syncInterval;
 }
 
-int AudiobookshelfApi::savedSyncInterval() const
-{
+int AudiobookshelfApi::savedSyncInterval() const {
     QSettings settings;
     return settings.value(
         QStringLiteral("syncInterval"), 60).toInt();
 }
 
-void AudiobookshelfApi::setSyncInterval(int seconds)
-{
+void AudiobookshelfApi::setSyncInterval(int seconds) {
     if (seconds < 10) seconds = 10;
     if (m_syncInterval != seconds) {
         m_syncInterval = seconds;
@@ -227,32 +232,28 @@ void AudiobookshelfApi::setSyncInterval(int seconds)
     }
 }
 
-void AudiobookshelfApi::saveSyncInterval()
-{
+void AudiobookshelfApi::saveSyncInterval() {
     QSettings settings;
-    settings.setValue(QStringLiteral("syncInterval"), m_syncInterval);
+    settings.setValue(
+        QStringLiteral("syncInterval"), m_syncInterval);
 }
 
-void AudiobookshelfApi::resetSyncInterval()
-{
+void AudiobookshelfApi::resetSyncInterval() {
     setSyncInterval(60);
     QSettings settings;
     settings.remove(QStringLiteral("syncInterval"));
 }
 
-void AudiobookshelfApi::startAutoSync()
-{
+void AudiobookshelfApi::startAutoSync() {
     if (!m_syncTimer->isActive())
         m_syncTimer->start();
 }
 
-void AudiobookshelfApi::stopAutoSync()
-{
+void AudiobookshelfApi::stopAutoSync() {
     m_syncTimer->stop();
 }
 
-bool AudiobookshelfApi::emitCachedLibraries()
-{
+bool AudiobookshelfApi::emitCachedLibraries() {
     QJsonDocument doc = m_cache->load(
         cacheKey(QStringLiteral("/api/libraries")));
     if (doc.isNull()) return false;
@@ -260,14 +261,14 @@ bool AudiobookshelfApi::emitCachedLibraries()
         QStringLiteral("libraries")].toArray();
     QVariantList out;
     for (const QJsonValue &v : arr)
-        out.append(stripNullValues(v.toObject().toVariantMap()));
+        out.append(stripNullValues(
+            v.toObject().toVariantMap()));
     emit librariesFetched(out);
     return true;
 }
 
 bool AudiobookshelfApi::emitCachedLibraryItems(
-    const QString &libraryId)
-{
+    const QString &libraryId) {
     QString path = QStringLiteral(
         "/api/libraries/%1/items").arg(libraryId);
     QJsonDocument doc = m_cache->load(cacheKey(path));
@@ -276,13 +277,13 @@ bool AudiobookshelfApi::emitCachedLibraryItems(
         QStringLiteral("results")].toArray();
     QVariantList out;
     for (const QJsonValue &v : arr)
-        out.append(stripNullValues(v.toObject().toVariantMap()));
+        out.append(stripNullValues(
+            v.toObject().toVariantMap()));
     emit libraryItemsFetched(out);
     return true;
 }
 
-bool AudiobookshelfApi::emitCachedPlaylists()
-{
+bool AudiobookshelfApi::emitCachedPlaylists() {
     QJsonDocument doc = m_cache->load(
         cacheKey(QStringLiteral("/api/playlists")));
     if (doc.isNull()) return false;
@@ -290,14 +291,14 @@ bool AudiobookshelfApi::emitCachedPlaylists()
         QStringLiteral("playlists")).toArray();
     QVariantList out;
     for (const QJsonValue &v : arr)
-        out.append(stripNullValues(v.toObject().toVariantMap()));
+        out.append(stripNullValues(
+            v.toObject().toVariantMap()));
     emit playlistsFetched(out);
     return true;
 }
 
 bool AudiobookshelfApi::emitCachedCollections(
-    const QString &libraryId)
-{
+    const QString &libraryId) {
     QString path = QStringLiteral(
         "/api/libraries/%1/collections").arg(libraryId);
     QJsonDocument doc = m_cache->load(cacheKey(path));
@@ -310,24 +311,27 @@ bool AudiobookshelfApi::emitCachedCollections(
             QStringLiteral("collections")).toArray();
     QVariantList out;
     for (const QJsonValue &v : arr)
-        out.append(stripNullValues(v.toObject().toVariantMap()));
+        out.append(stripNullValues(
+            v.toObject().toVariantMap()));
     emit collectionsFetched(out);
     return true;
 }
 
-bool AudiobookshelfApi::emitCachedItem(const QString &itemId)
-{
+bool AudiobookshelfApi::emitCachedItem(
+    const QString &itemId) {
     QString path = QStringLiteral(
         "/api/items/%1").arg(itemId);
     QJsonDocument doc = m_cache->load(cacheKey(path));
     if (doc.isNull()) return false;
-    emit itemFetched(stripNullValues(doc.object().toVariantMap()));
+    emit itemFetched(stripNullValues(
+        doc.object().toVariantMap()));
     return true;
 }
 
-void AudiobookshelfApi::login(const QString &serverUrl,
-                               const QString &username,
-                               const QString &password) {
+void AudiobookshelfApi::login(
+    const QString &serverUrl,
+    const QString &username,
+    const QString &password) {
     setServerUrl(serverUrl);
 
     QUrl url(m_serverUrl + QStringLiteral("/login"));
@@ -335,15 +339,17 @@ void AudiobookshelfApi::login(const QString &serverUrl,
     req.setHeader(QNetworkRequest::ContentTypeHeader,
                   QStringLiteral("application/json"));
     req.setRawHeader("Accept", "application/json");
-    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
-                     QNetworkRequest::NoLessSafeRedirectPolicy);
+    req.setAttribute(
+        QNetworkRequest::RedirectPolicyAttribute,
+        QNetworkRequest::NoLessSafeRedirectPolicy);
 
     QJsonObject body;
     body[QStringLiteral("username")] = username;
     body[QStringLiteral("password")] = password;
 
     QNetworkReply *reply = m_nam->post(
-        req, QJsonDocument(body).toJson(QJsonDocument::Compact));
+        req, QJsonDocument(body).toJson(
+            QJsonDocument::Compact));
     connect(reply, &QNetworkReply::sslErrors, this,
             [reply](const QList<QSslError> &) {
                 reply->ignoreSslErrors();
@@ -354,7 +360,8 @@ void AudiobookshelfApi::login(const QString &serverUrl,
             QJsonObject obj = doc.object();
             QJsonObject user = obj[
                 QStringLiteral("user")].toObject();
-            m_token = user[QStringLiteral("token")].toString();
+            m_token = user[
+                QStringLiteral("token")].toString();
             m_username = user[
                 QStringLiteral("username")].toString();
             if (m_username.isEmpty())
@@ -420,12 +427,15 @@ void AudiobookshelfApi::fetchLibraries() {
     QNetworkReply *reply = m_nam->get(
         makeRequest(QStringLiteral("/api/libraries")));
     handleReply(reply, [this](const QJsonDocument &doc) {
-        m_cache->save(cacheKey(QStringLiteral("/api/libraries")), doc);
+        m_cache->save(
+            cacheKey(QStringLiteral("/api/libraries")),
+            doc);
         QJsonArray arr = doc.object()[
             QStringLiteral("libraries")].toArray();
         QVariantList out;
         for (const QJsonValue &v : arr)
-            out.append(stripNullValues(v.toObject().toVariantMap()));
+            out.append(stripNullValues(
+                v.toObject().toVariantMap()));
         emit librariesFetched(out);
     });
 }
@@ -433,9 +443,11 @@ void AudiobookshelfApi::fetchLibraries() {
 void AudiobookshelfApi::fetchLibraryItems(
     const QString &libraryId) {
     QString path = QStringLiteral(
-        "/api/libraries/%1/items?expanded=1").arg(libraryId);
+        "/api/libraries/%1/items?expanded=1")
+        .arg(libraryId);
     QNetworkReply *reply = m_nam->get(makeRequest(path));
-    handleReply(reply, [this, libraryId](const QJsonDocument &doc) {
+    handleReply(reply,
+        [this, libraryId](const QJsonDocument &doc) {
         QString cachePath = QStringLiteral(
             "/api/libraries/%1/items").arg(libraryId);
         m_cache->save(cacheKey(cachePath), doc);
@@ -443,15 +455,18 @@ void AudiobookshelfApi::fetchLibraryItems(
             QStringLiteral("results")].toArray();
         QVariantList out;
         for (const QJsonValue &v : arr)
-            out.append(stripNullValues(v.toObject().toVariantMap()));
+            out.append(stripNullValues(
+                v.toObject().toVariantMap()));
         emit libraryItemsFetched(out);
     });
 }
 
 void AudiobookshelfApi::fetchItem(const QString &itemId) {
-    QString path = QStringLiteral("/api/items/%1").arg(itemId);
+    QString path = QStringLiteral(
+        "/api/items/%1").arg(itemId);
     QNetworkReply *reply = m_nam->get(makeRequest(path));
-    handleReply(reply, [this, itemId](const QJsonDocument &doc) {
+    handleReply(reply,
+        [this, itemId](const QJsonDocument &doc) {
         QString cachePath = QStringLiteral(
             "/api/items/%1").arg(itemId);
         m_cache->save(cacheKey(cachePath), doc);
@@ -469,7 +484,8 @@ void AudiobookshelfApi::fetchItem(const QString &itemId) {
         if (!inos.isEmpty())
             m_trackInos[itemId] = inos;
 
-        emit itemFetched(stripNullValues(root.toVariantMap()));
+        emit itemFetched(stripNullValues(
+            root.toVariantMap()));
     });
 }
 
@@ -477,12 +493,15 @@ void AudiobookshelfApi::fetchPlaylists() {
     QNetworkReply *reply = m_nam->get(
         makeRequest(QStringLiteral("/api/playlists")));
     handleReply(reply, [this](const QJsonDocument &doc) {
-        m_cache->save(cacheKey(QStringLiteral("/api/playlists")), doc);
+        m_cache->save(
+            cacheKey(QStringLiteral("/api/playlists")),
+            doc);
         QJsonArray arr = doc.object().value(
             QStringLiteral("playlists")).toArray();
         QVariantList out;
         for (const QJsonValue &v : arr)
-            out.append(stripNullValues(v.toObject().toVariantMap()));
+            out.append(stripNullValues(
+                v.toObject().toVariantMap()));
         emit playlistsFetched(out);
     });
 }
@@ -490,22 +509,27 @@ void AudiobookshelfApi::fetchPlaylists() {
 void AudiobookshelfApi::fetchCollections(
     const QString &libraryId) {
     QString path = QStringLiteral(
-        "/api/libraries/%1/collections?minified=0&expanded=1")
+        "/api/libraries/%1/collections"
+        "?minified=0&expanded=1")
         .arg(libraryId);
     QNetworkReply *reply = m_nam->get(makeRequest(path));
-    handleReply(reply, [this, libraryId](const QJsonDocument &doc) {
+    handleReply(reply,
+        [this, libraryId](const QJsonDocument &doc) {
         QString cachePath = QStringLiteral(
-            "/api/libraries/%1/collections").arg(libraryId);
+            "/api/libraries/%1/collections")
+            .arg(libraryId);
         m_cache->save(cacheKey(cachePath), doc);
         QJsonObject obj = doc.object();
         QJsonArray arr = obj.value(
             QStringLiteral("results")).toArray();
         if (arr.isEmpty())
             arr = obj.value(
-                QStringLiteral("collections")).toArray();
+                QStringLiteral("collections"))
+                .toArray();
         QVariantList out;
         for (const QJsonValue &v : arr)
-            out.append(stripNullValues(v.toObject().toVariantMap()));
+            out.append(stripNullValues(
+                v.toObject().toVariantMap()));
         emit collectionsFetched(out);
     });
 }
@@ -514,11 +538,13 @@ void AudiobookshelfApi::updateProgress(
     const QString &libraryItemId,
     double currentTime,
     double duration) {
-    bool isFinished = (duration > 0 && currentTime >= duration - 5);
+    bool isFinished =
+        (duration > 0 && currentTime >= duration - 5);
 
     QString path = QStringLiteral(
         "/api/me/progress/%1").arg(libraryItemId);
-    QNetworkReply *reply = m_nam->sendCustomRequest(makeRequest(path),
+    QNetworkReply *reply = m_nam->sendCustomRequest(
+        makeRequest(path),
         "PATCH",
         QJsonDocument(QJsonObject{
             {QStringLiteral("duration"), duration},
@@ -535,14 +561,12 @@ QString AudiobookshelfApi::playbackUrl(
     return streamUrl(itemId, trackIndex);
 }
 
-int AudiobookshelfApi::mediaCacheSize() const
-{
+int AudiobookshelfApi::mediaCacheSize() const {
     return m_mediaCache->totalSize();
 }
 
 void AudiobookshelfApi::cacheItem(
-    const QString &itemId, int trackCount)
-{
+    const QString &itemId, int trackCount) {
     m_mediaCache->setServerUrl(m_serverUrl);
     m_mediaCache->setToken(m_token);
     QStringList inos = m_trackInos.value(itemId);
@@ -550,55 +574,47 @@ void AudiobookshelfApi::cacheItem(
 }
 
 bool AudiobookshelfApi::isTrackCached(
-    const QString &itemId, int trackIndex) const
-{
-    return m_mediaCache->isTrackCached(itemId, trackIndex);
+    const QString &itemId, int trackIndex) const {
+    return m_mediaCache->isTrackCached(
+        itemId, trackIndex);
 }
 
 QString AudiobookshelfApi::localTrackUrl(
-    const QString &itemId, int trackIndex) const
-{
+    const QString &itemId, int trackIndex) const {
     return m_mediaCache->localUrl(itemId, trackIndex);
 }
 
 double AudiobookshelfApi::itemCacheProgress(
-    const QString &itemId) const
-{
+    const QString &itemId) const {
     return m_mediaCache->itemProgress(itemId);
 }
 
-QStringList AudiobookshelfApi::cachedMediaItems() const
-{
+QStringList AudiobookshelfApi::cachedMediaItems() const {
     return m_mediaCache->cachedItems();
 }
 
 void AudiobookshelfApi::removeCachedItem(
-    const QString &itemId)
-{
+    const QString &itemId) {
     m_mediaCache->removeItem(itemId);
 }
 
-void AudiobookshelfApi::clearMediaCache()
-{
+void AudiobookshelfApi::clearMediaCache() {
     m_mediaCache->clearCache();
 }
 
 void AudiobookshelfApi::cancelItemDownload(
-    const QString &itemId)
-{
+    const QString &itemId) {
     m_mediaCache->cancelDownload(itemId);
 }
 
-void AudiobookshelfApi::setPlayerEngine(QObject *engine)
-{
+void AudiobookshelfApi::setPlayerEngine(QObject *engine) {
     if (m_playerEngine != engine) {
         m_playerEngine = engine;
         emit playerEngineChanged();
     }
 }
 
-QObject* AudiobookshelfApi::playerEngine() const
-{
+QObject* AudiobookshelfApi::playerEngine() const {
     return m_playerEngine;
 }
 
@@ -607,7 +623,8 @@ QString AudiobookshelfApi::coverUrl(
     if (m_serverUrl.isEmpty() || itemId.isEmpty())
         return {};
     return m_serverUrl + QStringLiteral(
-        "/api/items/%1/cover?token=%2").arg(itemId, m_token);
+        "/api/items/%1/cover?token=%2")
+        .arg(itemId, m_token);
 }
 
 QString AudiobookshelfApi::streamUrl(
@@ -622,7 +639,7 @@ QString AudiobookshelfApi::streamUrl(
         .arg(itemId, inos.at(trackIndex), m_token);
 }
 
-QStringList AudiobookshelfApi::trackInos(const QString &itemId) const
-{
+QStringList AudiobookshelfApi::trackInos(
+    const QString &itemId) const {
     return m_trackInos.value(itemId);
 }

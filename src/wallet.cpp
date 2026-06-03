@@ -30,13 +30,13 @@ static KWallet::Wallet *openWallet() {
             return w;
     }
     qWarning("KWallet: no wallet available"
-             " — credentials cannot be stored");
+             " - credentials cannot be stored");
     return nullptr;
 }
 
 void Wallet::save(const QString &serverUrl,
-                   const QString &username,
-                   const QString &token) {
+                  const QString &username,
+                  const QString &token) {
     auto *wallet = openWallet();
     if (!wallet)
         return;

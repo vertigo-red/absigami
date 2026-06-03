@@ -1,15 +1,16 @@
+// Copyright 2024 <Copyright Owner>
+
 #include "mediacache.h"
 
-#include <QStandardPaths>
+#include <algorithm>
+
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
 #include <QSslError>
-#include <algorithm>
+#include <QStandardPaths>
 
-MediaCache::MediaCache(QObject *parent)
-    : QObject(parent)
-{
+MediaCache::MediaCache(QObject *parent) : QObject(parent) {
     QDir dir(cacheBasePath());
     if (!dir.exists())
         dir.mkpath(QStringLiteral("."));
@@ -17,44 +18,39 @@ MediaCache::MediaCache(QObject *parent)
     loadManifest();
 }
 
-void MediaCache::setNetworkAccessManager(QNetworkAccessManager *nam)
-{
+void MediaCache::setNetworkAccessManager(
+    QNetworkAccessManager *nam) {
     m_nam = nam;
 }
 
-void MediaCache::setServerUrl(const QString &url)
-{
+void MediaCache::setServerUrl(const QString &url) {
     m_serverUrl = url;
 }
 
-void MediaCache::setToken(const QString &token)
-{
+void MediaCache::setToken(const QString &token) {
     m_token = token;
 }
 
-QString MediaCache::cacheBasePath() const
-{
+QString MediaCache::cacheBasePath() const {
     return QStandardPaths::writableLocation(
         QStandardPaths::CacheLocation) + QStringLiteral("/media");
 }
 
-QString MediaCache::manifestFilePath() const
-{
+QString MediaCache::manifestFilePath() const {
     return cacheBasePath() + QStringLiteral("/manifest.json");
 }
 
-QString MediaCache::itemDirPath(const QString &itemId) const
-{
+QString MediaCache::itemDirPath(const QString &itemId) const {
     return cacheBasePath() + QStringLiteral("/") + itemId;
 }
 
-QString MediaCache::trackFilePath(const QString &itemId, int trackIndex) const
-{
-    return itemDirPath(itemId) + QStringLiteral("/") + QString::number(trackIndex);
+QString MediaCache::trackFilePath(
+    const QString &itemId, int trackIndex) const {
+    return itemDirPath(itemId) + QStringLiteral("/")
+        + QString::number(trackIndex);
 }
 
-void MediaCache::loadManifest()
-{
+void MediaCache::loadManifest() {
     m_manifest.clear();
     m_totalSize = 0;
 
@@ -97,12 +93,13 @@ void MediaCache::loadManifest()
     }
 }
 
-void MediaCache::saveManifest()
-{
+void MediaCache::saveManifest() {
     QJsonObject root;
-    for (auto it = m_manifest.begin(); it != m_manifest.end(); ++it) {
+    for (auto it = m_manifest.begin(); it != m_manifest.end();
+         ++it) {
         QJsonObject entry;
-        entry[QStringLiteral("totalTracks")] = it.value().totalTracks;
+        entry[QStringLiteral("totalTracks")]
+            = it.value().totalTracks;
 
         QJsonArray cached;
         QJsonObject sizes;
@@ -122,14 +119,17 @@ void MediaCache::saveManifest()
 
     QFile file(manifestFilePath());
     if (file.open(QIODevice::WriteOnly))
-        file.write(QJsonDocument(root).toJson(QJsonDocument::Compact));
+        file.write(
+            QJsonDocument(root).toJson(QJsonDocument::Compact));
 }
 
-void MediaCache::cacheItem(const QString &itemId, int trackCount, const QStringList &trackInos)
-{
+void MediaCache::cacheItem(
+    const QString &itemId, int trackCount,
+    const QStringList &trackInos) {
     if (!m_nam || m_serverUrl.isEmpty() || m_token.isEmpty()) {
         emit downloadError(itemId, -1,
-            QStringLiteral("MediaCache not properly configured"));
+            QStringLiteral(
+                "MediaCache not properly configured"));
         return;
     }
 
@@ -143,7 +143,8 @@ void MediaCache::cacheItem(const QString &itemId, int trackCount, const QStringL
         if (!state.cachedTracks.contains(i)) {
             bool alreadyQueued = false;
             for (const auto &pd : m_downloadQueue) {
-                if (pd.itemId == itemId && pd.trackIndex == i) {
+                if (pd.itemId == itemId
+                    && pd.trackIndex == i) {
                     alreadyQueued = true;
                     break;
                 }
@@ -164,50 +165,48 @@ void MediaCache::cacheItem(const QString &itemId, int trackCount, const QStringL
         downloadNextTrack();
 }
 
-bool MediaCache::isTrackCached(const QString &itemId, int trackIndex) const
-{
+bool MediaCache::isTrackCached(
+    const QString &itemId, int trackIndex) const {
     auto it = m_manifest.find(itemId);
     if (it == m_manifest.end())
         return false;
     return it.value().cachedTracks.contains(trackIndex);
 }
 
-QString MediaCache::localUrl(const QString &itemId, int trackIndex) const
-{
+QString MediaCache::localUrl(
+    const QString &itemId, int trackIndex) const {
     QString path = trackFilePath(itemId, trackIndex);
     if (QFile::exists(path))
         return QUrl::fromLocalFile(path).toString();
     return {};
 }
 
-QString MediaCache::tryGetLocalUrl(const QString &itemId, int trackIndex) const
-{
+QString MediaCache::tryGetLocalUrl(
+    const QString &itemId, int trackIndex) const {
     return localUrl(itemId, trackIndex);
 }
 
-double MediaCache::itemProgress(const QString &itemId) const
-{
+double MediaCache::itemProgress(const QString &itemId) const {
     auto it = m_manifest.find(itemId);
     if (it == m_manifest.end())
         return 0.0;
     if (it.value().totalTracks == 0)
         return 0.0;
-    return (double)it.value().cachedTracks.size()
-        / (double)it.value().totalTracks;
+    return static_cast<double>(it.value().cachedTracks.size())
+        / static_cast<double>(it.value().totalTracks);
 }
 
-QStringList MediaCache::cachedItems() const
-{
+QStringList MediaCache::cachedItems() const {
     QStringList result;
-    for (auto it = m_manifest.begin(); it != m_manifest.end(); ++it) {
+    for (auto it = m_manifest.begin(); it != m_manifest.end();
+         ++it) {
         if (!it.value().cachedTracks.isEmpty())
             result.append(it.key());
     }
     return result;
 }
 
-void MediaCache::removeItem(const QString &itemId)
-{
+void MediaCache::removeItem(const QString &itemId) {
     QDir dir(itemDirPath(itemId));
     if (dir.exists())
         dir.removeRecursively();
@@ -225,9 +224,7 @@ void MediaCache::removeItem(const QString &itemId)
     emit totalSizeChanged();
 }
 
-void MediaCache::clearCache()
-{
-    // Cancel any active download
+void MediaCache::clearCache() {
     cancelDownload(m_downloadingItemId);
 
     m_downloadQueue.clear();
@@ -241,23 +238,20 @@ void MediaCache::clearCache()
     m_manifest.clear();
     m_totalSize = 0;
 
-    // Write empty manifest
     saveManifest();
     emit cacheCleared();
     emit totalSizeChanged();
 }
 
-void MediaCache::cancelDownload(const QString &itemId)
-{
-    // Remove from queue
+void MediaCache::cancelDownload(const QString &itemId) {
     m_downloadQueue.erase(
-        std::remove_if(m_downloadQueue.begin(), m_downloadQueue.end(),
+        std::remove_if(m_downloadQueue.begin(),
+            m_downloadQueue.end(),
             [&](const PendingDownload &pd) {
                 return pd.itemId == itemId;
             }),
         m_downloadQueue.end());
 
-    // Cancel active download if it matches
     if (m_downloading && m_downloadingItemId == itemId) {
         if (m_downloadReply) {
             m_downloadReply->abort();
@@ -275,13 +269,11 @@ void MediaCache::cancelDownload(const QString &itemId)
     }
 }
 
-int MediaCache::totalSize() const
-{
+int MediaCache::totalSize() const {
     return static_cast<int>(m_totalSize);
 }
 
-void MediaCache::downloadNextTrack()
-{
+void MediaCache::downloadNextTrack() {
     if (m_downloadQueue.isEmpty()) {
         m_downloading = false;
         return;
@@ -300,7 +292,9 @@ void MediaCache::downloadNextTrack()
     m_downloadFile = new QFile(path, this);
     if (!m_downloadFile->open(QIODevice::WriteOnly)) {
         emit downloadError(next.itemId, next.trackIndex,
-            QStringLiteral("Cannot open file for writing: %1").arg(path));
+            QStringLiteral(
+                "Cannot open file for writing: %1")
+                .arg(path));
         delete m_downloadFile;
         m_downloadFile = nullptr;
         downloadNextTrack();
@@ -310,7 +304,8 @@ void MediaCache::downloadNextTrack()
     QString ino = next.trackIno;
     if (ino.isEmpty()) {
         QStringList inos = m_trackInos.value(next.itemId);
-        if (next.trackIndex >= 0 && next.trackIndex < inos.size())
+        if (next.trackIndex >= 0
+            && next.trackIndex < inos.size())
             ino = inos.at(next.trackIndex);
     }
     QString urlStr = m_serverUrl + QStringLiteral(
@@ -332,7 +327,8 @@ void MediaCache::downloadNextTrack()
     connect(m_downloadReply, &QNetworkReply::readyRead, this,
         [this]() {
             if (m_downloadFile && m_downloadReply)
-                m_downloadFile->write(m_downloadReply->readAll());
+                m_downloadFile->write(
+                    m_downloadReply->readAll());
         });
 
     connect(m_downloadReply, &QNetworkReply::finished, this,
@@ -345,7 +341,8 @@ void MediaCache::downloadNextTrack()
 
             bool success = false;
             if (m_downloadReply
-                && m_downloadReply->error() == QNetworkReply::NoError) {
+                && m_downloadReply->error()
+                    == QNetworkReply::NoError) {
                 success = true;
             }
 
@@ -365,7 +362,8 @@ void MediaCache::downloadNextTrack()
                 ItemCacheState &state = m_manifest[itemId];
                 state.cachedTracks.insert(trackIndex);
 
-                QFileInfo fi(trackFilePath(itemId, trackIndex));
+                QFileInfo fi(
+                    trackFilePath(itemId, trackIndex));
                 qint64 fileSize = fi.size();
                 state.trackSizes[trackIndex] = fileSize;
                 m_totalSize += fileSize;
@@ -373,7 +371,8 @@ void MediaCache::downloadNextTrack()
                 saveManifest();
 
                 emit trackCached(itemId, trackIndex);
-                emit itemCacheProgress(itemId, itemProgress(itemId));
+                emit itemCacheProgress(
+                    itemId, itemProgress(itemId));
                 emit totalSizeChanged();
 
                 if (itemProgress(itemId) >= 1.0)
@@ -382,7 +381,8 @@ void MediaCache::downloadNextTrack()
                 QString errMsg = m_downloadReply
                     ? m_downloadReply->errorString()
                     : QStringLiteral("Unknown error");
-                emit downloadError(itemId, trackIndex, errMsg);
+                emit downloadError(
+                    itemId, trackIndex, errMsg);
             }
 
             m_downloadingItemId.clear();
@@ -391,12 +391,13 @@ void MediaCache::downloadNextTrack()
         });
 }
 
-void MediaCache::refreshTotalSize()
-{
+void MediaCache::refreshTotalSize() {
     m_totalSize = 0;
-    for (auto it = m_manifest.begin(); it != m_manifest.end(); ++it) {
+    for (auto it = m_manifest.begin(); it != m_manifest.end();
+         ++it) {
         for (auto sizeIt = it.value().trackSizes.begin();
-             sizeIt != it.value().trackSizes.end(); ++sizeIt) {
+             sizeIt != it.value().trackSizes.end();
+             ++sizeIt) {
             m_totalSize += sizeIt.value();
         }
     }

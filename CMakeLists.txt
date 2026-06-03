@@ -73,4 +73,10 @@ else()
 endif()
 target_link_libraries(absigami PRIVATE ${KWALLET_LIBRARY})
 
+qt_add_resources(absigami "app_resources"
+    PREFIX "/"
+    BASE "${CMAKE_CURRENT_SOURCE_DIR}"
+    FILES audiobookshelf.svg
+)
+
 install(TARGETS absigami RUNTIME DESTINATION bin)

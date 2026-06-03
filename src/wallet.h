@@ -1,3 +1,5 @@
+// Copyright 2024 <Copyright Owner>
+
 #pragma once
 
 #include <QString>
@@ -9,10 +11,11 @@ struct Credentials {
     bool valid = false;
 };
 
-class Wallet
-{
-public:
-    static void save(const QString &serverUrl, const QString &username, const QString &token);
+class Wallet {
+ public:
+    static void save(const QString &serverUrl,
+                     const QString &username,
+                     const QString &token);
     static Credentials load();
     static void clear();
 };

@@ -16,4 +16,4 @@ run:
 	./build/absigami
 
 lint:
-	cpplint ./src/*.{cpp,h}
+	cpplint --root=src ./src/*.{cpp,h}
