@@ -279,8 +279,7 @@ Kirigami.Page {
                                     var books = []
                                     for (var i = 0; i < allItems.length; ++i) {
                                         var item = allItems[i]
-                                        var metadata = (item.media || {}).metadata || {}
-                                        var sn = metadata.seriesName || ""
+                                        var sn = extractSeriesName(item)
                                         if (sn === entry.name)
                                             books.push(item)
                                     }
@@ -336,8 +335,7 @@ Kirigami.Page {
                         var books = []
                         for (var i = 0; i < allItems.length; ++i) {
                             var item = allItems[i]
-                            var metadata = (item.media || {}).metadata || {}
-                            var sn = metadata.seriesName || ""
+                            var sn = extractSeriesName(item)
                             if (sn === entry.name)
                                 books.push(item)
                         }
@@ -567,6 +565,34 @@ Kirigami.Page {
         Api.fetchCollections(libId)
     }
 
+    function stripSeriesNumber(name) {
+        return name.replace(/\s*#[\w.,]+\s*$/, "")
+    }
+
+    function extractSeriesName(item) {
+        var metadata = (item.media || {}).metadata || {}
+        var sn = metadata.seriesName
+        if (typeof sn === "string" && sn.length > 0)
+            return stripSeriesNumber(sn)
+        var series = metadata.series
+        if (typeof series === "object" && series !== null) {
+            if (Array.isArray(series)) {
+                if (series.length > 0) {
+                    var entry = series[0]
+                    if (typeof entry === "object" && entry)
+                        return stripSeriesNumber(entry.name || "")
+                    if (typeof entry === "string")
+                        return stripSeriesNumber(entry)
+                }
+            } else {
+                var name = series.name || series.Name || series.title || series.Title || ""
+                if (name)
+                    return stripSeriesNumber(name)
+            }
+        }
+        return ""
+    }
+
     function rebuildModels() {
         bookModel.clear()
         inProgressBooksModel.clear()
@@ -591,13 +617,26 @@ Kirigami.Page {
             var media = item.media || {}
             var metadata = media.metadata || {}
 
+            var rawSn = metadata.seriesName
+            var rawSeries = metadata.series
+            if (rawSn || (Array.isArray(rawSeries) && rawSeries.length > 0)) {
+                var seriesNames = ""
+                if (Array.isArray(rawSeries)) {
+                    for (var si = 0; si < rawSeries.length; si++) {
+                        if (si > 0) seriesNames += ", "
+                        seriesNames += rawSeries[si].name || "?"
+                    }
+                }
+                console.log("DEBUG: title=" + (metadata.title || "?") + " | seriesName=" + rawSn + " | series=[" + seriesNames + "]")
+            }
+
             bookModel.append({
                 id: item.id,
                 name: metadata.title || item.id,
                 author: extractAuthorName(item)
             })
 
-            var sn = metadata.seriesName || ""
+            var sn = extractSeriesName(item)
             if (sn) {
                 if (!seriesMap[sn])
                     seriesMap[sn] = { name: sn, count: 0 }
