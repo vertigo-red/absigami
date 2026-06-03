@@ -7,6 +7,7 @@
 #include <QUrl>
 #include <QUrlQuery>
 #include <QTimer>
+#include <QSettings>
 
 #include "wallet.h"
 
@@ -15,8 +16,13 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     , m_nam(new QNetworkAccessManager(this))
     , m_cache(new JsonCache(this))
     , m_syncTimer(new QTimer(this))
+    , m_syncInterval(60)
 {
-    m_syncTimer->setInterval(60000);
+    QSettings settings;
+    m_syncInterval = settings.value(
+        QStringLiteral("syncInterval"), 60).toInt();
+    if (m_syncInterval < 10) m_syncInterval = 10;
+    m_syncTimer->setInterval(m_syncInterval * 1000);
     connect(m_syncTimer, &QTimer::timeout, this, &AudiobookshelfApi::fetchLibraries);
     connect(m_syncTimer, &QTimer::timeout, this, [this]() {
         if (!m_currentLibraryId.isEmpty()) {
@@ -137,6 +143,43 @@ QString AudiobookshelfApi::cacheKey(const QString &path) const
 void AudiobookshelfApi::setCurrentLibraryId(const QString &id)
 {
     m_currentLibraryId = id;
+}
+
+int AudiobookshelfApi::syncInterval() const
+{
+    return m_syncInterval;
+}
+
+int AudiobookshelfApi::savedSyncInterval() const
+{
+    QSettings settings;
+    return settings.value(
+        QStringLiteral("syncInterval"), 60).toInt();
+}
+
+void AudiobookshelfApi::setSyncInterval(int seconds)
+{
+    if (seconds < 10) seconds = 10;
+    if (m_syncInterval != seconds) {
+        m_syncInterval = seconds;
+        m_syncTimer->setInterval(seconds * 1000);
+        if (m_syncTimer->isActive())
+            m_syncTimer->start();
+        emit syncIntervalChanged();
+    }
+}
+
+void AudiobookshelfApi::saveSyncInterval()
+{
+    QSettings settings;
+    settings.setValue(QStringLiteral("syncInterval"), m_syncInterval);
+}
+
+void AudiobookshelfApi::resetSyncInterval()
+{
+    setSyncInterval(60);
+    QSettings settings;
+    settings.remove(QStringLiteral("syncInterval"));
 }
 
 void AudiobookshelfApi::startAutoSync()

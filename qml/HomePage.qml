@@ -15,15 +15,9 @@ Kirigami.Page {
 
     actions: [
         Kirigami.Action {
-            icon.name: "system-log-out"
-            text: "Logout"
-            onTriggered: {
-                Api.stopAutoSync()
-                Api.clearPersistedCredentials()
-                Api.logout()
-                pageStack.clear()
-                pageStack.push(Qt.resolvedUrl("LoginPage.qml"))
-            }
+            icon.name: "view-refresh"
+            text: "Sync"
+            onTriggered: forceSync()
         }
     ]
 
@@ -577,6 +571,15 @@ Kirigami.Page {
         Api.fetchLibraryItems(libId)
         Api.fetchPlaylists()
         Api.fetchCollections(libId)
+    }
+
+    function forceSync() {
+        if (!currentLibraryId) return
+        pendingRequests = 3
+        isLoading = true
+        Api.fetchLibraryItems(currentLibraryId)
+        Api.fetchPlaylists()
+        Api.fetchCollections(currentLibraryId)
     }
 
     function stripSeriesNumber(name) {

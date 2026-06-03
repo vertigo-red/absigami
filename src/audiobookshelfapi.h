@@ -16,6 +16,7 @@ class AudiobookshelfApi : public QObject
     Q_PROPERTY(bool loggedIn READ isLoggedIn NOTIFY loggedInChanged)
     Q_PROPERTY(QString username READ username NOTIFY usernameChanged)
     Q_PROPERTY(QString serverUrl READ serverUrl WRITE setServerUrl NOTIFY serverUrlChanged)
+    Q_PROPERTY(int syncInterval READ syncInterval WRITE setSyncInterval NOTIFY syncIntervalChanged)
 
 public:
     explicit AudiobookshelfApi(QObject *parent = nullptr);
@@ -43,7 +44,13 @@ public:
     Q_INVOKABLE QString coverUrl(const QString &itemId) const;
     Q_INVOKABLE QString streamUrl(const QString &itemId, int trackIndex) const;
 
+    int syncInterval() const;
+    Q_INVOKABLE int savedSyncInterval() const;
+
     Q_INVOKABLE void setCurrentLibraryId(const QString &id);
+    Q_INVOKABLE void setSyncInterval(int seconds);
+    Q_INVOKABLE void saveSyncInterval();
+    Q_INVOKABLE void resetSyncInterval();
     Q_INVOKABLE void startAutoSync();
     Q_INVOKABLE void stopAutoSync();
 
@@ -68,6 +75,7 @@ signals:
     void loggedInChanged();
     void usernameChanged();
     void serverUrlChanged();
+    void syncIntervalChanged();
 
 private:
     QNetworkRequest makeRequest(const QString &path) const;
@@ -82,4 +90,5 @@ private:
     QString m_token;
     QString m_username;
     QString m_currentLibraryId;
+    int m_syncInterval;
 };
