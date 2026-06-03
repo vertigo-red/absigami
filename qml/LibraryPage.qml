@@ -42,6 +42,14 @@ Kirigami.Page {
                     }
                 }
 
+                Controls.Label {
+                    text: model.number || ""
+                    font.weight: Font.Bold
+                    color: Kirigami.Theme.disabledTextColor
+                    visible: text.length > 0
+                    Layout.alignment: Qt.AlignVCenter
+                }
+
                 ColumnLayout {
                     Layout.fillWidth: true
                     Layout.alignment: Qt.AlignVCenter
@@ -73,6 +81,7 @@ Kirigami.Page {
         Kirigami.ScrollablePage {
             property string filterName: ""
             property var books: []
+            property var seriesNumbers: []
 
             title: filterName
 
@@ -100,7 +109,8 @@ Kirigami.Page {
                     filteredModel.append({
                         id: item.id,
                         name: metadata.title || item.id,
-                        author: an
+                        author: an,
+                        number: seriesNumbers.length > i ? seriesNumbers[i] : ""
                     })
                 }
             }
@@ -164,9 +174,14 @@ Kirigami.Page {
                             if (sn === entry.name)
                                 books.push(item)
                         }
+                        books.sort(seriesNumberCompare)
+                        var numbers = []
+                        for (var i = 0; i < books.length; ++i)
+                            numbers.push(extractSeriesNumber(books[i]))
                         pageStack.push(filteredBooksComponent, {
                             filterName: entry.name,
-                            books: books
+                            books: books,
+                            seriesNumbers: numbers
                         })
                     }
                 }
@@ -373,6 +388,37 @@ Kirigami.Page {
             }
         }
         return ""
+    }
+
+    function extractSeriesNumber(item) {
+        var metadata = (item.media || {}).metadata || {}
+        var raw = metadata.seriesName
+        if (typeof raw !== "string" || raw.length === 0) {
+            var series = metadata.series
+            if (Array.isArray(series) && series.length > 0) {
+                var entry = series[0]
+                raw = (typeof entry === "object" && entry) ? (entry.name || "") : (typeof entry === "string" ? entry : "")
+            } else if (typeof series === "object" && series !== null) {
+                raw = series.name || series.Name || series.title || series.Title || ""
+            }
+        }
+        var m = raw.match(/#[\w.,]+\s*$/)
+        return m ? m[0].trim() : ""
+    }
+
+    function seriesNumberCompare(a, b) {
+        var na = extractSeriesNumber(a)
+        var nb = extractSeriesNumber(b)
+        var ma = na.match(/#(\d+)([\w.,]*)$/)
+        var mb = nb.match(/#(\d+)([\w.,]*)$/)
+        var numA = ma ? parseInt(ma[1], 10) : 0
+        var numB = mb ? parseInt(mb[1], 10) : 0
+        if (numA !== numB) return numA - numB
+        var sufA = ma ? (ma[2] || "") : ""
+        var sufB = mb ? (mb[2] || "") : ""
+        if (sufA < sufB) return -1
+        if (sufA > sufB) return 1
+        return 0
     }
 
     function rebuildModels() {
