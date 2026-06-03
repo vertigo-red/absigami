@@ -1,3 +1,5 @@
+// Copyright 2024 <Copyright Owner>
+
 #include "wallet.h"
 
 #ifdef KWALLET_IS_KF5
@@ -7,15 +9,14 @@
 #endif
 
 #include <QDebug>
+#include <QDir>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QDir>
 
 static const char *FOLDER = "absigami";
 static const char *KEY_DATA = "credentials";
 
-static KWallet::Wallet *openWallet()
-{
+static KWallet::Wallet *openWallet() {
     const QStringList wallets = {
         KWallet::Wallet::NetworkWallet(),
         KWallet::Wallet::LocalWallet(),
@@ -32,12 +33,14 @@ static KWallet::Wallet *openWallet()
         }
         qDebug() << "KWallet: could not open" << name;
     }
-    qWarning("KWallet: no wallet available — credentials cannot be stored");
+    qWarning("KWallet: no wallet available"
+             " — credentials cannot be stored");
     return nullptr;
 }
 
-void Wallet::save(const QString &serverUrl, const QString &username, const QString &token)
-{
+void Wallet::save(const QString &serverUrl,
+                   const QString &username,
+                   const QString &token) {
     auto *wallet = openWallet();
     if (!wallet)
         return;
@@ -54,9 +57,11 @@ void Wallet::save(const QString &serverUrl, const QString &username, const QStri
     obj[QStringLiteral("serverUrl")] = serverUrl;
     obj[QStringLiteral("username")] = username;
     obj[QStringLiteral("token")] = token;
-    QByteArray data = QJsonDocument(obj).toJson(QJsonDocument::Compact);
+    QByteArray data = QJsonDocument(obj).toJson(
+        QJsonDocument::Compact);
 
-    int ret = wallet->writePassword(QString::fromLatin1(KEY_DATA), QString::fromUtf8(data));
+    int ret = wallet->writePassword(
+        QString::fromLatin1(KEY_DATA), QString::fromUtf8(data));
     if (ret != 0)
         qWarning("KWallet: writePassword failed");
     else
@@ -64,8 +69,7 @@ void Wallet::save(const QString &serverUrl, const QString &username, const QStri
     delete wallet;
 }
 
-Credentials Wallet::load()
-{
+Credentials Wallet::load() {
     Credentials c;
     auto *wallet = openWallet();
     if (!wallet)
@@ -78,7 +82,8 @@ Credentials Wallet::load()
 
     wallet->setFolder(QString::fromLatin1(FOLDER));
     QString value;
-    int ret = wallet->readPassword(QString::fromLatin1(KEY_DATA), value);
+    int ret = wallet->readPassword(
+        QString::fromLatin1(KEY_DATA), value);
     delete wallet;
 
     if (ret != 0) {
@@ -100,8 +105,7 @@ Credentials Wallet::load()
     return c;
 }
 
-void Wallet::clear()
-{
+void Wallet::clear() {
     auto *wallet = openWallet();
     if (!wallet)
         return;

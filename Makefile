@@ -1,4 +1,4 @@
-.PHONY: all clean build install run
+.PHONY: all clean build install run lint
 
 all: clean build
 
@@ -14,3 +14,6 @@ install:
 
 run:
 	./build/absigami
+
+lint:
+	cpplint ./src/*.cpp

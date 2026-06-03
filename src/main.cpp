@@ -1,10 +1,12 @@
+// Copyright 2024 <Copyright Owner>
+
+#include "audiobookshelfapi.h"
+
 #include <QApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include "audiobookshelfapi.h"
 
-int main(int argc, char *argv[])
-{
+int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setApplicationName(QStringLiteral("absigami"));
 
