@@ -11,6 +11,7 @@ Item {
     property alias seekable: player.seekable
     property alias error: player.error
     property alias errorString: player.errorString
+    property string currentTitle: ""
 
     signal playbackStateChanged()
 

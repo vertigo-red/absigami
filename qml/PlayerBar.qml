@@ -14,6 +14,17 @@ Controls.Control {
     contentItem: ColumnLayout {
         spacing: 0
 
+        Controls.Label {
+            text: player.currentTitle || ""
+            color: Kirigami.Theme.textColor
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize - 1
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            visible: text !== ""
+        }
+
         Controls.Slider {
             id: seekSlider
             Layout.fillWidth: true

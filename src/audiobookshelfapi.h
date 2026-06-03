@@ -30,6 +30,8 @@ public:
     Q_INVOKABLE void fetchLibraries();
     Q_INVOKABLE void fetchLibraryItems(const QString &libraryId);
     Q_INVOKABLE void fetchItem(const QString &itemId);
+    Q_INVOKABLE void fetchPlaylists();
+    Q_INVOKABLE void fetchCollections(const QString &libraryId);
     Q_INVOKABLE void authorize();
     Q_INVOKABLE void persistCredentials();
     Q_INVOKABLE void restoreCredentials();
@@ -46,6 +48,8 @@ signals:
     void librariesFetched(const QVariantList &libraries);
     void libraryItemsFetched(const QVariantList &items);
     void itemFetched(const QVariantMap &item);
+    void playlistsFetched(const QVariantList &playlists);
+    void collectionsFetched(const QVariantList &collections);
     void progressUpdated();
     void requestError(const QString &message);
     void loggedInChanged();
