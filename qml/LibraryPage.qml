@@ -344,15 +344,18 @@ Kirigami.Page {
         }
         function onCollectionsFetched(collections) {
             collectionsModel.clear()
+            var sorted = []
             for (var i = 0; i < collections.length; ++i) {
                 var coll = collections[i]
-                console.log("Collection:", coll.name, "books:", JSON.stringify((coll.books || []).length))
-                collectionsModel.append({
+                sorted.push({
                     id: coll.id,
                     name: coll.name || "Collection " + (i + 1),
                     books: coll.books || []
                 })
             }
+            sorted.sort(function(a, b) { return a.name.localeCompare(b.name) })
+            for (var j = 0; j < sorted.length; ++j)
+                collectionsModel.append(sorted[j])
         }
     }
 
@@ -425,7 +428,7 @@ Kirigami.Page {
     }
 
     function rebuildModels() {
-        bookModel.clear()
+        var bookEntries = []
         var seriesMap = ({})
         var authorMap = ({})
 
@@ -454,7 +457,7 @@ Kirigami.Page {
                 console.log("DEBUG: title=" + (metadata.title || "?") + " | seriesName=" + rawSn + " | series=[" + seriesNames + "]")
             }
 
-            bookModel.append({
+            bookEntries.push({
                 id: item.id,
                 name: metadata.title || item.id,
                 author: extractAuthorName(item)
@@ -475,12 +478,25 @@ Kirigami.Page {
             }
         }
 
-        seriesModel.clear()
-        for (var sk in seriesMap)
-            seriesModel.append(seriesMap[sk])
+        bookModel.clear()
+        bookEntries.sort(function(a, b) { return a.name.localeCompare(b.name) })
+        for (var bi = 0; bi < bookEntries.length; ++bi)
+            bookModel.append(bookEntries[bi])
 
-        authorModel.clear()
+        var seriesEntries = []
+        for (var sk in seriesMap)
+            seriesEntries.push(seriesMap[sk])
+        seriesEntries.sort(function(a, b) { return a.name.localeCompare(b.name) })
+        seriesModel.clear()
+        for (var si = 0; si < seriesEntries.length; ++si)
+            seriesModel.append(seriesEntries[si])
+
+        var authorEntries = []
         for (var ak in authorMap)
-            authorModel.append(authorMap[ak])
+            authorEntries.push(authorMap[ak])
+        authorEntries.sort(function(a, b) { return a.name.localeCompare(b.name) })
+        authorModel.clear()
+        for (var ai = 0; ai < authorEntries.length; ++ai)
+            authorModel.append(authorEntries[ai])
     }
 }
