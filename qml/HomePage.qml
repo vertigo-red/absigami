@@ -10,6 +10,8 @@ Kirigami.Page {
 
     property var allItems: []
     property string currentLibraryId: ""
+    property bool isLoading: true
+    property int pendingRequests: 0
 
     actions: [
         Kirigami.Action {
@@ -152,12 +154,15 @@ Kirigami.Page {
             Controls.TabButton { text: "Collections" }
         }
 
-        StackLayout {
-            currentIndex: contentTabs.currentIndex
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
 
-            Kirigami.CardsListView {
+            StackLayout {
+                currentIndex: contentTabs.currentIndex
+                anchors.fill: parent
+
+                Kirigami.CardsListView {
                 model: bookModel
                 delegate: bookDelegate
                 Kirigami.PlaceholderMessage {
@@ -335,6 +340,27 @@ Kirigami.Page {
                 }
             }
         }
+
+        Rectangle {
+                anchors.fill: parent
+                visible: page.isLoading
+                color: Kirigami.Theme.backgroundColor
+
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    spacing: Kirigami.Units.largeSpacing
+                    Controls.BusyIndicator {
+                        running: true
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+                    Controls.Label {
+                        text: "Loading..."
+                        Layout.alignment: Qt.AlignHCenter
+                        color: Kirigami.Theme.disabledTextColor
+                    }
+                }
+            }
+        }
     }
 
     Connections {
@@ -351,9 +377,13 @@ Kirigami.Page {
         }
         function onLibraryItemsFetched(items) {
             allItems = items
+            pendingRequests--
+            if (pendingRequests <= 0) isLoading = false
             rebuildModels()
         }
         function onPlaylistsFetched(playlists) {
+            pendingRequests--
+            if (pendingRequests <= 0) isLoading = false
             playlistModel.clear()
             for (var i = 0; i < playlists.length; ++i) {
                 var pl = playlists[i]
@@ -366,6 +396,8 @@ Kirigami.Page {
             }
         }
         function onCollectionsFetched(collections) {
+            pendingRequests--
+            if (pendingRequests <= 0) isLoading = false
             collectionsModel.clear()
             for (var i = 0; i < collections.length; ++i) {
                 var coll = collections[i]
@@ -388,6 +420,8 @@ Kirigami.Page {
     function loadLibrary(libId) {
         if (libId === currentLibraryId || !libId) return
         currentLibraryId = libId
+        pendingRequests = 3
+        isLoading = true
         Api.fetchLibraryItems(libId)
         Api.fetchPlaylists()
         Api.fetchCollections(libId)
