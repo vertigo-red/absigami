@@ -1,30 +1,24 @@
-# GitLab CI configuration for building the project using make on openSUSE
 stages:
   - build
-  - test
+  - lint
 
 variables:
-  # Set the make target if needed (default to build)
   MAKE_TARGET: "build"
-  # Set the openSUSE image version
   DOCKER_IMAGE: "opensuse/leap:latest"
 
 build_job:
   stage: build
   image: $DOCKER_IMAGE
   script:
-    # Update package list and install required build tools
     - zypper refresh
-    - zypper install -y make gcc gcc-c++ libstdc++-devel
-    # Install additional build dependencies that might be needed
-    - zypper install -y git
-    # Build the project using make
+    - zypper install -y git make cmake gcc gcc-c++ libstdc++-devel kf6-kwallet-dev
     - make $MAKE_TARGET
   artifacts:
     paths:
-      - build/
+      - build/absigami
     expire_in: 1 week
   only:
+    - master
     - main
     - develop
     - /^v\d+\.\d+\.\d+/
@@ -33,12 +27,11 @@ test_job:
   stage: test
   image: $DOCKER_IMAGE
   script:
-    # Update package list and install required tools
     - zypper refresh
-    - zypper install -y make gcc gcc-c++ libstdc++-devel git
-    # Run tests if available
+    - zypper install -y make python314-cpplint
     - make test
   only:
+    - master
     - main
     - develop
     - /^v\d+\.\d+\d+$/
