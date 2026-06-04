@@ -1,5 +1,6 @@
 import QtQuick
 import QtMultimedia
+import abs 1.0
 
 Item {
     id: root
@@ -13,6 +14,8 @@ Item {
     property alias errorString: player.errorString
 
     property string currentTitle: ""
+    property string currentAuthor: ""
+    property string currentArtUrl: ""
     property int currentTrackIndex: 0
     property double bookDuration: 0
     property double bookPosition: 0
@@ -33,14 +36,39 @@ Item {
         for (var i = 0; i < durations.length; ++i)
             total += durations[i]
         bookDuration = total
+
+        Mpris.setTitle(title)
+        Mpris.setAlbum(title)
+        Mpris.setArtist(root.currentAuthor)
+        Mpris.setArtUrl(root.currentArtUrl)
+        Mpris.setDuration(total)
+    }
+
+    function updateMprisMetadata() {
+        var status = "Stopped"
+        if (player.playbackState === MediaPlayer.PlayingState)
+            status = "Playing"
+        else if (player.playbackState === MediaPlayer.PausedState)
+            status = "Paused"
+        Mpris.setPlaybackStatus(status)
+        Mpris.setPosition(bookPosition)
+        Mpris.setCanSeek(player.seekable)
+        Mpris.setCanPause(player.playbackState === MediaPlayer.PlayingState)
+        Mpris.setCanPlay(player.playbackState !== MediaPlayer.PlayingState)
     }
 
     MediaPlayer {
         id: player
         audioOutput: AudioOutput {}
 
-        onPlayingChanged: root.playbackStateChanged()
-        onPlaybackStateChanged: root.playbackStateChanged()
+        onPlayingChanged: {
+            root.playbackStateChanged()
+            root.updateMprisMetadata()
+        }
+        onPlaybackStateChanged: {
+            root.playbackStateChanged()
+            root.updateMprisMetadata()
+        }
     }
 
     Timer {
@@ -52,6 +80,20 @@ Item {
             for (var i = 0; i < root.currentTrackIndex; ++i)
                 cum += (root.trackDurations[i] || 0)
             root.bookPosition = cum + player.position
+            root.updateMprisMetadata()
+        }
+    }
+
+    Connections {
+        target: Mpris
+        function onPlayRequested() { player.play() }
+        function onPauseRequested() { player.pause() }
+        function onPlayPauseRequested() { player.playing ? player.pause() : player.play() }
+        function onStopRequested() { player.stop() }
+        function onNextRequested() {}
+        function onPreviousRequested() {}
+        function onSeekRequested(offsetUs) {
+            player.position = Math.max(0, Math.min(player.duration, player.position + offsetUs / 1000))
         }
     }
 }

@@ -1,6 +1,5 @@
-// Copyright 2024 <Copyright Owner>
-
 #include "audiobookshelfapi.h"
+#include "mprisplayer.h"
 
 #include <QApplication>
 #include <QIcon>
@@ -14,6 +13,9 @@ int main(int argc, char *argv[]) {
 
     qmlRegisterSingletonInstance<AudiobookshelfApi>("abs", 1, 0, "Api",
         new AudiobookshelfApi(&app));
+
+    qmlRegisterSingletonInstance<MprisPlayer>("abs", 1, 0, "Mpris",
+        new MprisPlayer(&app));
 
     QQmlApplicationEngine engine;
     engine.load(QStringLiteral("qrc:/abs/qml/main.qml"));

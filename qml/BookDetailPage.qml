@@ -4,6 +4,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import abs 1.0
 
+
+
 Kirigami.ScrollablePage {
     id: page
     title: bookName || "Book"
@@ -260,6 +262,8 @@ Kirigami.ScrollablePage {
                         onClicked: {
                             var eng = Api.playerEngine
                             if (!eng) return
+                            eng.currentAuthor = bookAuthor
+                            eng.currentArtUrl = Api.coverUrl(bookId)
                             eng.setBookInfo(bookName, index, trackDurationsMs)
                             eng.source = Api.playbackUrl(bookId, index)
                             eng.play()
@@ -390,6 +394,8 @@ Kirigami.ScrollablePage {
             }
         }
 
+        eng.currentAuthor = bookAuthor
+        eng.currentArtUrl = Api.coverUrl(bookId)
         eng.setBookInfo(bookName, startTrack, trackDurationsMs)
         eng.source = Api.playbackUrl(bookId, startTrack)
         eng.play()
