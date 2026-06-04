@@ -7,6 +7,7 @@ execute_process(COMMAND git describe --tags --always --dirty
     ERROR_QUIET)
 if(GIT_VERSION MATCHES "^[vV]?[0-9]+\\.[0-9]+")
     string(REGEX REPLACE "^v" "" GIT_VERSION "${GIT_VERSION}")
+    string(REGEX REPLACE "-.*$" "" GIT_VERSION "${GIT_VERSION}")
 else()
     set(GIT_VERSION "0.0.1")
 endif()

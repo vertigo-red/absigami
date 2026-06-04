@@ -9,7 +9,7 @@ clean:
 	rm -rf build
 
 build:
-	cmake -B build -DCMAKE_INSTALL_PREFIX=$(PREFIX)
+	cmake -B build -DCMAKE_INSTALL_PREFIX=$(PREFIX) -DCMAKE_SKIP_INSTALL_RPATH=ON
 	cmake --build build
 
 install:
