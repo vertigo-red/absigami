@@ -20,6 +20,6 @@ lint:
 
 release: lint build clean
 	@read -p "Version: " v; \
-	git tag -a "v$$v" -m "Release v$$v" && \
-	echo "Created tag v$$v"
+	git tag -a "v$$v" -m "Release v$$v"
+	@echo "Created tag v$$v"
 	git push
