@@ -308,113 +308,11 @@ Kirigami.Page {
                                 }
                             }
                             onClicked: {
+                                var plItemIds = JSON.parse(model.itemIds || "[]")
                                 var books = []
                                 for (var i = 0; i < allItems.length; ++i) {
-                                    var item = allItems[i]
-                                    var sn = extractSeriesName(item)
-                                    if (sn === model.name)
-                                        books.push(item)
-                                }
-                                books.sort(seriesNumberCompare)
-                                var numbers = []
-                                for (var i = 0; i < books.length; ++i)
-                                    numbers.push(extractSeriesNumber(books[i]))
-                                pageStack.push(filteredBooksComponent, {
-                                    filterName: model.name,
-                                    books: books,
-                                    seriesNumbers: numbers
-                                })
-                            }
-                        }
-                    }
-
-                    Kirigami.Heading {
-                        text: "Authors"
-                        level: 3
-                        visible: searchAuthorsModel.count > 0
-                        topPadding: Kirigami.Units.largeSpacing
-                        leftPadding: Kirigami.Units.largeSpacing
-                        rightPadding: Kirigami.Units.largeSpacing
-                        bottomPadding: Kirigami.Units.smallSpacing
-                    }
-
-                    Repeater {
-                        model: searchAuthorsModel
-                        delegate: Kirigami.AbstractCard {
-                            contentItem: ColumnLayout {
-                                Layout.leftMargin: Kirigami.Units.largeSpacing
-                                Layout.rightMargin: Kirigami.Units.largeSpacing
-                                spacing: Kirigami.Units.smallSpacing
-                                Controls.Label {
-                                    text: model.name || "(unknown author)"
-                                    font.weight: Font.Bold
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                                Controls.Label {
-                                    text: model.count === 1 ? "1 book" : model.count + " books"
-                                    color: Kirigami.Theme.disabledTextColor
-                                    Layout.fillWidth: true
-                                }
-                            }
-                            onClicked: {
-                                var books = []
-                                for (var i = 0; i < allItems.length; ++i) {
-                                    var item = allItems[i]
-                                    var metadata = (item.media || {}).metadata || {}
-                                    var an = metadata.authorName || ""
-                                    if (!an) {
-                                        var authors = metadata.authors || []
-                                        an = authors.length > 0 ? authors[0].name || "" : ""
-                                    }
-                                    if (an === model.name)
-                                        books.push(item)
-                                }
-                                pageStack.push(filteredBooksComponent, {
-                                    filterName: model.name,
-                                    books: books
-                                })
-                            }
-                        }
-                    }
-
-                    Kirigami.Heading {
-                        text: "Collections"
-                        level: 3
-                        visible: searchCollectionsModel.count > 0
-                        topPadding: Kirigami.Units.largeSpacing
-                        leftPadding: Kirigami.Units.largeSpacing
-                        rightPadding: Kirigami.Units.largeSpacing
-                        bottomPadding: Kirigami.Units.smallSpacing
-                    }
-
-                    Repeater {
-                        model: searchCollectionsModel
-                        delegate: Kirigami.AbstractCard {
-                            contentItem: ColumnLayout {
-                                Layout.leftMargin: Kirigami.Units.largeSpacing
-                                Layout.rightMargin: Kirigami.Units.largeSpacing
-                                spacing: Kirigami.Units.smallSpacing
-                                Controls.Label {
-                                    text: model.name || "(unnamed collection)"
-                                    font.weight: Font.Bold
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                                Controls.Label {
-                                    text: model.booksCount === 1 ? "1 book" : model.booksCount + " books"
-                                    color: Kirigami.Theme.disabledTextColor
-                                    Layout.fillWidth: true
-                                }
-                            }
-                            onClicked: {
-                                var mBooks = model.books || []
-                                var bookIds = []
-                                for (var bi = 0; bi < mBooks.length; ++bi)
-                                    bookIds.push(mBooks[bi].id)
-                                var books = []
-                                for (var i = 0; i < allItems.length; ++i) {
-                                    if (bookIds.indexOf(allItems[i].id) >= 0)
+                                    if (plItemIds.indexOf(allItems[i].id) >= 0
+                                            || allItems[i].id === model.id)
                                         books.push(allItems[i])
                                 }
                                 pageStack.push(filteredBooksComponent, {
@@ -455,7 +353,7 @@ Kirigami.Page {
                                 }
                             }
                             onClicked: {
-                                var plItemIds = (model.items || []).map(function(i) { return i.libraryItemId })
+                                var plItemIds = JSON.parse(model.itemIds || "[]")
                                 for (var i = 0; i < allItems.length; ++i) {
                                     var item = allItems[i]
                                     if (plItemIds.indexOf(item.id) >= 0
@@ -762,22 +660,17 @@ Kirigami.Page {
                     }
                     onClicked: {
                         var pl = playlistModel.get(index)
-                        var plItemIds = (pl.items || []).map(function(i) { return i.libraryItemId })
+                        var plItemIds = JSON.parse(pl.itemIds || "[]")
+                        var books = []
                         for (var i = 0; i < allItems.length; ++i) {
-                            var item = allItems[i]
-                            if (plItemIds.indexOf(item.id) >= 0
-                                    || item.id === pl.id) {
-                                var media = item.media || {}
-                                var metadata = media.metadata || {}
-                                pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
-                                    bookId: item.id,
-                                    libraryId: currentLibraryId,
-                                    bookName: metadata.title || item.id,
-                                    bookAuthor: metadata.authorName || ""
-                                })
-                                break
-                            }
+                            if (plItemIds.indexOf(allItems[i].id) >= 0
+                                    || allItems[i].id === pl.id)
+                                books.push(allItems[i])
                         }
+                        pageStack.push(filteredBooksComponent, {
+                            filterName: pl.name,
+                            books: books
+                        })
                     }
                 }
                 Kirigami.PlaceholderMessage {
@@ -854,11 +747,15 @@ Kirigami.Page {
             playlistModel.clear()
             for (var i = 0; i < playlists.length; ++i) {
                 var pl = playlists[i]
+                var plItems = pl.items || []
+                var itemIds = []
+                for (var ii = 0; ii < plItems.length; ++ii)
+                    itemIds.push(plItems[ii].libraryItemId)
                 playlistModel.append({
                     id: pl.id,
                     name: pl.name || "Playlist " + (i + 1),
-                    count: (pl.items || []).length,
-                    items: pl.items || []
+                    count: plItems.length,
+                    itemIds: JSON.stringify(itemIds)
                 })
             }
         }
@@ -1058,7 +955,7 @@ Kirigami.Page {
                 searchPlaylistsModel.append({
                     name: p.name,
                     count: p.count,
-                    items: p.items || [],
+                    itemIds: p.itemIds,
                     id: p.id
                 })
         }

@@ -280,22 +280,17 @@ Kirigami.Page {
                     }
                     onClicked: {
                         var pl = playlistModel.get(index)
-                        var plItemIds = (pl.items || []).map(function(i) { return i.libraryItemId })
+                        var plItemIds = JSON.parse(pl.itemIds || "[]")
+                        var books = []
                         for (var i = 0; i < allItems.length; ++i) {
-                            var item = allItems[i]
-                            if (plItemIds.indexOf(item.id) >= 0
-                                    || item.id === pl.id) {
-                                var media = item.media || {}
-                                var metadata = media.metadata || {}
-                                pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
-                                    bookId: item.id,
-                                    libraryId: libraryId,
-                                    bookName: metadata.title || item.id,
-                                    bookAuthor: metadata.authorName || ""
-                                })
-                                break
-                            }
+                            if (plItemIds.indexOf(allItems[i].id) >= 0
+                                    || allItems[i].id === pl.id)
+                                books.push(allItems[i])
                         }
+                        pageStack.push(filteredBooksComponent, {
+                            filterName: pl.name,
+                            books: books
+                        })
                     }
                 }
 
@@ -320,20 +315,17 @@ Kirigami.Page {
                             Layout.fillWidth: true
                         }
                         Controls.Label {
-                            text: (model.books || []).length === 1 ? "1 book" : (model.books || []).length + " books"
+                            text: model.bookCount === 1 ? "1 book" : model.bookCount + " books"
                             color: Kirigami.Theme.disabledTextColor
                             Layout.fillWidth: true
                         }
                     }
                     onClicked: {
                         var coll = collectionsModel.get(index)
-                        var collBooks = coll.books || []
-                        var collBookIds = []
-                        for (var bi = 0; bi < collBooks.length; ++bi)
-                            collBookIds.push(collBooks[bi].id)
+                        var ids = JSON.parse(coll.bookIds || "[]")
                         var books = []
                         for (var i = 0; i < allItems.length; ++i) {
-                            if (collBookIds.indexOf(allItems[i].id) >= 0)
+                            if (ids.indexOf(allItems[i].id) >= 0)
                                 books.push(allItems[i])
                         }
                         pageStack.push(filteredBooksComponent, {
@@ -361,11 +353,15 @@ Kirigami.Page {
             playlistModel.clear()
             for (var i = 0; i < playlists.length; ++i) {
                 var pl = playlists[i]
+                var plItems = pl.items || []
+                var itemIds = []
+                for (var ii = 0; ii < plItems.length; ++ii)
+                    itemIds.push(plItems[ii].libraryItemId)
                 playlistModel.append({
                     id: pl.id,
                     name: pl.name || "Playlist " + (i + 1),
-                    count: (pl.items || []).length,
-                    items: pl.items || []
+                    count: plItems.length,
+                    itemIds: JSON.stringify(itemIds)
                 })
             }
         }
@@ -374,10 +370,15 @@ Kirigami.Page {
             var sorted = []
             for (var i = 0; i < collections.length; ++i) {
                 var coll = collections[i]
+                var collBooks = coll.books || []
+                var ids = []
+                for (var bi = 0; bi < collBooks.length; ++bi)
+                    ids.push(collBooks[bi].id)
                 sorted.push({
                     id: coll.id,
                     name: coll.name || "Collection " + (i + 1),
-                    books: coll.books || []
+                    bookIds: JSON.stringify(ids),
+                    bookCount: ids.length
                 })
             }
             sorted.sort(function(a, b) { return a.name.localeCompare(b.name) })
