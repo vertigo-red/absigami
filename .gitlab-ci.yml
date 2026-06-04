@@ -1,6 +1,6 @@
 stages:
-  - build
   - lint
+  - build
 
 variables:
   MAKE_TARGET: "build"
@@ -34,4 +34,4 @@ test_job:
     - master
     - main
     - develop
-    - /^v\d+\.\d+\d+$/
+    - /^v\d+\.\d+\.\d+$/
