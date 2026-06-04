@@ -158,6 +158,7 @@ Kirigami.Page {
             Layout.fillHeight: true
 
             Kirigami.CardsListView {
+                clip: true
                 model: bookModel
                 delegate: bookDelegate
                 Kirigami.PlaceholderMessage {
@@ -168,6 +169,7 @@ Kirigami.Page {
             }
 
             Kirigami.CardsListView {
+                clip: true
                 model: seriesModel
                 delegate: Kirigami.AbstractCard {
                     contentItem: ColumnLayout {
@@ -214,6 +216,7 @@ Kirigami.Page {
             }
 
             Kirigami.CardsListView {
+                clip: true
                 model: authorModel
                 delegate: Kirigami.AbstractCard {
                     contentItem: ColumnLayout {
@@ -260,6 +263,7 @@ Kirigami.Page {
             }
 
             Kirigami.CardsListView {
+                clip: true
                 model: playlistModel
                 delegate: Kirigami.AbstractCard {
                     contentItem: ColumnLayout {
@@ -302,6 +306,7 @@ Kirigami.Page {
             }
 
             Kirigami.CardsListView {
+                clip: true
                 model: collectionsModel
                 delegate: Kirigami.AbstractCard {
                     contentItem: ColumnLayout {
