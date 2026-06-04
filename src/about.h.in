@@ -1,0 +1,15 @@
+#pragma once
+#include <QString>
+#include <QVector>
+
+struct DepInfo {
+    QString name;
+    QString version;
+};
+
+inline QString aboutVersion() { return QStringLiteral("@CMAKE_PROJECT_VERSION@"); }
+
+inline QVector<DepInfo> aboutDependencies() {
+    return {
+@ABOUT_DEPS@    };
+}

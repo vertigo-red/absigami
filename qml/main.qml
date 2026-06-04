@@ -241,6 +241,27 @@ Kirigami.ApplicationWindow {
                     }
                 }
             }
+
+            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
+
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Button {
+                    icon.name: "help-about"
+                    text: "About"
+                    Layout.fillWidth: true
+                    onClicked: {
+                        drawer.close()
+                        pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
+                    }
+                }
+            }
         }
     }
 

@@ -5,6 +5,7 @@
 
 # ---------- CMake / Build ----------
 /build*/
+cmake-check-build/
 cmake-build-*/
 out/
 install/

@@ -1,11 +1,39 @@
 cmake_minimum_required(VERSION 3.20)
-project(absigami VERSION 0.0.1)
+
+execute_process(COMMAND git describe --tags --always --dirty
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+    OUTPUT_VARIABLE GIT_VERSION
+    OUTPUT_STRIP_TRAILING_WHITESPACE
+    ERROR_QUIET)
+if(NOT GIT_VERSION)
+    set(GIT_VERSION "0.0.1")
+endif()
+string(REGEX REPLACE "^v" "" GIT_VERSION "${GIT_VERSION}")
+
+project(absigami VERSION "${GIT_VERSION}")
 
 find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus)
 find_package(KF6Kirigami REQUIRED)
 find_package(KF6Config REQUIRED)
 
 qt_standard_project_setup()
+
+set(ABOUT_DEPS "")
+macro(add_about_dep name version)
+    string(APPEND ABOUT_DEPS "    DepInfo{\"${name}\", \"${version}\"},\n")
+endmacro()
+
+add_about_dep("Qt Core" "${Qt6Core_VERSION}")
+add_about_dep("Qt Quick" "${Qt6Quick_VERSION}")
+add_about_dep("Qt QuickControls2" "${Qt6QuickControls2_VERSION}")
+add_about_dep("Qt Widgets" "${Qt6Widgets_VERSION}")
+add_about_dep("Qt Network" "${Qt6Network_VERSION}")
+add_about_dep("Qt Multimedia" "${Qt6Multimedia_VERSION}")
+add_about_dep("Qt DBus" "${Qt6DBus_VERSION}")
+add_about_dep("KF6 Kirigami" "${KF6Kirigami_VERSION}")
+add_about_dep("KF6 Config" "${KF6Config_VERSION}")
+
+configure_file(src/about.h.in ${CMAKE_BINARY_DIR}/about.h @ONLY)
 
 qt_add_executable(absigami
     src/main.cpp
@@ -15,6 +43,7 @@ qt_add_executable(absigami
     src/mprisplayer.cpp
     src/wallet.cpp
 )
+target_include_directories(absigami PRIVATE ${CMAKE_BINARY_DIR})
 
 qt_add_qml_module(absigami
     URI abs
@@ -28,6 +57,7 @@ qt_add_qml_module(absigami
         qml/main.qml
         qml/PlayerBar.qml
         qml/Settings.qml
+        qml/AboutPage.qml
 )
 
 target_link_libraries(absigami
@@ -48,6 +78,7 @@ find_package(KF6Wallet REQUIRED)
 target_link_libraries(absigami PRIVATE KF6::Wallet)
 target_compile_definitions(absigami PRIVATE HAS_KWALLET)
 message(STATUS "KWallet: KF6")
+add_about_dep("KF6 Wallet" "${KF6Wallet_VERSION}")
 
 qt_add_resources(absigami "app_resources"
     PREFIX "/"

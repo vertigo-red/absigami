@@ -1,5 +1,6 @@
 // Copyright 2024 <Copyright Owner>
 
+#include "about.h"
 #include "audiobookshelfapi.h"
 #include "mprisplayer.h"
 
@@ -7,6 +8,8 @@
 #include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QVariantList>
+#include <QVariantMap>
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
@@ -20,6 +23,18 @@ int main(int argc, char *argv[]) {
         new MprisPlayer(&app));
 
     QQmlApplicationEngine engine;
+    QQmlContext *ctx = engine.rootContext();
+    ctx->setContextProperty(QStringLiteral("aboutVersion"), aboutVersion());
+
+    QVariantList deps;
+    for (const auto &d : aboutDependencies()) {
+        QVariantMap m;
+        m[QStringLiteral("name")] = d.name;
+        m[QStringLiteral("version")] = d.version;
+        deps.append(m);
+    }
+    ctx->setContextProperty(QStringLiteral("aboutDependencies"), deps);
+
     engine.load(QStringLiteral("qrc:/abs/qml/main.qml"));
     return app.exec();
 }
