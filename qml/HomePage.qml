@@ -408,9 +408,18 @@ Kirigami.Page {
                                 }
                             }
                             onClicked: {
+                                var mBooks = model.books || []
+                                var bookIds = []
+                                for (var bi = 0; bi < mBooks.length; ++bi)
+                                    bookIds.push(mBooks[bi].id)
+                                var books = []
+                                for (var i = 0; i < allItems.length; ++i) {
+                                    if (bookIds.indexOf(allItems[i].id) >= 0)
+                                        books.push(allItems[i])
+                                }
                                 pageStack.push(filteredBooksComponent, {
                                     filterName: model.name,
-                                    books: model.books
+                                    books: books
                                 })
                             }
                         }
@@ -792,17 +801,22 @@ Kirigami.Page {
                             Layout.fillWidth: true
                         }
                         Controls.Label {
-                            text: (model.books || []).length === 1 ? "1 book" : (model.books || []).length + " books"
+                            text: model.bookCount === 1 ? "1 book" : model.bookCount + " books"
                             color: Kirigami.Theme.disabledTextColor
                             Layout.fillWidth: true
                         }
                     }
                     onClicked: {
                         var coll = collectionsModel.get(index)
-                        var collBooks = coll.books || []
+                        var ids = JSON.parse(coll.bookIds || "[]")
+                        var books = []
+                        for (var i = 0; i < allItems.length; ++i) {
+                            if (ids.indexOf(allItems[i].id) >= 0)
+                                books.push(allItems[i])
+                        }
                         pageStack.push(filteredBooksComponent, {
                             filterName: coll.name,
-                            books: collBooks
+                            books: books
                         })
                     }
                 }
@@ -855,10 +869,15 @@ Kirigami.Page {
             var sorted = []
             for (var i = 0; i < collections.length; ++i) {
                 var coll = collections[i]
+                var collBooks = coll.books || []
+                var ids = []
+                for (var bi = 0; bi < collBooks.length; ++bi)
+                    ids.push(collBooks[bi].id)
                 sorted.push({
                     id: coll.id,
                     name: coll.name || "Collection " + (i + 1),
-                    books: coll.books || []
+                    bookIds: JSON.stringify(ids),
+                    bookCount: ids.length
                 })
             }
             sorted.sort(function(a, b) { return a.name.localeCompare(b.name) })
@@ -1028,8 +1047,8 @@ Kirigami.Page {
             if (c.name.toLowerCase().indexOf(q) >= 0)
                 searchCollectionsModel.append({
                     name: c.name,
-                    booksCount: (c.books || []).length,
-                    books: c.books || []
+                    bookCount: c.bookCount,
+                    bookIds: c.bookIds
                 })
         }
 

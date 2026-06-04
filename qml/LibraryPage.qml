@@ -328,9 +328,17 @@ Kirigami.Page {
                     onClicked: {
                         var coll = collectionsModel.get(index)
                         var collBooks = coll.books || []
+                        var collBookIds = []
+                        for (var bi = 0; bi < collBooks.length; ++bi)
+                            collBookIds.push(collBooks[bi].id)
+                        var books = []
+                        for (var i = 0; i < allItems.length; ++i) {
+                            if (collBookIds.indexOf(allItems[i].id) >= 0)
+                                books.push(allItems[i])
+                        }
                         pageStack.push(filteredBooksComponent, {
                             filterName: coll.name,
-                            books: collBooks
+                            books: books
                         })
                     }
                 }
