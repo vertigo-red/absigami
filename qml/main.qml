@@ -108,6 +108,27 @@ Kirigami.ApplicationWindow {
 
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            Kirigami.Heading {
+                text: "Player"
+                level: 3
+                leftPadding: Kirigami.Units.largeSpacing
+                topPadding: Kirigami.Units.largeSpacing
+                bottomPadding: 0
+            }
+
+            Controls.CheckBox {
+                text: "Lock player controls (except play/pause)"
+                checked: Api.playerLocked
+                leftPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing
+                Layout.fillWidth: true
+                onToggled: Api.setPlayerLocked(checked)
+            }
+
+            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
+
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.largeSpacing
@@ -225,6 +246,7 @@ Kirigami.ApplicationWindow {
 
     readonly property QtObject playerBar: PlayerBar {
         player: root.player
+        playerLocked: Api.playerLocked
     }
 
     Connections {

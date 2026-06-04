@@ -49,7 +49,8 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     , m_mediaCache(new MediaCache(this))
     , m_syncTimer(new QTimer(this))
     , m_syncInterval(60)
-    , m_progressInterval(30) {
+    , m_progressInterval(30)
+    , m_playerLocked(false) {
     QSettings settings;
     m_syncInterval = settings.value(
         QStringLiteral("syncInterval"), 60).toInt();
@@ -57,6 +58,8 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     m_progressInterval = settings.value(
         QStringLiteral("progressInterval"), 30).toInt();
     if (m_progressInterval < 5) m_progressInterval = 5;
+    m_playerLocked = settings.value(
+        QStringLiteral("playerLocked"), false).toBool();
     m_syncTimer->setInterval(m_syncInterval * 1000);
     connect(m_syncTimer, &QTimer::timeout,
         this, &AudiobookshelfApi::fetchLibraries);
@@ -659,6 +662,20 @@ void AudiobookshelfApi::clearMediaCache() {
 void AudiobookshelfApi::cancelItemDownload(
     const QString &itemId) {
     m_mediaCache->cancelDownload(itemId);
+}
+
+bool AudiobookshelfApi::playerLocked() const {
+    return m_playerLocked;
+}
+
+void AudiobookshelfApi::setPlayerLocked(bool locked) {
+    if (m_playerLocked != locked) {
+        m_playerLocked = locked;
+        QSettings settings;
+        settings.setValue(
+            QStringLiteral("playerLocked"), locked);
+        emit playerLockedChanged();
+    }
 }
 
 void AudiobookshelfApi::setPlayerEngine(QObject *engine) {

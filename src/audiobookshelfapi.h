@@ -25,6 +25,8 @@ class AudiobookshelfApi : public QObject {
                WRITE setSyncInterval NOTIFY syncIntervalChanged)
     Q_PROPERTY(int progressInterval READ progressInterval
                WRITE setProgressInterval NOTIFY progressIntervalChanged)
+    Q_PROPERTY(bool playerLocked READ playerLocked
+               WRITE setPlayerLocked NOTIFY playerLockedChanged)
 
  public:
     explicit AudiobookshelfApi(QObject *parent = nullptr);
@@ -102,6 +104,8 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void setProgressInterval(int seconds);
     Q_INVOKABLE void saveProgressInterval();
     Q_INVOKABLE void resetProgressInterval();
+    Q_INVOKABLE void setPlayerLocked(bool locked);
+    bool playerLocked() const;
     Q_INVOKABLE void startAutoSync();
     Q_INVOKABLE void stopAutoSync();
 
@@ -135,6 +139,7 @@ class AudiobookshelfApi : public QObject {
     void syncIntervalChanged();
     void progressIntervalChanged();
     void playerEngineChanged();
+    void playerLockedChanged();
 
     // Media cache signals
     void mediaCacheTrackCached(
@@ -168,6 +173,7 @@ class AudiobookshelfApi : public QObject {
     QString m_currentLibraryId;
     int m_syncInterval;
     int m_progressInterval;
+    bool m_playerLocked;
     QMap<QString, QStringList> m_trackInos;
     QVariantList m_userProgress;
 };

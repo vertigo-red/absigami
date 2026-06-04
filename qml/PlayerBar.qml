@@ -7,6 +7,7 @@ Controls.Control {
     id: root
 
     property QtObject player: null
+    property bool playerLocked: false
 
     padding: Kirigami.Units.smallSpacing
     Kirigami.Theme.colorSet: Kirigami.Theme.Header
@@ -53,7 +54,7 @@ Controls.Control {
             id: chapterSlider
             from: 0; to: player.duration || 1
             value: player.position
-            enabled: player.seekable
+            enabled: player.seekable && !root.playerLocked
             Layout.fillWidth: true
             Layout.leftMargin: Kirigami.Units.largeSpacing
             Layout.rightMargin: Kirigami.Units.largeSpacing
@@ -85,6 +86,7 @@ Controls.Control {
                 text: "-10"
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
+                enabled: !root.playerLocked
                 onClicked: player.seek(Math.max(0, player.position - 10000))
             }
 
@@ -99,6 +101,7 @@ Controls.Control {
                 text: "+10"
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
+                enabled: !root.playerLocked
                 onClicked: player.seek(Math.min(player.duration, player.position + 10000))
             }
 

@@ -260,6 +260,7 @@ Kirigami.ScrollablePage {
                     }
                     Controls.ToolButton {
                         icon.name: "media-playback-start"
+                        enabled: !Api.playerLocked
                         onClicked: {
                             var eng = Api.playerEngine
                             if (!eng) return
