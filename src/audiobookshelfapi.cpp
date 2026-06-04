@@ -671,11 +671,26 @@ bool AudiobookshelfApi::playerLocked() const {
 void AudiobookshelfApi::setPlayerLocked(bool locked) {
     if (m_playerLocked != locked) {
         m_playerLocked = locked;
-        QSettings settings;
-        settings.setValue(
-            QStringLiteral("playerLocked"), locked);
         emit playerLockedChanged();
     }
+}
+
+bool AudiobookshelfApi::savedPlayerLocked() const {
+    QSettings settings;
+    return settings.value(
+        QStringLiteral("playerLocked"), false).toBool();
+}
+
+void AudiobookshelfApi::savePlayerLocked() {
+    QSettings settings;
+    settings.setValue(
+        QStringLiteral("playerLocked"), m_playerLocked);
+}
+
+void AudiobookshelfApi::resetPlayerLocked() {
+    setPlayerLocked(false);
+    QSettings settings;
+    settings.remove(QStringLiteral("playerLocked"));
 }
 
 void AudiobookshelfApi::setPlayerEngine(QObject *engine) {

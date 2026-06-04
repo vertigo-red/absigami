@@ -106,6 +106,9 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void resetProgressInterval();
     Q_INVOKABLE void setPlayerLocked(bool locked);
     bool playerLocked() const;
+    Q_INVOKABLE bool savedPlayerLocked() const;
+    Q_INVOKABLE void savePlayerLocked();
+    Q_INVOKABLE void resetPlayerLocked();
     Q_INVOKABLE void startAutoSync();
     Q_INVOKABLE void stopAutoSync();
 

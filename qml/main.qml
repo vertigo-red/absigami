@@ -44,8 +44,10 @@ Kirigami.ApplicationWindow {
                 id: settingsState
                 property int saved: Api.savedSyncInterval()
                 property int savedProgress: Api.savedProgressInterval()
+                property bool savedPlayerLock: Api.savedPlayerLocked()
                 property bool intervalDirty: intervalSpin.value !== saved
                 property bool progressIntervalDirty: progressIntervalSpin.value !== savedProgress
+                property bool playerLockDirty: playerLockCheck.checked !== savedPlayerLock
             }
 
             RowLayout {
@@ -119,12 +121,12 @@ Kirigami.ApplicationWindow {
             }
 
             Controls.CheckBox {
+                id: playerLockCheck
                 text: "Lock player controls (except play/pause)"
-                checked: Api.playerLocked
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
                 Layout.fillWidth: true
-                onToggled: Api.setPlayerLocked(checked)
+                Component.onCompleted: checked = settingsState.savedPlayerLock
             }
 
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
@@ -137,7 +139,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     text: "Save"
-                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty
+                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty
                     Layout.fillWidth: true
                     onClicked: {
                         if (settingsState.intervalDirty) {
@@ -147,6 +149,11 @@ Kirigami.ApplicationWindow {
                         if (settingsState.progressIntervalDirty) {
                             settingsState.savedProgress = progressIntervalSpin.value
                             Api.saveProgressInterval()
+                        }
+                        if (settingsState.playerLockDirty) {
+                            settingsState.savedPlayerLock = playerLockCheck.checked
+                            Api.setPlayerLocked(playerLockCheck.checked)
+                            Api.savePlayerLocked()
                         }
                     }
                 }
@@ -160,6 +167,9 @@ Kirigami.ApplicationWindow {
                         progressIntervalSpin.value = 30
                         Api.resetProgressInterval()
                         settingsState.savedProgress = 30
+                        playerLockCheck.checked = false
+                        Api.resetPlayerLocked()
+                        settingsState.savedPlayerLock = false
                     }
                 }
             }
