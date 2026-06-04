@@ -61,10 +61,26 @@ Kirigami.Page {
                         Layout.fillWidth: true
                     }
                     Controls.Label {
+                        text: model.seriesName || ""
+                        color: Kirigami.Theme.disabledTextColor
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        visible: text.length > 0
+                        font.italic: true
+                    }
+                    Controls.Label {
                         text: model.author || "Unknown author"
                         color: Kirigami.Theme.disabledTextColor
                         elide: Text.ElideRight
                         Layout.fillWidth: true
+                    }
+                    Controls.Label {
+                        text: formatTimeShort(model.progressCurrent) + " / " + formatTimeShort(model.progressDuration)
+                        color: Kirigami.Theme.disabledTextColor
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
+                        visible: model.progressDuration > 0
                     }
                 }
             }
@@ -107,11 +123,15 @@ Kirigami.Page {
                         var authors = metadata.authors || []
                         an = authors.length > 0 ? authors[0].name || "" : ""
                     }
+                    var p = (item.media || {}).progress || {}
                     filteredModel.append({
                         id: item.id,
                         name: metadata.title || item.id,
                         author: an,
-                        number: seriesNumbers.length > i ? seriesNumbers[i] : ""
+                        number: seriesNumbers.length > i ? seriesNumbers[i] : "",
+                        seriesName: extractSeriesName(item),
+                        progressCurrent: p.currentTime || 0,
+                        progressDuration: p.duration || media.duration || 0
                     })
                 }
             }
@@ -426,6 +446,16 @@ Kirigami.Page {
         return 0
     }
 
+    function formatTimeShort(secs) {
+        if (!secs || secs <= 0) return "0:00"
+        var h = Math.floor(secs / 3600)
+        var m = Math.floor((secs % 3600) / 60)
+        var s = Math.floor(secs % 60)
+        if (h > 0)
+            return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
+        return m + ":" + (s < 10 ? "0" : "") + s
+    }
+
     function rebuildModels() {
         var bookEntries = []
         var seriesMap = ({})
@@ -442,14 +472,20 @@ Kirigami.Page {
             var item = allItems[i]
             var media = item.media || {}
             var metadata = media.metadata || {}
+            var sn = extractSeriesName(item)
+            var p = (item.media || {}).progress || {}
+            var progressCurrent = p.currentTime || 0
+            var progressDuration = p.duration || media.duration || 0
 
             bookEntries.push({
                 id: item.id,
                 name: metadata.title || item.id,
-                author: extractAuthorName(item)
+                author: extractAuthorName(item),
+                seriesName: sn,
+                progressCurrent: progressCurrent,
+                progressDuration: progressDuration
             })
 
-            var sn = extractSeriesName(item)
             if (sn) {
                 if (!seriesMap[sn])
                     seriesMap[sn] = { name: sn, count: 0 }
