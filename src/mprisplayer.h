@@ -1,3 +1,5 @@
+// Copyright 2024 <Copyright Owner>
+
 #pragma once
 
 #include <QDBusAbstractAdaptor>
@@ -7,8 +9,7 @@
 
 class MprisPlayer;
 
-class MprisRoot : public QDBusAbstractAdaptor
-{
+class MprisRoot : public QDBusAbstractAdaptor {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.mpris.MediaPlayer2")
     Q_PROPERTY(bool CanQuit READ CanQuit CONSTANT)
@@ -16,10 +17,12 @@ class MprisRoot : public QDBusAbstractAdaptor
     Q_PROPERTY(bool HasTrackList READ HasTrackList CONSTANT)
     Q_PROPERTY(QString Identity READ Identity CONSTANT)
     Q_PROPERTY(QString DesktopEntry READ DesktopEntry CONSTANT)
-    Q_PROPERTY(QStringList SupportedUriSchemes READ SupportedUriSchemes CONSTANT)
-    Q_PROPERTY(QStringList SupportedMimeTypes READ SupportedMimeTypes CONSTANT)
+    Q_PROPERTY(QStringList SupportedUriSchemes
+               READ SupportedUriSchemes CONSTANT)
+    Q_PROPERTY(QStringList SupportedMimeTypes
+               READ SupportedMimeTypes CONSTANT)
 
-public:
+ public:
     explicit MprisRoot(MprisPlayer *parent);
 
     bool CanQuit() const;
@@ -30,32 +33,36 @@ public:
     QStringList SupportedUriSchemes() const;
     QStringList SupportedMimeTypes() const;
 
-public slots:
+ public slots:
     void Quit();
     void Raise();
 };
 
-class MprisPlayerInterface : public QDBusAbstractAdaptor
-{
+class MprisPlayerInterface : public QDBusAbstractAdaptor {
     Q_OBJECT
     Q_CLASSINFO("D-Bus Interface", "org.mpris.MediaPlayer2.Player")
-    Q_PROPERTY(QString PlaybackStatus READ PlaybackStatus NOTIFY playbackStatusChanged)
+    Q_PROPERTY(QString PlaybackStatus READ PlaybackStatus
+               NOTIFY playbackStatusChanged)
     Q_PROPERTY(QVariantMap Metadata READ Metadata NOTIFY metadataChanged)
-    Q_PROPERTY(double Volume READ Volume WRITE setVolume NOTIFY volumeChanged)
+    Q_PROPERTY(double Volume READ Volume WRITE setVolume
+               NOTIFY volumeChanged)
     Q_PROPERTY(qint64 Position READ Position)
     Q_PROPERTY(double MinimumRate READ MinimumRate CONSTANT)
     Q_PROPERTY(double MaximumRate READ MaximumRate CONSTANT)
     Q_PROPERTY(double Rate READ Rate WRITE setRate NOTIFY rateChanged)
     Q_PROPERTY(bool CanGoNext READ CanGoNext NOTIFY canGoNextChanged)
-    Q_PROPERTY(bool CanGoPrevious READ CanGoPrevious NOTIFY canGoPreviousChanged)
+    Q_PROPERTY(bool CanGoPrevious READ CanGoPrevious
+               NOTIFY canGoPreviousChanged)
     Q_PROPERTY(bool CanPlay READ CanPlay NOTIFY canPlayChanged)
     Q_PROPERTY(bool CanPause READ CanPause NOTIFY canPauseChanged)
     Q_PROPERTY(bool CanSeek READ CanSeek NOTIFY canSeekChanged)
     Q_PROPERTY(bool CanControl READ CanControl CONSTANT)
-    Q_PROPERTY(QString LoopStatus READ LoopStatus WRITE setLoopStatus NOTIFY loopStatusChanged)
-    Q_PROPERTY(bool Shuffle READ Shuffle WRITE setShuffle NOTIFY shuffleChanged)
+    Q_PROPERTY(QString LoopStatus READ LoopStatus WRITE setLoopStatus
+               NOTIFY loopStatusChanged)
+    Q_PROPERTY(bool Shuffle READ Shuffle WRITE setShuffle
+               NOTIFY shuffleChanged)
 
-public:
+ public:
     explicit MprisPlayerInterface(MprisPlayer *parent);
 
     QString PlaybackStatus() const;
@@ -79,7 +86,7 @@ public:
     void setLoopStatus(const QString &status);
     void setShuffle(bool shuffle);
 
-public slots:
+ public slots:
     void Next();
     void Previous();
     void Pause();
@@ -90,7 +97,7 @@ public slots:
     void SetPosition(const QDBusObjectPath &TrackId, qint64 Position);
     void OpenUri(const QString &Uri);
 
-signals:
+ signals:
     void playbackStatusChanged();
     void metadataChanged();
     void volumeChanged();
@@ -104,7 +111,7 @@ signals:
     void shuffleChanged();
     void Seeked(qint64 Position);
 
-private:
+ private:
     friend class MprisPlayer;
     MprisPlayer *m_p;
     double m_volume = 1.0;
@@ -113,11 +120,10 @@ private:
     bool m_shuffle = false;
 };
 
-class MprisPlayer : public QObject
-{
+class MprisPlayer : public QObject {
     Q_OBJECT
 
-public:
+ public:
     explicit MprisPlayer(QObject *parent = nullptr);
     ~MprisPlayer();
 
@@ -144,7 +150,7 @@ public:
     bool canPause() const { return m_canPause; }
     bool canSeek() const { return m_canSeek; }
 
-signals:
+ signals:
     void playRequested();
     void pauseRequested();
     void playPauseRequested();
@@ -155,7 +161,7 @@ signals:
     void raiseRequested();
     void quitRequested();
 
-private:
+ private:
     friend class MprisRoot;
     friend class MprisPlayerInterface;
     void rebuildMetadata();

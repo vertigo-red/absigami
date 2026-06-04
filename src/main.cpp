@@ -1,3 +1,5 @@
+// Copyright 2024 <Copyright Owner>
+
 #include "audiobookshelfapi.h"
 #include "mprisplayer.h"
 
