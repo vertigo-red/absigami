@@ -4,14 +4,18 @@ stages:
 
 variables:
   MAKE_TARGET: "build"
-  DOCKER_IMAGE: "opensuse/leap:latest"
+  DOCKER_IMAGE: "opensuse/tumbleweed:latest"
 
 build_job:
   stage: build
+  parallel:
+    matrix:
+      - DOCKER_IMAGE: ["opensuse/leap:latest", "opensuse/tumbleweed:latest"]
   image: $DOCKER_IMAGE
-  script:
+  before_script:
     - zypper refresh
     - zypper install -y git make cmake gcc gcc-c++ libstdc++-devel kf6-kwallet-dev kf6-kirigami-devel
+  script:
     - make $MAKE_TARGET
   artifacts:
     paths:
@@ -26,9 +30,10 @@ build_job:
 test_job:
   stage: lint
   image: $DOCKER_IMAGE
-  script:
+  before_script:
     - zypper refresh
     - zypper install -y make python314-cpplint
+  script:
     - make lint
   only:
     - master
