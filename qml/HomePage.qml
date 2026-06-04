@@ -13,6 +13,7 @@ Kirigami.Page {
     property bool isLoading: true
     property int pendingRequests: 0
     property bool searchVisible: false
+    property var progressMap: ({})
 
     actions: [
         Kirigami.Action {
@@ -457,145 +458,139 @@ Kirigami.Page {
                 currentIndex: contentTabs.currentIndex
                 anchors.fill: parent
 
-                Flickable {
-                    id: inProgressFlickable
-                    contentHeight: inProgressColumn.height
-                    clip: true
+                ColumnLayout {
+                    id: inProgressColumn
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
 
-                    Column {
-                        id: inProgressColumn
-                        width: parent.width
+                    Kirigami.Heading {
+                        text: "Started Books"
+                        level: 2
+                        topPadding: Kirigami.Units.largeSpacing
+                        leftPadding: Kirigami.Units.largeSpacing
+                        rightPadding: Kirigami.Units.largeSpacing
+                        bottomPadding: Kirigami.Units.smallSpacing
+                    }
 
-                        Kirigami.Heading {
-                            text: "Started Books"
-                            level: 2
-                            topPadding: Kirigami.Units.largeSpacing
-                            leftPadding: Kirigami.Units.largeSpacing
-                            rightPadding: Kirigami.Units.largeSpacing
-                            bottomPadding: Kirigami.Units.smallSpacing
-                        }
+                    Kirigami.CardsListView {
+                        model: inProgressBooksModel
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        delegate: Kirigami.AbstractCard {
+                            width: inProgressColumn.width
+                            contentItem: RowLayout {
+                                spacing: Kirigami.Units.largeSpacing
 
-                        ListView {
-                            model: inProgressBooksModel
-                            interactive: false
-                            height: contentHeight
-                            spacing: 0
-                            delegate: Kirigami.AbstractCard {
-                                width: inProgressColumn.width
-                                contentItem: RowLayout {
-                                    spacing: Kirigami.Units.largeSpacing
-
-                                    Item {
-                                        Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                                        Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                                        Layout.alignment: Qt.AlignVCenter
-                                        Image {
-                                            id: coverImg
-                                            anchors.fill: parent
-                                            source: Api.coverUrl(model.id)
-                                            fillMode: Image.PreserveAspectFit
-                                            visible: status === Image.Ready
-                                        }
-                                        Kirigami.Icon {
-                                            anchors.fill: parent
-                                            source: "audio-x-generic"
-                                            visible: coverImg.status !== Image.Ready
-                                        }
+                                Item {
+                                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
+                                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
+                                    Layout.alignment: Qt.AlignVCenter
+                                    Image {
+                                        id: coverImg
+                                        anchors.fill: parent
+                                        source: Api.coverUrl(model.id)
+                                        fillMode: Image.PreserveAspectFit
+                                        visible: status === Image.Ready
                                     }
-
-                                    ColumnLayout {
-                                        Layout.fillWidth: true
-                                        Layout.alignment: Qt.AlignVCenter
-                                        spacing: Kirigami.Units.smallSpacing
-                                        Controls.Label {
-                                            text: model.name || "(untitled)"
-                                            font.weight: Font.Bold
-                                            elide: Text.ElideRight
-                                            Layout.fillWidth: true
-                                        }
-                                        Controls.Label {
-                                            text: model.author || "Unknown author"
-                                            color: Kirigami.Theme.disabledTextColor
-                                            elide: Text.ElideRight
-                                            Layout.fillWidth: true
-                                        }
+                                    Kirigami.Icon {
+                                        anchors.fill: parent
+                                        source: "audio-x-generic"
+                                        visible: coverImg.status !== Image.Ready
                                     }
                                 }
-                                onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
-                                    bookId: model.id,
-                                    libraryId: currentLibraryId,
-                                    bookName: model.name,
-                                    bookAuthor: model.author
-                                })
-                            }
-                        }
 
-                        Item { height: Kirigami.Units.largeSpacing; width: parent.width }
-
-                        Kirigami.Separator { width: parent.width }
-
-                        Item { height: Kirigami.Units.largeSpacing; width: parent.width }
-
-                        Kirigami.Heading {
-                            text: "Series with Unstarted Books"
-                            level: 2
-                            leftPadding: Kirigami.Units.largeSpacing
-                            rightPadding: Kirigami.Units.largeSpacing
-                            bottomPadding: Kirigami.Units.smallSpacing
-                        }
-
-                        ListView {
-                            model: inProgressSeriesModel
-                            interactive: false
-                            height: contentHeight
-                            spacing: 0
-                            delegate: Kirigami.AbstractCard {
-                                width: inProgressColumn.width
-                                contentItem: ColumnLayout {
-                                    Layout.leftMargin: Kirigami.Units.largeSpacing
-                                    Layout.rightMargin: Kirigami.Units.largeSpacing
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
                                     spacing: Kirigami.Units.smallSpacing
                                     Controls.Label {
-                                        text: model.name || "(unnamed series)"
+                                        text: model.name || "(untitled)"
                                         font.weight: Font.Bold
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
                                     Controls.Label {
-                                        text: model.startedCount + " of " + model.count + " books started"
+                                        text: model.author || "Unknown author"
                                         color: Kirigami.Theme.disabledTextColor
+                                        elide: Text.ElideRight
                                         Layout.fillWidth: true
                                     }
                                 }
-                                onClicked: {
-                                    var entry = inProgressSeriesModel.get(index)
-                                    var books = []
-                                    for (var i = 0; i < allItems.length; ++i) {
-                                        var item = allItems[i]
-                                        var sn = extractSeriesName(item)
-                                        if (sn === entry.name)
-                                            books.push(item)
-                                    }
-                                    books.sort(seriesNumberCompare)
-                                    var numbers = []
-                                    for (var i = 0; i < books.length; ++i)
-                                        numbers.push(extractSeriesNumber(books[i]))
-                                    pageStack.push(filteredBooksComponent, {
-                                        filterName: entry.name,
-                                        books: books,
-                                        seriesNumbers: numbers
-                                    })
+                            }
+                            onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
+                                bookId: model.id,
+                                libraryId: currentLibraryId,
+                                bookName: model.name,
+                                bookAuthor: model.author
+                            })
+                        }
+                    }
+
+                    Item { height: Kirigami.Units.largeSpacing; width: parent.width }
+
+                    Kirigami.Separator { Layout.fillWidth: true }
+
+                    Item { height: Kirigami.Units.largeSpacing; width: parent.width }
+
+                    Kirigami.Heading {
+                        text: "Series with Unstarted Books"
+                        level: 2
+                        leftPadding: Kirigami.Units.largeSpacing
+                        rightPadding: Kirigami.Units.largeSpacing
+                        bottomPadding: Kirigami.Units.smallSpacing
+                    }
+
+                    Kirigami.CardsListView {
+                        model: inProgressSeriesModel
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        delegate: Kirigami.AbstractCard {
+                            width: inProgressColumn.width
+                            contentItem: ColumnLayout {
+                                Layout.leftMargin: Kirigami.Units.largeSpacing
+                                Layout.rightMargin: Kirigami.Units.largeSpacing
+                                spacing: Kirigami.Units.smallSpacing
+                                Controls.Label {
+                                    text: model.name || "(unnamed series)"
+                                    font.weight: Font.Bold
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                                Controls.Label {
+                                    text: model.startedCount + " of " + model.count + " books started"
+                                    color: Kirigami.Theme.disabledTextColor
+                                    Layout.fillWidth: true
                                 }
                             }
+                            onClicked: {
+                                var entry = inProgressSeriesModel.get(index)
+                                var books = []
+                                for (var i = 0; i < allItems.length; ++i) {
+                                    var item = allItems[i]
+                                    var sn = extractSeriesName(item)
+                                    if (sn === entry.name)
+                                        books.push(item)
+                                }
+                                books.sort(seriesNumberCompare)
+                                var numbers = []
+                                for (var i = 0; i < books.length; ++i)
+                                    numbers.push(extractSeriesNumber(books[i]))
+                                pageStack.push(filteredBooksComponent, {
+                                    filterName: entry.name,
+                                    books: books,
+                                    seriesNumbers: numbers
+                                })
+                            }
                         }
+                    }
 
-                        Item { height: Kirigami.Units.largeSpacing; width: parent.width }
+                    Item { height: Kirigami.Units.largeSpacing; width: parent.width }
 
-                        Kirigami.PlaceholderMessage {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            visible: inProgressBooksModel.count === 0 && inProgressSeriesModel.count === 0
-                            text: "No in-progress books"
-                        }
+                    Kirigami.PlaceholderMessage {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: inProgressBooksModel.count === 0 && inProgressSeriesModel.count === 0
+                        text: "No in-progress books"
                     }
                 }
 
@@ -837,6 +832,16 @@ Kirigami.Page {
         function onRequestError(msg) {
             console.warn("API error:", msg)
         }
+        function onUserProgressData(progressList) {
+            console.log("onUserProgressData: entries=", progressList.length)
+            progressMap = {}
+            for (var i = 0; i < progressList.length; ++i) {
+                var p = progressList[i]
+                if (p.libraryItemId)
+                    progressMap[p.libraryItemId] = p
+            }
+            rebuildModels()
+        }
     }
 
     Component.onCompleted: {
@@ -995,6 +1000,18 @@ Kirigami.Page {
     }
 
     function rebuildModels() {
+        var storedProgress = Api.userProgress()
+        console.log("rebuildModels: storedProgress=", storedProgress ? storedProgress.length : "null")
+        if (storedProgress && storedProgress.length > 0) {
+            console.log("rebuildModels: first libraryItemId=", storedProgress[0].libraryItemId, "currentTime=", storedProgress[0].currentTime)
+            var pm = ({})
+            for (var pi = 0; pi < storedProgress.length; ++pi) {
+                var pp = storedProgress[pi]
+                if (pp.libraryItemId)
+                    pm[pp.libraryItemId] = pp
+            }
+            progressMap = pm
+        }
         bookModel.clear()
         inProgressBooksModel.clear()
         var bookEntries = []
@@ -1010,8 +1027,10 @@ Kirigami.Page {
         }
 
         function isBookStarted(item) {
-            var progress = (item.media || {}).progress || {}
-            return (progress.currentTime || 0) > 0 || progress.isFinished === true
+            var p = progressMap[item.id]
+            if (!p)
+                p = ((item.media || {}).progress || {})
+            return (p.currentTime || 0) > 0 || p.isFinished === true
         }
 
         for (var i = 0; i < allItems.length; ++i) {
@@ -1086,5 +1105,6 @@ Kirigami.Page {
             if (ps.startedCount > 0 && ps.startedCount < ps.count)
                 inProgressSeriesModel.append({ name: ps.name, count: ps.count, startedCount: ps.startedCount })
         }
+        console.log("rebuildModels done: inProgressBooks=", inProgressBooksModel.count)
     }
 }

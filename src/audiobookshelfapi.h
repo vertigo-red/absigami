@@ -113,6 +113,7 @@ class AudiobookshelfApi : public QObject {
         const QString &libraryId);
     Q_INVOKABLE bool emitCachedItem(
         const QString &itemId);
+    Q_INVOKABLE QVariantList userProgress() const;
 
  signals:
     void loginSuccess(const QString &token);
@@ -126,6 +127,7 @@ class AudiobookshelfApi : public QObject {
     void collectionsFetched(
         const QVariantList &collections);
     void progressUpdated();
+    void userProgressData(const QVariantList &progressData);
     void requestError(const QString &message);
     void loggedInChanged();
     void usernameChanged();
@@ -167,4 +169,5 @@ class AudiobookshelfApi : public QObject {
     int m_syncInterval;
     int m_progressInterval;
     QMap<QString, QStringList> m_trackInos;
+    QVariantList m_userProgress;
 };

@@ -400,6 +400,13 @@ void AudiobookshelfApi::login(
                 QStringLiteral("username")].toString();
             if (m_username.isEmpty())
                 m_username = username;
+            QJsonArray progressArr = user[
+                QStringLiteral("mediaProgress")].toArray();
+            m_userProgress.clear();
+            for (const QJsonValue &v : progressArr)
+                m_userProgress.append(stripNullValues(
+                    v.toObject().toVariantMap()));
+            emit userProgressData(m_userProgress);
             emit usernameChanged();
             emit loggedInChanged();
             emit loginSuccess(m_token);
@@ -417,7 +424,15 @@ void AudiobookshelfApi::authorize() {
                 reply->ignoreSslErrors();
             });
     handleReply(reply,
-        [this](const QJsonDocument &) {
+        [this](const QJsonDocument &doc) {
+            QJsonObject obj = doc.object();
+            QJsonArray progressArr = obj[
+                QStringLiteral("mediaProgress")].toArray();
+            m_userProgress.clear();
+            for (const QJsonValue &v : progressArr)
+                m_userProgress.append(stripNullValues(
+                    v.toObject().toVariantMap()));
+            emit userProgressData(m_userProgress);
             emit authorizeSuccess();
         },
         [this](const QString &msg) {
@@ -477,7 +492,7 @@ void AudiobookshelfApi::fetchLibraries() {
 void AudiobookshelfApi::fetchLibraryItems(
     const QString &libraryId) {
     QString path = QStringLiteral(
-        "/api/libraries/%1/items?expanded=1")
+        "/api/libraries/%1/items?expanded=1&include=progress")
         .arg(libraryId);
     QNetworkReply *reply = m_nam->get(makeRequest(path));
     handleReply(reply,
@@ -594,6 +609,10 @@ void AudiobookshelfApi::updateProgress(
 QString AudiobookshelfApi::playbackUrl(
     const QString &itemId, int trackIndex) const {
     return streamUrl(itemId, trackIndex);
+}
+
+QVariantList AudiobookshelfApi::userProgress() const {
+    return m_userProgress;
 }
 
 int AudiobookshelfApi::mediaCacheSize() const {
