@@ -999,7 +999,7 @@ Kirigami.Page {
             var p = progressMap[item.id]
             if (!p)
                 p = ((item.media || {}).progress || {})
-            return (p.currentTime || 0) > 0 || p.isFinished === true
+            return (p.currentTime || 0) > 0 && p.isFinished !== true
         }
 
         for (var i = 0; i < allItems.length; ++i) {
