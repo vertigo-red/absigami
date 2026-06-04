@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=absigami
+GenericName=absigami
+Comment=Kirigami client for Audiobookshelf
+Exec=absigami
+Icon=absigami
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;Player;

@@ -1,3 +1,6 @@
+PREFIX = $(or $(patsubst %,/usr,$(RPM_BUILD_ROOT)),/usr/local)
+DATADIR = $(PREFIX)/share
+
 .PHONY: all clean build install run lint release
 
 all: clean build
@@ -6,11 +9,13 @@ clean:
 	rm -rf build
 
 build:
-	cmake -B build
+	cmake -B build -DCMAKE_INSTALL_PREFIX=$(PREFIX)
 	cmake --build build
 
 install:
 	cmake --install build
+	install -Dm644 audiobookshelf.svg $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/absigami.svg
+	install -Dm644 absigami.desktop $(DESTDIR)$(DATADIR)/applications/absigami.desktop
 
 run:
 	./build/absigami
