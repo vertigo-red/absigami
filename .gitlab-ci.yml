@@ -11,7 +11,7 @@ build_job:
   image: $DOCKER_IMAGE
   script:
     - zypper refresh
-    - zypper install -y git make cmake gcc gcc-c++ libstdc++-devel kf6-kwallet-dev
+    - zypper install -y git make cmake gcc gcc-c++ libstdc++-devel kf6-kwallet-dev kf6-kirigami-devel
     - make $MAKE_TARGET
   artifacts:
     paths:
@@ -24,12 +24,12 @@ build_job:
     - /^v\d+\.\d+\.\d+/
 
 test_job:
-  stage: test
+  stage: lint
   image: $DOCKER_IMAGE
   script:
     - zypper refresh
     - zypper install -y make python314-cpplint
-    - make test
+    - make lint
   only:
     - master
     - main
