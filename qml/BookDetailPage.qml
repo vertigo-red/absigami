@@ -11,6 +11,7 @@ Kirigami.ScrollablePage {
     title: bookName || "Book"
 
     property string bookId: ""
+    property string libraryId: ""
     property string bookName: ""
     property string bookAuthor: ""
 
@@ -310,7 +311,11 @@ Kirigami.ScrollablePage {
             isbn = metadata.isbn || ""
             genres = metadata.genres || []
 
-            var progress = media.progress || {}
+            var userProgress = item.userMediaProgress || {}
+            var progress = userProgress.currentTime !== undefined ? userProgress : (media.progress || {})
+            console.log("BookDetailPage.onItemFetched: currentTime=", progress.currentTime,
+                        "duration=", progress.duration, "media.duration=", media.duration,
+                        "userMediaProgress=", item.userMediaProgress ? "present" : "absent")
             savedProgress = progress.currentTime || 0
             bookDuration = progress.duration || media.duration || 0
             isFinished = progress.isFinished || false
@@ -372,7 +377,7 @@ Kirigami.ScrollablePage {
 
     Component.onCompleted: {
         Api.emitCachedItem(bookId)
-        Api.fetchItem(bookId)
+        Api.fetchItem(bookId, libraryId)
     }
 
     function startPlayback() {

@@ -70,6 +70,7 @@ Kirigami.Page {
             }
             onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
                 bookId: model.id,
+                libraryId: libraryId,
                 bookName: model.name,
                 bookAuthor: model.author
             })
@@ -268,6 +269,7 @@ Kirigami.Page {
                                 var metadata = media.metadata || {}
                                 pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
                                     bookId: item.id,
+                                    libraryId: libraryId,
                                     bookName: metadata.title || item.id,
                                     bookAuthor: metadata.authorName || ""
                                 })
@@ -276,6 +278,7 @@ Kirigami.Page {
                         }
                     }
                 }
+
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
                     visible: playlistModel.count === 0

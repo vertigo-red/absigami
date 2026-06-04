@@ -99,6 +99,7 @@ Kirigami.Page {
             }
             onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
                 bookId: model.id,
+                libraryId: currentLibraryId,
                 bookName: model.name,
                 bookAuthor: model.author
             })
@@ -433,6 +434,7 @@ Kirigami.Page {
                                         var metadata = media.metadata || {}
                                         pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
                                             bookId: item.id,
+                                            libraryId: currentLibraryId,
                                             bookName: metadata.title || item.id,
                                             bookAuthor: metadata.authorName || ""
                                         })
@@ -521,6 +523,7 @@ Kirigami.Page {
                                 }
                                 onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
                                     bookId: model.id,
+                                    libraryId: currentLibraryId,
                                     bookName: model.name,
                                     bookAuthor: model.author
                                 })
@@ -728,6 +731,7 @@ Kirigami.Page {
                                 var metadata = media.metadata || {}
                                 pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
                                     bookId: item.id,
+                                    libraryId: currentLibraryId,
                                     bookName: metadata.title || item.id,
                                     bookAuthor: metadata.authorName || ""
                                 })
