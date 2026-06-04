@@ -11,7 +11,7 @@ build_job:
   image: $DOCKER_IMAGE
   before_script:
     - zypper refresh
-    - zypper install -y git make cmake gcc gcc-c++ libstdc++-devel kf6-kwallet-devel kf6-kirigami-devel qt6-quickcontrols2-devel qt6-base-devel qt6-base-common-devel libglvnd-devel qt6-concurrent-devel qt6-core-devel qt6-dbus-devel qt6-gui-devel qt6-multimedia-devel qt6-network-devel qt6-opengl-devel qt6-qml-devel qt6-qmlmeta-private-devel qt6-qmlmodels-private-devel qt6-qmlworkerscript-private-devel qt6-quickcontrols2-devel qt6-quick-devel qt6-quicktemplates2-private-devel qt6-widgets-devel vulkan-devel kf6-kconfig-devel
+    - zypper in -t pattern --recommends -y devel_qt6 devel_kde_frameworks6 devel_C_C++ devel_basis
   script:
     - make $MAKE_TARGET
   artifacts:

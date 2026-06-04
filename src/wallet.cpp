@@ -2,11 +2,7 @@
 
 #include "wallet.h"
 
-#ifdef KWALLET_IS_KF5
-#include <KWallet/kwallet.h>
-#else
-#include <KWallet/Wallet>
-#endif
+#include <KWallet>
 
 #include <QDir>
 #include <QJsonDocument>

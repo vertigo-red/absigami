@@ -44,36 +44,10 @@ target_link_libraries(absigami
     KF6::ConfigQml
 )
 
-find_path(KWALLET_INCLUDE_DIR_KF6 "Wallet"
-    PATHS /usr/include/KF6/KWallet
-    NO_DEFAULT_PATH)
-find_path(KWALLET_INCLUDE_DIR_KF5 "kwallet.h"
-    PATHS /usr/include/KF5/KWallet
-    NO_DEFAULT_PATH)
-
-find_library(KWALLET_LIBRARY
-    NAMES KF6Wallet KF5Wallet
-    PATHS /usr/lib64 /usr/lib)
-if(NOT KWALLET_LIBRARY)
-    message(FATAL_ERROR "\n"
-        "KWallet library not found.\n"
-        "Install: kwallet-devel (KF5) or kf6-kwallet-devel (KF6)")
-endif()
-
-if(KWALLET_INCLUDE_DIR_KF6)
-    target_include_directories(absigami PRIVATE /usr/include/KF6)
-    target_compile_definitions(absigami PRIVATE HAS_KWALLET)
-    message(STATUS "KWallet: KF6")
-elseif(KWALLET_INCLUDE_DIR_KF5)
-    target_include_directories(absigami PRIVATE /usr/include/KF5 /usr/include/KF5/KWallet)
-    target_compile_definitions(absigami PRIVATE HAS_KWALLET KWALLET_IS_KF5)
-    message(STATUS "KWallet: KF5")
-else()
-    message(FATAL_ERROR "\n"
-        "KWallet header not found.\n"
-        "Install: kwallet-devel (KF5) or kf6-kwallet-devel (KF6)")
-endif()
-target_link_libraries(absigami PRIVATE ${KWALLET_LIBRARY})
+find_package(KF6Wallet REQUIRED)
+target_link_libraries(absigami PRIVATE KF6::Wallet)
+target_compile_definitions(absigami PRIVATE HAS_KWALLET)
+message(STATUS "KWallet: KF6")
 
 qt_add_resources(absigami "app_resources"
     PREFIX "/"
