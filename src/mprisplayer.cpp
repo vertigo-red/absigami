@@ -1,4 +1,4 @@
-// Copyright 2024 <Copyright Owner>
+// Copyright 2026 Markov Dmitry Mikhailovich
 
 #include "mprisplayer.h"
 
