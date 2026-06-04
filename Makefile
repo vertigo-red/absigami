@@ -18,8 +18,8 @@ run:
 lint:
 	cpplint --filter=-build/include_subdir,-build/include_order ./src/*.{cpp,h}
 
-release: lint build clean
+release:
 	@read -p "Version: " v; \
-	git tag -a "v$$v" -m "Release v$$v"
-	@echo "Created tag v$$v"
-	git push
+	git tag -a "v$$v" -m "Release v$$v" && \
+	git push origin "v$$v" && \
+	echo "Created and pushed tag v$$v"
