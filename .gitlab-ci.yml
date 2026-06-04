@@ -8,9 +8,6 @@ variables:
 
 build_job:
   stage: build
-  parallel:
-    matrix:
-      - DOCKER_IMAGE: ["opensuse/leap:latest", "opensuse/tumbleweed:latest"]
   image: $DOCKER_IMAGE
   before_script:
     - zypper refresh
