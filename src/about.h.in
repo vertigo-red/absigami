@@ -7,7 +7,7 @@ struct DepInfo {
     QString version;
 };
 
-inline QString aboutVersion() { return QStringLiteral("@CMAKE_PROJECT_VERSION@"); }
+inline QString aboutVersion() { return QStringLiteral("@GIT_DESCRIBE@"); }
 
 inline QVector<DepInfo> aboutDependencies() {
     return {
