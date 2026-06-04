@@ -14,7 +14,7 @@ build_job:
   image: $DOCKER_IMAGE
   before_script:
     - zypper refresh
-    - zypper install -y git make cmake gcc gcc-c++ libstdc++-devel kf6-kwallet-dev kf6-kirigami-devel
+    - zypper install -y git make cmake gcc gcc-c++ libstdc++-devel kf6-kwallet-devel kf6-kirigami-devel
   script:
     - make $MAKE_TARGET
   artifacts:
