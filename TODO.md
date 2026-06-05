@@ -7,6 +7,135 @@
 
 ---
 
+## Phase 00: OpenID Connect authentication
+
+*Audiobookshelf supports OpenID Connect as an alternative to password login.
+This phase adds OpenID auth alongside the existing password flow.*
+
+### 00.1 Understand Audiobookshelf OpenID flow
+- `[ ]` Verify the exact endpoints and response format for the target Audiobookshelf version:
+  - `POST /api/auth/openid-url` — request body with optional `redirectUri`, response with `{ "url": "...", "state": "..." }`
+  - `POST /api/auth/openid/callback` — exchange code for session (body: `{ "code": "...", "state": "...", "redirectUri": "..." }`)
+  - Confirm whether the callback returns a full user object with `token`, or just sets a cookie
+- `[ ]` Determine the expected `redirectUri` value for an app (desktop/mobile without a public URL)
+
+### 00.2 Decide auth strategy (WebEngine vs system browser)
+
+**Option A — Embedded WebEngineView (recommended):**
+- Embedded browser within the app, user never leaves the application
+- Fine-grained control: monitor URL changes, inject JS to extract tokens
+- Works identically on Linux, Windows, Android
+- Requires `Qt6::WebEngine` (already a candidate for ebook reader)
+- `[ ]` Sketch the WebView-based OpenID dialog component
+- `[ ]` Plan fallback when WebEngine is not compiled in (→ Option B)
+
+**Option B — System browser + local HTTP server:**
+- Open the system browser with the OpenID URL
+- Start a local `QTcpServer` on a random port as the redirect target
+- Register a redirect URI like `http://127.0.0.1:{port}/callback`
+- Catch the callback, extract the code/state, exchange for token
+- Works without WebEngine; more complex redirect handling
+- `[ ]` Sketch `src/authserver.cpp/.h` — minimal HTTP server that catches the callback
+
+**Decision:**
+- `[ ]` Write a brief trade-off analysis and pick the primary approach
+- `[ ]` Document the decision and fallback strategy
+
+### 00.3 API layer additions
+
+#### 00.3.1 New methods in `AudiobookshelfApi`
+- `[ ]` `Q_INVOKABLE void startOpenIDAuth()`:
+  - Calls `POST /api/auth/openid-url` with the app's redirect URI
+  - Receives the authorization URL
+  - Emits signal `openIDUrlReady(authUrl)` so the UI can open the webview/browser
+  - Stores the returned `state` parameter for later verification
+- `[ ]` `Q_INVOKABLE void completeOpenIDAuth(const QString &code, const QString &state)`:
+  - Validates state matches the stored one (mitigates CSRF)
+  - Calls `POST /api/auth/openid/callback` with `{ code, state, redirectUri }`
+  - Receives user info + token from the response
+  - Sets `m_token`, `m_username` (same as after normal login)
+  - Emits `loginSuccess(token)` — reused from password flow
+- `[ ]` Handle error cases:
+  - OpenID provider unavailable / timeout
+  - State mismatch
+  - Callback returns error
+  - Emit `loginError(message)` — same signal as password login
+
+#### 00.3.2 Signals
+- `[ ]` `signal openIDUrlReady(const QString &authUrl)` — tells UI to show the auth page
+- `[ ]` Reuse existing `loginSuccess(token)` and `loginError(message)` signals
+
+### 00.4 QML UI — OpenID login page
+
+#### 00.4.1 WebEngine approach
+- `[ ]` Modify `LoginPage.qml`:
+  - Add "Login with OpenID" button below the existing login form (or alongside it)
+  - If user is already on OpenID flow, show a loading state
+- `[ ]` Create `qml/OpenIDAuthDialog.qml`:
+  - Modal dialog containing a `WebEngineView` (from `QtWebEngine`)
+  - Loads the OpenID authorization URL
+  - User authenticates in the embedded browser
+  - Strategies for token extraction (choose one):
+    - **URL monitoring**: detect navigation to a success/callback URL, parse code from query params
+    - **JS injection**: inject JS after page load to observe DOM changes or capture redirect
+    - **Cookie inspection**: after successful auth, inspect cookies for session token
+  - On success: extract the auth code and call `Api.completeOpenIDAuth(code, state)`
+  - On cancel/error: close dialog, emit cancelled signal
+  - Timeout handling (e.g. 5 minutes)
+
+#### 00.4.2 System browser approach (fallback)
+- `[ ]` Create `qml/WaitingForAuthDialog.qml`:
+  - Simple dialog: "A browser window has been opened. Complete the login there."
+  - Cancel button
+  - Uses `QDesktopServices::openUrl(url)` to open the browser
+  - Local `QTcpServer` catches the callback redirect
+  - On callback received: `Api.completeOpenIDAuth(code, state)` and close dialog
+
+#### 00.4.3 Login state management
+- `[ ]` LoginPage state machine:
+  ```
+  IDLE → WAITING_FOR_OPENID_URL (show spinner)
+       → AUTH_WEBVIEW (WebEngine dialog open)
+       → AUTH_BROWSER (system browser open)
+       → COMPLETING (exchanging code for token)
+       → SUCCESS (same path as password login → HomePage)
+       → ERROR (show error message, return to IDLE)
+  ```
+
+### 00.5 Session & credential storage
+
+- `[ ]` OpenID auth produces the same `m_token` and `m_username` as password auth
+- `[ ]` Existing `persistCredentials()` / `restoreCredentials()` / `clearPersistedCredentials()` work unchanged
+- `[ ]` The `Wallet` class stores the same `Credentials` struct regardless of auth method
+- `[ ]` No changes needed to Phase 0.1 (*but* the credential store abstraction from Phase 0.1 is beneficial here)
+
+### 00.6 OpenID logout considerations
+
+- `[ ]` On logout, optionally call the OpenID provider's end-session endpoint if Audiobookshelf supports it
+- `[ ]` `POST /api/auth/logout` (if Audiobookshelf provides it for OpenID sessions)
+- `[ ]` Regular `Api.logout()` (clear token) is sufficient for the app; server-side session invalidation is best-effort
+
+### 00.7 Testing OpenID flow
+
+- `[ ]` Unit tests:
+  - `tests/test_openid.cpp` — mock the OpenID API endpoints
+  - Test `startOpenIDAuth()` request/response
+  - Test `completeOpenIDAuth()` with valid code
+  - Test state mismatch error handling
+  - Test network error handling
+- `[ ]` Manual testing:
+  - Set up an Audiobookshelf instance with OpenID (Keycloak, Authelia, Authentik, Google)
+  - Walk through the full auth flow on each platform
+  - Test token refresh / re-auth after expiry
+  - Test logout + re-login cycle
+
+### 00.8 Dependencies
+
+- `[ ]` `Qt6::WebEngine` (optional, for embedded browser) — already tracked in ebook Phase 7.1
+- `[ ]` No extra dependencies if using system browser + `QTcpServer` (part of `Qt6::Network`, already linked)
+
+---
+
 ## Phase 0: Preparation — abstractions & code hygiene
 
 *Before touching the build system, extract platform code behind interfaces.
