@@ -13,6 +13,7 @@
 
 int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
+    app.setOrganizationName(QStringLiteral("absigami"));
     app.setApplicationName(QStringLiteral("absigami"));
     app.setWindowIcon(QIcon(QStringLiteral(":/audiobookshelf.svg")));
 
