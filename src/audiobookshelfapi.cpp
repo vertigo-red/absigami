@@ -70,6 +70,8 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
             fetchCollections(m_currentLibraryId);
         }
     });
+    connect(m_syncTimer, &QTimer::timeout,
+        this, &AudiobookshelfApi::refreshUserProgress);
 
     m_mediaCache->setNetworkAccessManager(m_nam);
 
@@ -473,6 +475,25 @@ void AudiobookshelfApi::logout() {
     emit loggedInChanged();
     stopAutoSync();
     m_cache->clear();
+}
+
+void AudiobookshelfApi::refreshUserProgress() {
+    if (!isLoggedIn())
+        return;
+    QNetworkReply *reply = m_nam->get(
+        makeRequest(QStringLiteral("/api/me")));
+    handleReply(reply,
+        [this](const QJsonDocument &doc) {
+            QJsonObject obj = doc.object();
+            QJsonArray progressArr = obj[
+                QStringLiteral("mediaProgress")].toArray();
+            m_userProgress.clear();
+            for (const QJsonValue &v : progressArr)
+                m_userProgress.append(stripNullValues(
+                    v.toObject().toVariantMap()));
+            emit userProgressData(m_userProgress);
+        },
+        [](const QString &) {});
 }
 
 void AudiobookshelfApi::fetchLibraries() {

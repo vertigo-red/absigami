@@ -111,6 +111,7 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void resetPlayerLocked();
     Q_INVOKABLE void startAutoSync();
     Q_INVOKABLE void stopAutoSync();
+    Q_INVOKABLE void refreshUserProgress();
 
     Q_INVOKABLE bool emitCachedLibraries();
     Q_INVOKABLE bool emitCachedLibraryItems(
