@@ -26,6 +26,17 @@ Controls.Control {
             visible: text !== ""
         }
 
+        Controls.Label {
+            text: player.currentTrackName || ""
+            color: Kirigami.Theme.disabledTextColor
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
+            elide: Text.ElideRight
+            Layout.fillWidth: true
+            Layout.leftMargin: Kirigami.Units.largeSpacing
+            Layout.rightMargin: Kirigami.Units.largeSpacing
+            visible: text !== ""
+        }
+
         Controls.Slider {
             id: bookSlider
             from: 0; to: player.bookDuration > 0 ? player.bookDuration : 1

@@ -14,6 +14,7 @@ Item {
     property alias errorString: player.errorString
 
     property string currentTitle: ""
+    property string currentTrackName: ""
     property string currentAuthor: ""
     property string currentArtUrl: ""
     property int currentTrackIndex: 0

@@ -292,6 +292,7 @@ Kirigami.ScrollablePage {
                                 eng.currentAuthor = bookAuthor
                                 eng.currentArtUrl = Api.coverUrl(bookId)
                                 eng.setBookInfo(bookName, index, trackDurationsMs)
+                                eng.currentTrackName = model.title || "Track " + (index + 1)
                                 eng.source = Api.playbackUrl(bookId, index)
                                 eng.play()
                             }
@@ -455,6 +456,12 @@ Kirigami.ScrollablePage {
         eng.currentAuthor = bookAuthor
         eng.currentArtUrl = Api.coverUrl(bookId)
         eng.setBookInfo(bookName, startTrack, trackDurationsMs)
+        var trackName = "Track " + (startTrack + 1)
+        if (tracksModel.count > startTrack) {
+            var entry = tracksModel.get(startTrack)
+            if (entry && entry.title) trackName = entry.title
+        }
+        eng.currentTrackName = trackName
         eng.source = Api.playbackUrl(bookId, startTrack)
         eng.play()
 
