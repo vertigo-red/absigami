@@ -273,7 +273,7 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    footer: Api.loggedIn && root.player.source !== "" ? playerBar : null
+    footer: Api.loggedIn && root.player.bookDuration > 0 ? playerBar : null
 
     readonly property QtObject playerBar: PlayerBar {
         player: root.player
