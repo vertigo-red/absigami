@@ -367,6 +367,13 @@ Kirigami.ScrollablePage {
 
     Connections {
         target: Api
+        function onUserProgressData(progressData) {
+            applyServerProgress()
+        }
+    }
+
+    Connections {
+        target: Api
         function onMediaCacheDownloadError(itemId, trackIndex, error) {
             if (itemId === bookId) {
                 isCaching = false
@@ -376,9 +383,28 @@ Kirigami.ScrollablePage {
         }
     }
 
+    function applyServerProgress() {
+        var up = Api.userProgress()
+        for (var i = 0; i < up.length; ++i) {
+            if (up[i].libraryItemId === bookId) {
+                var serverTime = up[i].currentTime || 0
+                var cachedTime = savedProgress
+                console.log("BookDetailPage.applyServerProgress: server=", serverTime,
+                            "cached=", cachedTime)
+                if (serverTime > cachedTime) {
+                    savedProgress = serverTime
+                    bookDuration = up[i].duration || bookDuration
+                    isFinished = up[i].isFinished || false
+                }
+                break
+            }
+        }
+    }
+
     Component.onCompleted: {
         Api.emitCachedItem(bookId)
         Api.fetchItem(bookId, libraryId)
+        applyServerProgress()
     }
 
     function startPlayback() {
