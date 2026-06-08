@@ -310,7 +310,7 @@ Kirigami.ScrollablePage {
         onTriggered: {
             var eng = Api.playerEngine
             if (eng && eng.playing && eng.duration > 0)
-                Api.updateProgress(bookId, eng.position / 1000, eng.duration / 1000)
+                Api.updateProgress(bookId, eng.bookPosition / 1000, eng.bookDuration / 1000)
         }
     }
 
