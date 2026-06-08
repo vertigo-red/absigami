@@ -632,6 +632,11 @@ void AudiobookshelfApi::updateProgress(
 
 QString AudiobookshelfApi::playbackUrl(
     const QString &itemId, int trackIndex) const {
+    if (isTrackCached(itemId, trackIndex)) {
+        QString local = localTrackUrl(itemId, trackIndex);
+        if (!local.isEmpty())
+            return local;
+    }
     return streamUrl(itemId, trackIndex);
 }
 
