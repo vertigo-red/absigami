@@ -502,7 +502,7 @@ Kirigami.Page {
                                     Layout.fillWidth: true
                                 }
                                 Controls.Label {
-                                    text: model.startedCount + " of " + model.count + " books started"
+                                    text: model.startedCount + " / " + model.count + " books"
                                     color: Kirigami.Theme.disabledTextColor
                                     Layout.fillWidth: true
                                 }
@@ -1045,17 +1045,15 @@ Kirigami.Page {
                     progressCurrent: progressCurrent,
                     progressDuration: progressDuration
                 })
-
-                if (sn) {
-                    if (!inProgressSeriesMap[sn])
-                        inProgressSeriesMap[sn] = { name: sn, count: 0, startedCount: 0 }
-                    inProgressSeriesMap[sn].startedCount++
-                }
             }
 
             if (sn) {
                 if (!inProgressSeriesMap[sn])
-                    inProgressSeriesMap[sn] = { name: sn, count: 0, startedCount: 0 }
+                    inProgressSeriesMap[sn] = { name: sn, count: 0, startedCount: 0, inProgressCount: 0 }
+                if ((p.currentTime || 0) > 0)
+                    inProgressSeriesMap[sn].startedCount++
+                if (isBookStarted(item))
+                    inProgressSeriesMap[sn].inProgressCount++
                 inProgressSeriesMap[sn].count++
             }
         }
@@ -1083,7 +1081,7 @@ Kirigami.Page {
         inProgressSeriesModel.clear()
         for (var psk in inProgressSeriesMap) {
             var ps = inProgressSeriesMap[psk]
-            if (ps.startedCount > 0 && ps.startedCount < ps.count)
+            if (ps.inProgressCount > 0 || (ps.startedCount > 0 && ps.startedCount < ps.count))
                 inProgressSeriesModel.append({ name: ps.name, count: ps.count, startedCount: ps.startedCount })
         }
         console.log("rebuildModels done: inProgressBooks=", inProgressBooksModel.count)
