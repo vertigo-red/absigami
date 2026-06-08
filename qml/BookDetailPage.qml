@@ -30,6 +30,11 @@ Kirigami.ScrollablePage {
     property int trackCount: 0
     property bool isCaching: false
     property double cacheProgress: 0.0
+    property bool isCurrentBook: {
+        if (!Api.playerEngine) return false
+        var src = String(Api.playerEngine.source)
+        return src.indexOf(bookId) >= 0
+    }
 
     ColumnLayout {
         width: parent.width
@@ -127,12 +132,18 @@ Kirigami.ScrollablePage {
                     Controls.Button {
                         Layout.fillWidth: true
                         text: {
+                            if (isCurrentBook) return Api.playerEngine.playing ? "Pause" : "Play"
                             if (isFinished) return "Replay"
                             if (savedProgress > 0) return "Resume"
                             return "Play"
                         }
-                        icon.name: "media-playback-start"
-                        onClicked: startPlayback()
+                        icon.name: isCurrentBook ? (Api.playerEngine.playing ? "media-playback-pause" : "media-playback-start") : "media-playback-start"
+                        onClicked: {
+                            if (isCurrentBook && Api.playerEngine.playing)
+                                Api.playerEngine.pause()
+                            else
+                                startPlayback()
+                        }
                     }
 
                     RowLayout {
