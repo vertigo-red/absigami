@@ -405,7 +405,6 @@ Kirigami.Page {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         delegate: Kirigami.AbstractCard {
-                            width: inProgressColumn.width
                             contentItem: RowLayout {
                                 spacing: Kirigami.Units.largeSpacing
 
@@ -490,7 +489,6 @@ Kirigami.Page {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         delegate: Kirigami.AbstractCard {
-                            width: inProgressColumn.width
                             contentItem: ColumnLayout {
                                 Layout.leftMargin: Kirigami.Units.largeSpacing
                                 Layout.rightMargin: Kirigami.Units.largeSpacing
