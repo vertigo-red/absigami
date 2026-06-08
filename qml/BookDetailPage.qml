@@ -274,16 +274,27 @@ Kirigami.ScrollablePage {
                         color: Kirigami.Theme.disabledTextColor
                     }
                     Controls.ToolButton {
-                        icon.name: "media-playback-start"
+                        readonly property bool isCurrentTrack: isCurrentBook
+                            && Api.playerEngine
+                            && Api.playerEngine.currentTrackIndex === index
+                        icon.name: isCurrentTrack && Api.playerEngine.playing
+                            ? "media-playback-pause" : "media-playback-start"
                         enabled: !Api.playerLocked
                         onClicked: {
                             var eng = Api.playerEngine
                             if (!eng) return
-                            eng.currentAuthor = bookAuthor
-                            eng.currentArtUrl = Api.coverUrl(bookId)
-                            eng.setBookInfo(bookName, index, trackDurationsMs)
-                            eng.source = Api.playbackUrl(bookId, index)
-                            eng.play()
+                            if (isCurrentTrack) {
+                                if (eng.playing)
+                                    eng.pause()
+                                else
+                                    eng.play()
+                            } else {
+                                eng.currentAuthor = bookAuthor
+                                eng.currentArtUrl = Api.coverUrl(bookId)
+                                eng.setBookInfo(bookName, index, trackDurationsMs)
+                                eng.source = Api.playbackUrl(bookId, index)
+                                eng.play()
+                            }
                         }
                     }
                 }
