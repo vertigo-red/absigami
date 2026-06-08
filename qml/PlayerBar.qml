@@ -109,7 +109,7 @@ Controls.Control {
         }
 
         Controls.Label {
-            text: formatTime(player.position) + " / " + formatTime(player.duration)
+            text: formatTime(player.position) + " / " + formatTime(player.duration) + " / " + formatTime(player.bookDuration)
             color: Kirigami.Theme.textColor
             font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
             Layout.alignment: Qt.AlignHCenter

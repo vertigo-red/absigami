@@ -35,6 +35,10 @@ Kirigami.ScrollablePage {
         var src = String(Api.playerEngine.source)
         return src.indexOf(bookId) >= 0
     }
+    property double liveProgress: isCurrentBook && Api.playerEngine && Api.playerEngine.bookDuration > 0
+        ? Api.playerEngine.bookPosition / 1000 : savedProgress
+    property double liveDuration: isCurrentBook && Api.playerEngine && Api.playerEngine.bookDuration > 0
+        ? Api.playerEngine.bookDuration / 1000 : bookDuration
 
     ColumnLayout {
         width: parent.width
@@ -102,20 +106,20 @@ Kirigami.ScrollablePage {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
-                    visible: bookDuration > 0
+                    visible: liveDuration > 0
 
                     Controls.ProgressBar {
                         Layout.fillWidth: true
-                        from: 0; to: bookDuration
-                        value: isFinished ? bookDuration : savedProgress
-                        visible: savedProgress > 0 || isFinished
+                        from: 0; to: liveDuration
+                        value: isFinished ? liveDuration : liveProgress
+                        visible: liveProgress > 0 || isFinished
                     }
 
                     Controls.Label {
                         text: {
                             if (isFinished) return "Finished"
-                            if (savedProgress > 0) return formatDuration(savedProgress) + " of " + formatDuration(bookDuration)
-                            return formatDuration(bookDuration)
+                            if (liveProgress > 0) return formatDuration(liveProgress) + " of " + formatDuration(liveDuration)
+                            return formatDuration(liveDuration)
                         }
                         color: Kirigami.Theme.disabledTextColor
                         font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
@@ -329,7 +333,7 @@ Kirigami.ScrollablePage {
                         "duration=", progress.duration, "media.duration=", media.duration,
                         "userMediaProgress=", item.userMediaProgress ? "present" : "absent")
             savedProgress = progress.currentTime || 0
-            bookDuration = progress.duration || media.duration || 0
+            bookDuration = media.duration || progress.duration || 0
             isFinished = progress.isFinished || false
 
             var tracks = media.audioFiles || []
