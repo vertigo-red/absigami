@@ -1,15 +1,19 @@
 cmake_minimum_required(VERSION 3.20)
 
-execute_process(COMMAND git describe --tags --always --dirty
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    OUTPUT_VARIABLE GIT_VERSION
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    ERROR_QUIET)
-if(GIT_VERSION MATCHES "^[vV]?[0-9]+\\.[0-9]+")
-    string(REGEX REPLACE "^v" "" GIT_VERSION "${GIT_VERSION}")
-    string(REGEX REPLACE "-.*$" "" GIT_VERSION "${GIT_VERSION}")
+if(PROJECT_VERSION_OVERRIDE)
+    set(GIT_VERSION "${PROJECT_VERSION_OVERRIDE}")
 else()
-    set(GIT_VERSION "0.0.1")
+    execute_process(COMMAND git describe --tags --always --dirty
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        OUTPUT_VARIABLE GIT_VERSION
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET)
+    if(GIT_VERSION MATCHES "^[vV]?[0-9]+\\.[0-9]+")
+        string(REGEX REPLACE "^v" "" GIT_VERSION "${GIT_VERSION}")
+        string(REGEX REPLACE "-.*$" "" GIT_VERSION "${GIT_VERSION}")
+    else()
+        set(GIT_VERSION "0.0.1")
+    endif()
 endif()
 
 project(absigami VERSION "${GIT_VERSION}")
@@ -35,13 +39,17 @@ add_about_dep("Qt DBus" "${Qt6DBus_VERSION}")
 add_about_dep("KF6 Kirigami" "${KF6Kirigami_VERSION}")
 add_about_dep("KF6 Config" "${KF6Config_VERSION}")
 
-execute_process(COMMAND git describe --tags --always --dirty
-    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-    OUTPUT_VARIABLE GIT_DESCRIBE
-    OUTPUT_STRIP_TRAILING_WHITESPACE
-    ERROR_QUIET)
-if(NOT GIT_DESCRIBE)
-    set(GIT_DESCRIBE "${CMAKE_PROJECT_VERSION}")
+if(PROJECT_VERSION_OVERRIDE)
+    set(GIT_DESCRIBE "${PROJECT_VERSION_OVERRIDE}")
+else()
+    execute_process(COMMAND git describe --tags --always --dirty
+        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
+        OUTPUT_VARIABLE GIT_DESCRIBE
+        OUTPUT_STRIP_TRAILING_WHITESPACE
+        ERROR_QUIET)
+    if(NOT GIT_DESCRIBE)
+        set(GIT_DESCRIBE "${CMAKE_PROJECT_VERSION}")
+    endif()
 endif()
 
 configure_file(src/about.h.in ${CMAKE_BINARY_DIR}/about.h @ONLY)
