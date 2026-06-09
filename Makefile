@@ -1,7 +1,7 @@
 PREFIX = $(or $(patsubst %,/usr,$(RPM_BUILD_ROOT)),/usr/local)
 DATADIR = $(PREFIX)/share
 
-.PHONY: all clean build install run lint release
+.PHONY: all clean build install run lint release check-ci
 
 all: clean build
 
@@ -22,6 +22,9 @@ run:
 
 lint:
 	cpplint --filter=-build/include_subdir,-build/include_order ./src/*.{cpp,h}
+
+check-ci:
+	gcil -p
 
 release:
 	@echo "Previous version: $$(git tag | sort --version-sort | tail -n 2 | head -n 1)"; \
