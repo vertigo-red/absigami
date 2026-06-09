@@ -24,7 +24,8 @@ lint:
 	cpplint --filter=-build/include_subdir,-build/include_order ./src/*.{cpp,h}
 
 release:
-	@read -p "Version: " v; \
+	@echo "Previous version: $$(git tag | sort --version-sort | tail -n 2 | head -n 1)"; \
+	read -p "New version: " v; \
 	git tag -a "v$$v" -m "Release v$$v" && \
 	git push origin "v$$v" && \
 	echo "Created and pushed tag v$$v"
