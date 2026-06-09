@@ -15,6 +15,7 @@ Kirigami.Page {
     property bool searchVisible: false
     property bool isAudiobookLibrary: false
     property var progressMap: ({})
+    onIsAudiobookLibraryChanged: rebuildContentTabModel()
 
     actions: [
         Kirigami.Action {
@@ -49,6 +50,7 @@ Kirigami.Page {
     ListModel { id: searchAuthorsModel }
     ListModel { id: searchCollectionsModel }
     ListModel { id: searchPlaylistsModel }
+    ListModel { id: contentTabModel }
 
     Component {
         id: bookDelegate
@@ -196,13 +198,13 @@ Kirigami.Page {
             id: contentTabs
             Layout.fillWidth: true
             visible: !searchVisible
-            StyledTabButton { text: "In Progress"; iconName: "media-playback-start" }
-            StyledTabButton { text: "All"; iconName: "view-list-details" }
-            StyledTabButton { text: "Series"; iconName: "view-list-tree" }
-            StyledTabButton { text: "Authors"; iconName: "user-properties" }
-            StyledTabButton { text: "Collections"; iconName: "folder" }
-            StyledTabButton { text: "Playlists"; iconName: "media-playlist-shuffle"; visible: isAudiobookLibrary }
-            StyledTabButton { text: "Narrators"; iconName: "view-media-artist"; visible: isAudiobookLibrary }
+            Repeater {
+                model: contentTabModel
+                StyledTabButton {
+                    text: model.text
+                    iconName: model.iconName
+                }
+            }
         }
 
         Controls.ProgressBar {
@@ -847,6 +849,7 @@ Kirigami.Page {
     }
 
     Component.onCompleted: {
+        rebuildContentTabModel()
         Api.emitCachedLibraries()
         Api.fetchLibraries()
     }
@@ -1011,6 +1014,21 @@ Kirigami.Page {
         }
     }
 
+    function rebuildContentTabModel() {
+        contentTabModel.clear()
+        contentTabModel.append({ text: "In Progress", iconName: "media-playback-start" })
+        contentTabModel.append({ text: "All", iconName: "view-list-details" })
+        contentTabModel.append({ text: "Series", iconName: "view-list-tree" })
+        contentTabModel.append({ text: "Authors", iconName: "user-properties" })
+        contentTabModel.append({ text: "Collections", iconName: "folder" })
+        if (isAudiobookLibrary) {
+            contentTabModel.append({ text: "Playlists", iconName: "media-playlist-shuffle" })
+            contentTabModel.append({ text: "Narrators", iconName: "view-media-artist" })
+        }
+        if (contentTabs.currentIndex >= contentTabModel.count)
+            contentTabs.currentIndex = Math.max(0, contentTabModel.count - 1)
+    }
+
     function rebuildModels() {
         var storedProgress = Api.userProgress()
         console.log("rebuildModels: storedProgress=", storedProgress ? storedProgress.length : "null")
@@ -1148,8 +1166,6 @@ Kirigami.Page {
                 inProgressSeriesModel.append({ name: ps.name, count: ps.count, startedCount: ps.startedCount })
         }
         isAudiobookLibrary = hasAudiobooks || narratorModel.count > 0
-        if (!isAudiobookLibrary && contentTabs.currentIndex >= 5)
-            contentTabs.currentIndex = 0
         console.log("rebuildModels done: inProgressBooks=", inProgressBooksModel.count, "hasAudiobooks=", hasAudiobooks, "narrators=", narratorModel.count)
     }
 }
