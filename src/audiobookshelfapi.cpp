@@ -471,6 +471,7 @@ void AudiobookshelfApi::logout() {
     m_username.clear();
     m_trackInos.clear();
     m_mediaCache->setToken(QString());
+    m_mediaCache->clearCache();
     emit usernameChanged();
     emit loggedInChanged();
     stopAutoSync();
