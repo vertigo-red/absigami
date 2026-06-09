@@ -39,6 +39,14 @@ add_about_dep("Qt DBus" "${Qt6DBus_VERSION}")
 add_about_dep("KF6 Kirigami" "${KF6Kirigami_VERSION}")
 add_about_dep("KF6 Config" "${KF6Config_VERSION}")
 
+find_package(Qt6Keychain REQUIRED)
+if(NOT Qt6Keychain_VERSION)
+    file(STRINGS "${Qt6Keychain_DIR}/Qt6KeychainConfigVersion.cmake" _ver REGEX "^set\\(PACKAGE_VERSION")
+    string(REGEX REPLACE ".*\"([^\"]+)\".*" "\\1" Qt6Keychain_VERSION "${_ver}")
+endif()
+add_about_dep("Qt6 Keychain" "${Qt6Keychain_VERSION}")
+message(STATUS "Qt6Keychain: ${Qt6Keychain_VERSION}")
+
 if(PROJECT_VERSION_OVERRIDE)
     set(GIT_DESCRIBE "${PROJECT_VERSION_OVERRIDE}")
 else()
@@ -93,11 +101,8 @@ target_link_libraries(absigami
     KF6::Kirigami
     KF6::ConfigCore
     KF6::ConfigQml
+    Qt6Keychain::Qt6Keychain
 )
-
-find_package(Qt6Keychain REQUIRED)
-target_link_libraries(absigami PRIVATE Qt6Keychain::Qt6Keychain)
-add_about_dep("Qt6 Keychain" "${Qt6Keychain_VERSION}")
 
 qt_add_resources(absigami "app_resources"
     PREFIX "/"
