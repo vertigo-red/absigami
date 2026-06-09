@@ -145,11 +145,11 @@ Kirigami.Page {
         Controls.TabBar {
             id: tabs
             Layout.fillWidth: true
-            Controls.TabButton { text: "All" }
-            Controls.TabButton { text: "Series" }
-            Controls.TabButton { text: "Authors" }
-            Controls.TabButton { text: "Playlists" }
-            Controls.TabButton { text: "Collections" }
+            StyledTabButton { text: "All"; iconName: "view-list-details" }
+            StyledTabButton { text: "Series"; iconName: "view-list-tree" }
+            StyledTabButton { text: "Authors"; iconName: "user-properties" }
+            StyledTabButton { text: "Collections"; iconName: "folder" }
+            StyledTabButton { text: "Playlists"; iconName: "media-playlist-shuffle" }
         }
 
         StackLayout {
@@ -264,6 +264,47 @@ Kirigami.Page {
 
             Kirigami.CardsListView {
                 clip: true
+                model: collectionsModel
+                delegate: Kirigami.AbstractCard {
+                    contentItem: ColumnLayout {
+                        Layout.leftMargin: Kirigami.Units.largeSpacing
+                        Layout.rightMargin: Kirigami.Units.largeSpacing
+                        spacing: Kirigami.Units.smallSpacing
+                        Controls.Label {
+                            text: model.name || "(unnamed collection)"
+                            font.weight: Font.Bold
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Controls.Label {
+                            text: model.bookCount === 1 ? "1 book" : model.bookCount + " books"
+                            color: Kirigami.Theme.disabledTextColor
+                            Layout.fillWidth: true
+                        }
+                    }
+                    onClicked: {
+                        var coll = collectionsModel.get(index)
+                        var ids = JSON.parse(coll.bookIds || "[]")
+                        var books = []
+                        for (var i = 0; i < allItems.length; ++i) {
+                            if (ids.indexOf(allItems[i].id) >= 0)
+                                books.push(allItems[i])
+                        }
+                        pageStack.push(filteredBooksComponent, {
+                            filterName: coll.name,
+                            books: books
+                        })
+                    }
+                }
+                Kirigami.PlaceholderMessage {
+                    anchors.centerIn: parent
+                    visible: collectionsModel.count === 0
+                    text: "No collections"
+                }
+            }
+
+            Kirigami.CardsListView {
+                clip: true
                 model: playlistModel
                 delegate: Kirigami.AbstractCard {
                     contentItem: ColumnLayout {
@@ -302,47 +343,6 @@ Kirigami.Page {
                     anchors.centerIn: parent
                     visible: playlistModel.count === 0
                     text: "No playlists"
-                }
-            }
-
-            Kirigami.CardsListView {
-                clip: true
-                model: collectionsModel
-                delegate: Kirigami.AbstractCard {
-                    contentItem: ColumnLayout {
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
-                        Layout.rightMargin: Kirigami.Units.largeSpacing
-                        spacing: Kirigami.Units.smallSpacing
-                        Controls.Label {
-                            text: model.name || "(unnamed collection)"
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                        Controls.Label {
-                            text: model.bookCount === 1 ? "1 book" : model.bookCount + " books"
-                            color: Kirigami.Theme.disabledTextColor
-                            Layout.fillWidth: true
-                        }
-                    }
-                    onClicked: {
-                        var coll = collectionsModel.get(index)
-                        var ids = JSON.parse(coll.bookIds || "[]")
-                        var books = []
-                        for (var i = 0; i < allItems.length; ++i) {
-                            if (ids.indexOf(allItems[i].id) >= 0)
-                                books.push(allItems[i])
-                        }
-                        pageStack.push(filteredBooksComponent, {
-                            filterName: coll.name,
-                            books: books
-                        })
-                    }
-                }
-                Kirigami.PlaceholderMessage {
-                    anchors.centerIn: parent
-                    visible: collectionsModel.count === 0
-                    text: "No collections"
                 }
             }
         }

@@ -72,6 +72,8 @@ qt_add_qml_module(absigami
         qml/BookDetailPage.qml
         qml/HomePage.qml
         qml/LibraryPage.qml
+        qml/StyledTabButton.qml
+        qml/LibraryPage.qml
         qml/LoginPage.qml
         qml/main.qml
         qml/PlayerBar.qml
