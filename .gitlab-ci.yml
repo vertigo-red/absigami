@@ -11,7 +11,7 @@ build_job:
   image: $DOCKER_IMAGE
   before_script:
     - zypper refresh
-    - zypper in -t pattern --recommends -y devel_qt6 devel_kde_frameworks6 devel_C_C++ devel_basis\
+    - zypper in -t pattern --recommends -y devel_qt6 devel_kde_frameworks6 devel_C_C++ devel_basis
     - zypper in --recommends -y qtkeychain-qt6-devel
   script:
     - make $MAKE_TARGET
