@@ -686,6 +686,20 @@ void AudiobookshelfApi::clearMediaCache() {
     m_mediaCache->clearCache();
 }
 
+void AudiobookshelfApi::clearFinishedMediaCache() {
+    QStringList cached = m_mediaCache->cachedItems();
+    for (const QString &itemId : cached) {
+        for (const QVariant &p : m_userProgress) {
+            QVariantMap pm = p.toMap();
+            if (pm.value(QStringLiteral("libraryItemId")).toString() == itemId
+                && pm.value(QStringLiteral("isFinished")).toBool()) {
+                m_mediaCache->removeItem(itemId);
+                break;
+            }
+        }
+    }
+}
+
 void AudiobookshelfApi::cancelItemDownload(
     const QString &itemId) {
     m_mediaCache->cancelDownload(itemId);

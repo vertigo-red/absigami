@@ -86,6 +86,7 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void removeCachedItem(
         const QString &itemId);
     Q_INVOKABLE void clearMediaCache();
+    Q_INVOKABLE void clearFinishedMediaCache();
     Q_INVOKABLE void cancelItemDownload(
         const QString &itemId);
     Q_PROPERTY(int mediaCacheSize READ mediaCacheSize

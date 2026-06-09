@@ -209,6 +209,22 @@ Kirigami.ApplicationWindow {
                 }
             }
 
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Button {
+                    icon.name: "media-playback-stop"
+                    text: "Clear Finished Cache"
+                    Layout.fillWidth: true
+                    onClicked: {
+                        Api.clearFinishedMediaCache()
+                    }
+                }
+            }
+
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
             Kirigami.Separator { Layout.fillWidth: true }
