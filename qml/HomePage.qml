@@ -13,6 +13,7 @@ Kirigami.Page {
     property bool isLoading: true
     property int pendingRequests: 0
     property bool searchVisible: false
+    property bool isAudiobookLibrary: false
     property var progressMap: ({})
 
     actions: [
@@ -40,6 +41,7 @@ Kirigami.Page {
     ListModel { id: authorModel }
     ListModel { id: playlistModel }
     ListModel { id: collectionsModel }
+    ListModel { id: narratorModel }
     ListModel { id: inProgressBooksModel }
     ListModel { id: inProgressSeriesModel }
     ListModel { id: searchBooksModel }
@@ -199,7 +201,8 @@ Kirigami.Page {
             StyledTabButton { text: "Series"; iconName: "view-list-tree" }
             StyledTabButton { text: "Authors"; iconName: "user-properties" }
             StyledTabButton { text: "Collections"; iconName: "folder" }
-            StyledTabButton { text: "Playlists"; iconName: "media-playlist-shuffle" }
+            StyledTabButton { text: "Playlists"; iconName: "media-playlist-shuffle"; visible: isAudiobookLibrary }
+            StyledTabButton { text: "Narrators"; iconName: "view-media-artist"; visible: isAudiobookLibrary }
         }
 
         Controls.ProgressBar {
@@ -724,6 +727,48 @@ Kirigami.Page {
                     text: "No playlists"
                 }
         }
+            Kirigami.CardsListView {
+                clip: true
+                model: narratorModel
+                delegate: Kirigami.AbstractCard {
+                    contentItem: ColumnLayout {
+                        Layout.leftMargin: Kirigami.Units.largeSpacing
+                        Layout.rightMargin: Kirigami.Units.largeSpacing
+                        spacing: Kirigami.Units.smallSpacing
+                        Controls.Label {
+                            text: model.name || "(unknown narrator)"
+                            font.weight: Font.Bold
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+                        Controls.Label {
+                            text: model.count === 1 ? "1 book" : model.count + " books"
+                            color: Kirigami.Theme.disabledTextColor
+                            Layout.fillWidth: true
+                        }
+                    }
+                    onClicked: {
+                        var entry = narratorModel.get(index)
+                        var books = []
+                        for (var i = 0; i < allItems.length; ++i) {
+                            var item = allItems[i]
+                            var metadata = (item.media || {}).metadata || {}
+                            var nn = metadata.narratorName || ""
+                            if (nn === entry.name)
+                                books.push(item)
+                        }
+                        pageStack.push(filteredBooksComponent, {
+                            filterName: entry.name,
+                            books: books
+                        })
+                    }
+                }
+                Kirigami.PlaceholderMessage {
+                    anchors.centerIn: parent
+                    visible: narratorModel.count === 0
+                    text: "No narrators"
+                }
+            }
             }
         }
     }
@@ -984,6 +1029,7 @@ Kirigami.Page {
         var bookEntries = []
         var seriesMap = ({})
         var authorMap = ({})
+        var narratorMap = ({})
         var inProgressSeriesMap = ({})
 
         function extractAuthorName(item) {
@@ -1000,10 +1046,14 @@ Kirigami.Page {
             return (p.currentTime || 0) > 0 && p.isFinished !== true
         }
 
+        var hasAudiobooks = false
         for (var i = 0; i < allItems.length; ++i) {
             var item = allItems[i]
             var media = item.media || {}
             var metadata = media.metadata || {}
+
+            if (!hasAudiobooks && Array.isArray(media.audioFiles) && media.audioFiles.length > 0)
+                hasAudiobooks = true
 
             var sn = extractSeriesName(item)
             var p = progressMap[item.id]
@@ -1032,6 +1082,13 @@ Kirigami.Page {
                 if (!authorMap[an])
                     authorMap[an] = { name: an, count: 0 }
                 authorMap[an].count++
+            }
+
+            var nn = metadata.narratorName || ""
+            if (nn) {
+                if (!narratorMap[nn])
+                    narratorMap[nn] = { name: nn, count: 0 }
+                narratorMap[nn].count++
             }
 
             if (isBookStarted(item)) {
@@ -1076,12 +1133,23 @@ Kirigami.Page {
         for (var ai = 0; ai < authorEntries.length; ++ai)
             authorModel.append(authorEntries[ai])
 
+        var narratorEntries = []
+        for (var nk in narratorMap)
+            narratorEntries.push(narratorMap[nk])
+        narratorEntries.sort(function(a, b) { return a.name.localeCompare(b.name) })
+        narratorModel.clear()
+        for (var ni = 0; ni < narratorEntries.length; ++ni)
+            narratorModel.append(narratorEntries[ni])
+
         inProgressSeriesModel.clear()
         for (var psk in inProgressSeriesMap) {
             var ps = inProgressSeriesMap[psk]
             if (ps.inProgressCount > 0 || (ps.startedCount > 0 && ps.startedCount < ps.count))
                 inProgressSeriesModel.append({ name: ps.name, count: ps.count, startedCount: ps.startedCount })
         }
-        console.log("rebuildModels done: inProgressBooks=", inProgressBooksModel.count)
+        isAudiobookLibrary = hasAudiobooks || narratorModel.count > 0
+        if (!isAudiobookLibrary && contentTabs.currentIndex >= 5)
+            contentTabs.currentIndex = 0
+        console.log("rebuildModels done: inProgressBooks=", inProgressBooksModel.count, "hasAudiobooks=", hasAudiobooks, "narrators=", narratorModel.count)
     }
 }
