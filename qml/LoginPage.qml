@@ -27,26 +27,37 @@ Kirigami.ScrollablePage {
             Layout.bottomMargin: Kirigami.Units.largeSpacing
         }
 
-        Controls.TextField {
+        Kirigami.ActionTextField {
             id: urlField
             placeholderText: "https://server.audiobookshelf.com"
             text: Settings.serverUrl || "https://demo.audiobookshelf.com"
             Layout.fillWidth: true
             onTextChanged: Settings.serverUrl = text
+
+            rightActions: Kirigami.Action {
+                icon.name: "edit-clear"
+                visible: urlField.text.length > 0
+                onTriggered: urlField.clear()
+            }
         }
 
-        Controls.TextField {
+        Kirigami.ActionTextField {
             id: userField
             placeholderText: "Username"
             text: Settings.username || ""
             Layout.fillWidth: true
             onTextChanged: Settings.username = text
+
+            rightActions: Kirigami.Action {
+                icon.name: "edit-clear"
+                visible: userField.text.length > 0
+                onTriggered: userField.clear()
+            }
         }
 
-        Controls.TextField {
+        Kirigami.PasswordField {
             id: passField
             placeholderText: "Password"
-            echoMode: TextInput.Password
             Layout.fillWidth: true
             onAccepted: loginBtn.clicked()
         }
@@ -59,15 +70,13 @@ Kirigami.ScrollablePage {
             Layout.alignment: Qt.AlignHCenter
         }
 
-        TextEdit {
+        Kirigami.SelectableLabel {
             id: errorLabel
             color: Kirigami.Theme.negativeTextColor
             text: errorMessage
             visible: text !== ""
             wrapMode: Text.Wrap
             Layout.fillWidth: true
-            selectByMouse: true
-            readOnly: true
         }
 
         Controls.Button {

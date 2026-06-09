@@ -217,7 +217,7 @@ Kirigami.Page {
             Layout.fillHeight: true
             spacing: 0
 
-            Controls.TextField {
+            Kirigami.SearchField {
                 id: searchField
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.largeSpacing
