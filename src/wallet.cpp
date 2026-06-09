@@ -2,49 +2,18 @@
 
 #include "wallet.h"
 
-#include <KWallet>
+#include <qt6keychain/keychain.h>
 
-#include <QDir>
+#include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
 
-static const char *FOLDER = "absigami";
+static const char *SERVICE = "absigami";
 static const char *KEY_DATA = "credentials";
-
-static KWallet::Wallet *openWallet() {
-    const QStringList wallets = {
-        KWallet::Wallet::NetworkWallet(),
-        KWallet::Wallet::LocalWallet(),
-        QStringLiteral("kdewallet"),
-        QDir::home().dirName(),
-    };
-    for (const QString &name : wallets) {
-        if (name.isEmpty())
-            continue;
-        auto *w = KWallet::Wallet::openWallet(name, 0);
-        if (w)
-            return w;
-    }
-    qWarning("KWallet: no wallet available"
-             " - credentials cannot be stored");
-    return nullptr;
-}
 
 void Wallet::save(const QString &serverUrl,
                   const QString &username,
                   const QString &token) {
-    auto *wallet = openWallet();
-    if (!wallet)
-        return;
-
-    if (!wallet->hasFolder(QString::fromLatin1(FOLDER)))
-        wallet->createFolder(QString::fromLatin1(FOLDER));
-    if (!wallet->setFolder(QString::fromLatin1(FOLDER))) {
-        qWarning("KWallet: setFolder failed");
-        delete wallet;
-        return;
-    }
-
     QJsonObject obj;
     obj[QStringLiteral("serverUrl")] = serverUrl;
     obj[QStringLiteral("username")] = username;
@@ -52,38 +21,46 @@ void Wallet::save(const QString &serverUrl,
     QByteArray data = QJsonDocument(obj).toJson(
         QJsonDocument::Compact);
 
-    int ret = wallet->writePassword(
-        QString::fromLatin1(KEY_DATA), QString::fromUtf8(data));
-    if (ret != 0)
-        qWarning("KWallet: writePassword failed");
-    delete wallet;
+    auto *job = new QKeychain::WritePasswordJob(
+        QString::fromLatin1(SERVICE));
+    job->setKey(QString::fromLatin1(KEY_DATA));
+    job->setTextData(QString::fromUtf8(data));
+
+    QEventLoop loop;
+    QObject::connect(job, &QKeychain::Job::finished,
+                     &loop, &QEventLoop::quit);
+    job->start();
+    loop.exec();
+
+    if (job->error())
+        qWarning("QtKeychain: save failed: %s",
+                 qPrintable(job->errorString()));
 }
 
 Credentials Wallet::load() {
     Credentials c;
-    auto *wallet = openWallet();
-    if (!wallet)
-        return c;
 
-    if (!wallet->hasFolder(QString::fromLatin1(FOLDER))) {
-        delete wallet;
-        return c;
-    }
+    auto *job = new QKeychain::ReadPasswordJob(
+        QString::fromLatin1(SERVICE));
+    job->setKey(QString::fromLatin1(KEY_DATA));
 
-    wallet->setFolder(QString::fromLatin1(FOLDER));
-    QString value;
-    int ret = wallet->readPassword(
-        QString::fromLatin1(KEY_DATA), value);
-    delete wallet;
+    QEventLoop loop;
+    QObject::connect(job, &QKeychain::Job::finished,
+                     &loop, &QEventLoop::quit);
+    job->start();
+    loop.exec();
 
-    if (ret != 0) {
-        qWarning("KWallet: readPassword failed");
+    if (job->error()) {
+        if (job->error() != QKeychain::EntryNotFound)
+            qWarning("QtKeychain: load failed: %s",
+                     qPrintable(job->errorString()));
         return c;
     }
 
-    QJsonDocument doc = QJsonDocument::fromJson(value.toUtf8());
+    QJsonDocument doc = QJsonDocument::fromJson(
+        job->textData().toUtf8());
     if (!doc.isObject()) {
-        qWarning("KWallet: stored data is not valid JSON");
+        qWarning("QtKeychain: stored data is not valid JSON");
         return c;
     }
 
@@ -96,16 +73,17 @@ Credentials Wallet::load() {
 }
 
 void Wallet::clear() {
-    auto *wallet = openWallet();
-    if (!wallet)
-        return;
+    auto *job = new QKeychain::DeletePasswordJob(
+        QString::fromLatin1(SERVICE));
+    job->setKey(QString::fromLatin1(KEY_DATA));
 
-    if (!wallet->hasFolder(QString::fromLatin1(FOLDER))) {
-        delete wallet;
-        return;
-    }
+    QEventLoop loop;
+    QObject::connect(job, &QKeychain::Job::finished,
+                     &loop, &QEventLoop::quit);
+    job->start();
+    loop.exec();
 
-    wallet->setFolder(QString::fromLatin1(FOLDER));
-    wallet->removeEntry(QString::fromLatin1(KEY_DATA));
-    delete wallet;
+    if (job->error() && job->error() != QKeychain::EntryNotFound)
+        qWarning("QtKeychain: clear failed: %s",
+                 qPrintable(job->errorString()));
 }

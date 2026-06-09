@@ -95,11 +95,9 @@ target_link_libraries(absigami
     KF6::ConfigQml
 )
 
-find_package(KF6Wallet REQUIRED)
-target_link_libraries(absigami PRIVATE KF6::Wallet)
-target_compile_definitions(absigami PRIVATE HAS_KWALLET)
-message(STATUS "KWallet: KF6")
-add_about_dep("KF6 Wallet" "${KF6Wallet_VERSION}")
+find_package(Qt6Keychain REQUIRED)
+target_link_libraries(absigami PRIVATE Qt6Keychain::Qt6Keychain)
+add_about_dep("Qt6 Keychain" "${Qt6Keychain_VERSION}")
 
 qt_add_resources(absigami "app_resources"
     PREFIX "/"
