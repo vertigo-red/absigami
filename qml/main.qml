@@ -13,6 +13,14 @@ Kirigami.ApplicationWindow {
 
     readonly property QtObject player: playerItem
 
+    Connections {
+        target: singleInstance
+        function onRaiseRequested() {
+            root.raise()
+            root.requestActivate()
+        }
+    }
+
     function formatBytes(bytes) {
         if (bytes <= 0) return "0 B"
         var units = ["B", "KB", "MB", "GB"]
