@@ -79,7 +79,6 @@ qt_add_qml_module(absigami
         qml/AudioEngine.qml
         qml/BookDetailPage.qml
         qml/HomePage.qml
-        qml/LibraryPage.qml
         qml/StyledTabButton.qml
         qml/LoginPage.qml
         qml/main.qml

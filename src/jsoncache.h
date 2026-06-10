@@ -14,8 +14,6 @@ class JsonCache : public QObject {
 
     void save(const QString &key, const QJsonDocument &doc);
     QJsonDocument load(const QString &key) const;
-    bool contains(const QString &key) const;
-    void remove(const QString &key);
     void clear();
 
  private:

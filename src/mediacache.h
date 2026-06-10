@@ -40,8 +40,6 @@ class MediaCache : public QObject {
     Q_INVOKABLE void cancelDownload(const QString &itemId);
 
     int totalSize() const;
-    QString tryGetLocalUrl(
-        const QString &itemId, int trackIndex) const;
 
  signals:
     void trackCached(const QString &itemId, int trackIndex);
@@ -61,7 +59,6 @@ class MediaCache : public QObject {
     QString trackFilePath(
         const QString &itemId, int trackIndex) const;
     void downloadNextTrack();
-    void refreshTotalSize();
     QString cacheBasePath() const;
 
     QNetworkAccessManager *m_nam = nullptr;

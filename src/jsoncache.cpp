@@ -43,14 +43,6 @@ QJsonDocument JsonCache::load(const QString &key) const {
     return doc;
 }
 
-bool JsonCache::contains(const QString &key) const {
-    return QFile::exists(filePath(key));
-}
-
-void JsonCache::remove(const QString &key) {
-    QFile::remove(filePath(key));
-}
-
 void JsonCache::clear() {
     m_cacheDir.removeRecursively();
     m_cacheDir.mkpath(QStringLiteral("."));

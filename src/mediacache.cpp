@@ -181,11 +181,6 @@ QString MediaCache::localUrl(
     return {};
 }
 
-QString MediaCache::tryGetLocalUrl(
-    const QString &itemId, int trackIndex) const {
-    return localUrl(itemId, trackIndex);
-}
-
 double MediaCache::itemProgress(const QString &itemId) const {
     auto it = m_manifest.find(itemId);
     if (it == m_manifest.end())
@@ -391,15 +386,4 @@ void MediaCache::downloadNextTrack() {
         });
 }
 
-void MediaCache::refreshTotalSize() {
-    m_totalSize = 0;
-    for (auto it = m_manifest.begin(); it != m_manifest.end();
-         ++it) {
-        for (auto sizeIt = it.value().trackSizes.begin();
-             sizeIt != it.value().trackSizes.end();
-             ++sizeIt) {
-            m_totalSize += sizeIt.value();
-        }
-    }
-    emit totalSizeChanged();
-}
+
