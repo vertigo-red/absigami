@@ -3,6 +3,7 @@ import QtQuick.Controls 2.15 as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import abs 1.0
+import "BookUtils.js" as U
 
 Kirigami.Page {
     id: page
@@ -131,54 +132,6 @@ Kirigami.Page {
                 bookName: model.name,
                 bookAuthor: model.author
             })
-        }
-    }
-
-    Component {
-        id: filteredBooksComponent
-        Kirigami.ScrollablePage {
-            property string filterName: ""
-            property var books: []
-            property var seriesNumbers: []
-
-            title: filterName
-
-            Kirigami.CardsListView {
-                model: ListModel { id: filteredModel }
-                delegate: bookDelegate
-
-                Kirigami.PlaceholderMessage {
-                    anchors.centerIn: parent
-                    visible: filteredModel.count === 0
-                    text: "No books"
-                }
-            }
-
-            Component.onCompleted: {
-                for (var i = 0; i < books.length; ++i) {
-                    var item = books[i]
-                    var media = item.media || {}
-                    var metadata = media.metadata || {}
-                    var an = metadata.authorName || ""
-                    if (!an) {
-                        var authors = metadata.authors || []
-                        an = authors.length > 0 ? authors[0].name || "" : ""
-                    }
-                    var p = progressMap[item.id] || ((item.media || {}).progress || {})
-                    var pc = p.currentTime || 0
-                    var pd = p.duration || media.duration || 0
-                    filteredModel.append({
-                        id: item.id,
-                        name: metadata.title || item.id,
-                        author: an,
-                        number: seriesNumbers.length > i ? seriesNumbers[i] : "",
-                        seriesName: extractSeriesName(item),
-                        progressCurrent: pc,
-                        progressDuration: pd,
-                        progressText: formatTimeShort(pc) + " / " + formatTimeShort(pd)
-                    })
-                }
-            }
         }
     }
 
@@ -330,9 +283,10 @@ Kirigami.Page {
                                             || allItems[i].id === model.id)
                                         books.push(allItems[i])
                                 }
-                                pageStack.push(filteredBooksComponent, {
+                                pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
                                     filterName: model.name,
-                                    books: books
+                                    books: books,
+                                    filterLibraryId: currentLibraryId
                                 })
                             }
                         }
@@ -525,15 +479,15 @@ Kirigami.Page {
                                 var books = []
                                 for (var i = 0; i < allItems.length; ++i) {
                                     var item = allItems[i]
-                                    var sn = extractSeriesName(item)
+                                    var sn = U.extractSeriesName(item)
                                     if (sn === entry.name)
                                         books.push(item)
                                 }
-                                books.sort(seriesNumberCompare)
+                                books.sort(U.seriesNumberCompare)
                                 var numbers = []
                                 for (var i = 0; i < books.length; ++i)
-                                    numbers.push(extractSeriesNumber(books[i]))
-                                pageStack.push(filteredBooksComponent, {
+                                    numbers.push(U.extractSeriesNumber(books[i]))
+                                pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
                                     filterName: entry.name,
                                     books: books,
                                     seriesNumbers: numbers
@@ -588,18 +542,19 @@ Kirigami.Page {
                         var books = []
                         for (var i = 0; i < allItems.length; ++i) {
                             var item = allItems[i]
-                            var sn = extractSeriesName(item)
+                            var sn = U.extractSeriesName(item)
                             if (sn === entry.name)
                                 books.push(item)
                         }
-                        books.sort(seriesNumberCompare)
+                        books.sort(U.seriesNumberCompare)
                         var numbers = []
                         for (var i = 0; i < books.length; ++i)
-                            numbers.push(extractSeriesNumber(books[i]))
-                        pageStack.push(filteredBooksComponent, {
+                            numbers.push(U.extractSeriesNumber(books[i]))
+                        pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
                             filterName: entry.name,
                             books: books,
-                            seriesNumbers: numbers
+                            seriesNumbers: numbers,
+                            filterLibraryId: currentLibraryId
                         })
                     }
                 }
@@ -644,9 +599,10 @@ Kirigami.Page {
                             if (an === entry.name)
                                 books.push(item)
                         }
-                        pageStack.push(filteredBooksComponent, {
+                        pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
                             filterName: entry.name,
-                            books: books
+                            books: books,
+                            filterLibraryId: currentLibraryId
                         })
                     }
                 }
@@ -685,9 +641,10 @@ Kirigami.Page {
                             if (ids.indexOf(allItems[i].id) >= 0)
                                 books.push(allItems[i])
                         }
-                        pageStack.push(filteredBooksComponent, {
+                        pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
                             filterName: coll.name,
-                            books: books
+                            books: books,
+                            filterLibraryId: currentLibraryId
                         })
                     }
                 }
@@ -727,9 +684,10 @@ Kirigami.Page {
                                     || allItems[i].id === pl.id)
                                 books.push(allItems[i])
                         }
-                        pageStack.push(filteredBooksComponent, {
+                        pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
                             filterName: pl.name,
-                            books: books
+                            books: books,
+                            filterLibraryId: currentLibraryId
                         })
                     }
                 }
@@ -769,9 +727,10 @@ Kirigami.Page {
                             if (nn === entry.name)
                                 books.push(item)
                         }
-                        pageStack.push(filteredBooksComponent, {
+                        pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
                             filterName: entry.name,
-                            books: books
+                            books: books,
+                            filterLibraryId: currentLibraryId
                         })
                     }
                 }
@@ -889,75 +848,6 @@ Kirigami.Page {
         Api.fetchCollections(currentLibraryId)
     }
 
-    function stripSeriesNumber(name) {
-        return name.replace(/\s*#[\w.,]+\s*$/, "")
-    }
-
-    function extractSeriesName(item) {
-        var metadata = (item.media || {}).metadata || {}
-        var sn = metadata.seriesName
-        if (typeof sn === "string" && sn.length > 0)
-            return stripSeriesNumber(sn)
-        var series = metadata.series
-        if (typeof series === "object" && series !== null) {
-            if (Array.isArray(series)) {
-                if (series.length > 0) {
-                    var entry = series[0]
-                    if (typeof entry === "object" && entry)
-                        return stripSeriesNumber(entry.name || "")
-                    if (typeof entry === "string")
-                        return stripSeriesNumber(entry)
-                }
-            } else {
-                var name = series.name || series.Name || series.title || series.Title || ""
-                if (name)
-                    return stripSeriesNumber(name)
-            }
-        }
-        return ""
-    }
-
-    function extractSeriesNumber(item) {
-        var metadata = (item.media || {}).metadata || {}
-        var raw = metadata.seriesName
-        if (typeof raw !== "string" || raw.length === 0) {
-            var series = metadata.series
-            if (Array.isArray(series) && series.length > 0) {
-                var entry = series[0]
-                raw = (typeof entry === "object" && entry) ? (entry.name || "") : (typeof entry === "string" ? entry : "")
-            } else if (typeof series === "object" && series !== null) {
-                raw = series.name || series.Name || series.title || series.Title || ""
-            }
-        }
-        var m = raw.match(/#[\w.,]+\s*$/)
-        return m ? m[0].trim() : ""
-    }
-
-    function seriesNumberCompare(a, b) {
-        var na = extractSeriesNumber(a)
-        var nb = extractSeriesNumber(b)
-        var ma = na.match(/#(\d+)([\w.,]*)$/)
-        var mb = nb.match(/#(\d+)([\w.,]*)$/)
-        var numA = ma ? parseInt(ma[1], 10) : 0
-        var numB = mb ? parseInt(mb[1], 10) : 0
-        if (numA !== numB) return numA - numB
-        var sufA = ma ? (ma[2] || "") : ""
-        var sufB = mb ? (mb[2] || "") : ""
-        if (sufA < sufB) return -1
-        if (sufA > sufB) return 1
-        return 0
-    }
-
-    function formatTimeShort(secs) {
-        if (!secs || secs <= 0) return "0:00"
-        var h = Math.floor(secs / 3600)
-        var m = Math.floor((secs % 3600) / 60)
-        var s = Math.floor(secs % 60)
-        if (h > 0)
-            return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
-        return m + ":" + (s < 10 ? "0" : "") + s
-    }
-
     function doSearch(query) {
         var q = query.toLowerCase().trim()
 
@@ -1062,13 +952,6 @@ Kirigami.Page {
         var narratorMap = ({})
         var inProgressSeriesMap = ({})
 
-        function extractAuthorName(item) {
-            var metadata = (item.media || {}).metadata || {}
-            if (metadata.authorName) return metadata.authorName
-            var authors = metadata.authors || []
-            return authors.length > 0 ? authors[0].name || "" : ""
-        }
-
         function isBookStarted(item) {
             var p = progressMap[item.id]
             if (!p)
@@ -1085,7 +968,7 @@ Kirigami.Page {
             if (!hasAudiobooks && Array.isArray(media.audioFiles) && media.audioFiles.length > 0)
                 hasAudiobooks = true
 
-            var sn = extractSeriesName(item)
+            var sn = U.extractSeriesName(item)
             var p = progressMap[item.id]
             if (!p)
                 p = ((item.media || {}).progress || {})
@@ -1095,11 +978,11 @@ Kirigami.Page {
             bookEntries.push({
                 id: item.id,
                 name: metadata.title || item.id,
-                author: extractAuthorName(item),
+                author: U.extractAuthorName(item),
                 seriesName: sn,
                 progressCurrent: progressCurrent,
                 progressDuration: progressDuration,
-                progressText: formatTimeShort(progressCurrent) + " / " + formatTimeShort(progressDuration)
+                progressText: U.formatDuration(progressCurrent) + " / " + U.formatDuration(progressDuration)
             })
 
             if (sn) {
@@ -1108,7 +991,7 @@ Kirigami.Page {
                 seriesMap[sn].count++
             }
 
-            var an = extractAuthorName(item)
+            var an = U.extractAuthorName(item)
             if (an) {
                 if (!authorMap[an])
                     authorMap[an] = { name: an, count: 0 }
@@ -1130,7 +1013,7 @@ Kirigami.Page {
                     seriesName: sn,
                     progressCurrent: progressCurrent,
                     progressDuration: progressDuration,
-                    progressText: formatTimeShort(progressCurrent) + " / " + formatTimeShort(progressDuration)
+                    progressText: U.formatDuration(progressCurrent) + " / " + U.formatDuration(progressDuration)
                 })
             }
 

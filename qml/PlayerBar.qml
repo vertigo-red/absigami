@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls 2.15 as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "BookUtils.js" as U
 
 Controls.Control {
     id: root
@@ -135,12 +136,6 @@ Controls.Control {
     }
 
     function formatTime(ms) {
-        var secs = Math.floor(ms / 1000)
-        var h = Math.floor(secs / 3600)
-        var m = Math.floor((secs % 3600) / 60)
-        var s = secs % 60
-        if (h > 0)
-            return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
-        return m + ":" + (s < 10 ? "0" : "") + s
+        return U.formatDurationMs(ms)
     }
 }

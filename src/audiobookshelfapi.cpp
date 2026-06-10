@@ -274,16 +274,29 @@ void AudiobookshelfApi::stopAutoSync() {
     m_syncTimer->stop();
 }
 
+QVariantList AudiobookshelfApi::jsonArrayToVariantList(
+    const QJsonArray &arr) const {
+    QVariantList out;
+    for (const QJsonValue &v : arr)
+        out.append(v.toObject().toVariantMap());
+    return out;
+}
+
+void AudiobookshelfApi::setUserProgress(
+    const QJsonArray &arr) {
+    m_userProgress.clear();
+    for (const QJsonValue &v : arr)
+        m_userProgress.append(v.toObject().toVariantMap());
+    emit userProgressData(m_userProgress);
+}
+
 bool AudiobookshelfApi::emitCachedLibraries() {
     QJsonDocument doc = m_cache->load(
         cacheKey(QStringLiteral("/api/libraries")));
     if (doc.isNull()) return false;
     QJsonArray arr = doc.object()[
         QStringLiteral("libraries")].toArray();
-    QVariantList out;
-    for (const QJsonValue &v : arr)
-        out.append(v.toObject().toVariantMap());
-    emit librariesFetched(out);
+    emit librariesFetched(jsonArrayToVariantList(arr));
     return true;
 }
 
@@ -295,11 +308,8 @@ bool AudiobookshelfApi::emitCachedLibraryItems(
     if (doc.isNull()) return false;
     QJsonArray arr = doc.object()[
         QStringLiteral("results")].toArray();
-    QVariantList out;
-    for (const QJsonValue &v : arr)
-        out.append(v.toObject().toVariantMap());
-    m_currentLibraryItems = out;
-    emit libraryItemsFetched(out);
+    m_currentLibraryItems = jsonArrayToVariantList(arr);
+    emit libraryItemsFetched(m_currentLibraryItems);
     return true;
 }
 
@@ -309,10 +319,7 @@ bool AudiobookshelfApi::emitCachedPlaylists() {
     if (doc.isNull()) return false;
     QJsonArray arr = doc.object().value(
         QStringLiteral("playlists")).toArray();
-    QVariantList out;
-    for (const QJsonValue &v : arr)
-        out.append(v.toObject().toVariantMap());
-    emit playlistsFetched(out);
+    emit playlistsFetched(jsonArrayToVariantList(arr));
     return true;
 }
 
@@ -328,10 +335,7 @@ bool AudiobookshelfApi::emitCachedCollections(
     if (arr.isEmpty())
         arr = obj.value(
             QStringLiteral("collections")).toArray();
-    QVariantList out;
-    for (const QJsonValue &v : arr)
-        out.append(v.toObject().toVariantMap());
-    emit collectionsFetched(out);
+    emit collectionsFetched(jsonArrayToVariantList(arr));
     return true;
 }
 
@@ -367,10 +371,6 @@ void AudiobookshelfApi::login(
     QNetworkReply *reply = m_nam->post(
         req, QJsonDocument(body).toJson(
             QJsonDocument::Compact));
-    connect(reply, &QNetworkReply::sslErrors, this,
-            [reply](const QList<QSslError> &) {
-                reply->ignoreSslErrors();
-            });
 
     handleReply(reply,
         [this, username](const QJsonDocument &doc) {
@@ -383,12 +383,8 @@ void AudiobookshelfApi::login(
                 QStringLiteral("username")].toString();
             if (m_username.isEmpty())
                 m_username = username;
-            QJsonArray progressArr = user[
-                QStringLiteral("mediaProgress")].toArray();
-            m_userProgress.clear();
-            for (const QJsonValue &v : progressArr)
-                m_userProgress.append(v.toObject().toVariantMap());
-            emit userProgressData(m_userProgress);
+            setUserProgress(user[
+                QStringLiteral("mediaProgress")].toArray());
             emit usernameChanged();
             emit loggedInChanged();
             emit loginSuccess(m_token);
@@ -401,19 +397,11 @@ void AudiobookshelfApi::login(
 void AudiobookshelfApi::authorize() {
     QNetworkReply *reply = m_nam->get(
         makeRequest(QStringLiteral("/api/me")));
-    connect(reply, &QNetworkReply::sslErrors, this,
-            [reply](const QList<QSslError> &) {
-                reply->ignoreSslErrors();
-            });
     handleReply(reply,
         [this](const QJsonDocument &doc) {
             QJsonObject obj = doc.object();
-            QJsonArray progressArr = obj[
-                QStringLiteral("mediaProgress")].toArray();
-            m_userProgress.clear();
-            for (const QJsonValue &v : progressArr)
-                m_userProgress.append(v.toObject().toVariantMap());
-            emit userProgressData(m_userProgress);
+            setUserProgress(obj[
+                QStringLiteral("mediaProgress")].toArray());
             emit authorizeSuccess();
         },
         [this](const QString &msg) {
@@ -468,12 +456,8 @@ void AudiobookshelfApi::refreshUserProgress() {
     handleReply(reply,
         [this](const QJsonDocument &doc) {
             QJsonObject obj = doc.object();
-            QJsonArray progressArr = obj[
-                QStringLiteral("mediaProgress")].toArray();
-            m_userProgress.clear();
-            for (const QJsonValue &v : progressArr)
-                m_userProgress.append(v.toObject().toVariantMap());
-            emit userProgressData(m_userProgress);
+            setUserProgress(obj[
+                QStringLiteral("mediaProgress")].toArray());
         },
         [](const QString &) {});
 }
@@ -487,10 +471,7 @@ void AudiobookshelfApi::fetchLibraries() {
             doc);
         QJsonArray arr = doc.object()[
             QStringLiteral("libraries")].toArray();
-        QVariantList out;
-        for (const QJsonValue &v : arr)
-            out.append(v.toObject().toVariantMap());
-        emit librariesFetched(out);
+        emit librariesFetched(jsonArrayToVariantList(arr));
     });
 }
 
@@ -507,11 +488,8 @@ void AudiobookshelfApi::fetchLibraryItems(
         m_cache->save(cacheKey(cachePath), doc);
         QJsonArray arr = doc.object()[
             QStringLiteral("results")].toArray();
-        QVariantList out;
-        for (const QJsonValue &v : arr)
-            out.append(v.toObject().toVariantMap());
-        m_currentLibraryItems = out;
-        emit libraryItemsFetched(out);
+        m_currentLibraryItems = jsonArrayToVariantList(arr);
+        emit libraryItemsFetched(m_currentLibraryItems);
     });
 }
 
@@ -552,10 +530,7 @@ void AudiobookshelfApi::fetchPlaylists() {
             doc);
         QJsonArray arr = doc.object().value(
             QStringLiteral("playlists")).toArray();
-        QVariantList out;
-        for (const QJsonValue &v : arr)
-            out.append(v.toObject().toVariantMap());
-        emit playlistsFetched(out);
+        emit playlistsFetched(jsonArrayToVariantList(arr));
     });
 }
 
@@ -579,10 +554,7 @@ void AudiobookshelfApi::fetchCollections(
             arr = obj.value(
                 QStringLiteral("collections"))
                 .toArray();
-        QVariantList out;
-        for (const QJsonValue &v : arr)
-            out.append(v.toObject().toVariantMap());
-        emit collectionsFetched(out);
+        emit collectionsFetched(jsonArrayToVariantList(arr));
     });
 }
 

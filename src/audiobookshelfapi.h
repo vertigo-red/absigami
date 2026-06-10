@@ -169,6 +169,10 @@ class AudiobookshelfApi : public QObject {
         std::function<void(const QString &)> onError
             = nullptr);
 
+    QVariantList jsonArrayToVariantList(
+        const QJsonArray &arr) const;
+    void setUserProgress(const QJsonArray &arr);
+
     QString cacheKey(const QString &path) const;
 
     QNetworkAccessManager *m_nam;

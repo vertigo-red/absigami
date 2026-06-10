@@ -3,6 +3,7 @@ import QtQuick.Controls 2.15 as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import abs 1.0
+import "BookUtils.js" as U
 
 Kirigami.ScrollablePage {
     id: page
@@ -149,8 +150,8 @@ Kirigami.ScrollablePage {
                     Controls.Label {
                         text: {
                             if (isFinished) return "Finished"
-                            if (liveProgress > 0) return formatDuration(liveProgress) + " of " + formatDuration(liveDuration)
-                            return formatDuration(liveDuration)
+                            if (liveProgress > 0) return U.formatDuration(liveProgress) + " of " + U.formatDuration(liveDuration)
+                            return U.formatDuration(liveDuration)
                         }
                         color: Kirigami.Theme.disabledTextColor
                         font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
@@ -236,103 +237,6 @@ Kirigami.ScrollablePage {
             }
         }
 
-        Component {
-            id: filteredBooksComponent
-            Kirigami.ScrollablePage {
-                property string filterName: ""
-                property string filterLibraryId: ""
-                property var books: []
-                property var seriesNumbers: []
-
-                title: filterName
-
-                Kirigami.CardsListView {
-                    model: ListModel { id: filteredModel }
-
-                    delegate: Kirigami.AbstractCard {
-                        contentItem: RowLayout {
-                            spacing: Kirigami.Units.largeSpacing
-
-                            Item {
-                                Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                                Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                                Layout.alignment: Qt.AlignVCenter
-                                Image {
-                                    id: coverImg
-                                    anchors.fill: parent
-                                    source: Api.coverUrl(model.id)
-                                    fillMode: Image.PreserveAspectFit
-                                    visible: status === Image.Ready
-                                }
-                                Kirigami.Icon {
-                                    anchors.fill: parent
-                                    source: "audio-x-generic"
-                                    visible: coverImg.status !== Image.Ready
-                                }
-                            }
-
-                            Controls.Label {
-                                text: model.number || ""
-                                font.weight: Font.Bold
-                                color: Kirigami.Theme.disabledTextColor
-                                visible: text.length > 0
-                                Layout.alignment: Qt.AlignVCenter
-                            }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                Layout.alignment: Qt.AlignVCenter
-                                spacing: Kirigami.Units.smallSpacing
-                                Controls.Label {
-                                    text: model.name || "(untitled)"
-                                    font.weight: Font.Bold
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                                Controls.Label {
-                                    text: model.author || "Unknown author"
-                                    color: Kirigami.Theme.disabledTextColor
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                            }
-                        }
-                        onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
-                            bookId: model.id,
-                            libraryId: filterLibraryId,
-                            bookName: model.name,
-                            bookAuthor: model.author
-                        })
-                    }
-
-                    Kirigami.PlaceholderMessage {
-                        anchors.centerIn: parent
-                        visible: filteredModel.count === 0
-                        text: "No books"
-                    }
-                }
-
-                Component.onCompleted: {
-                    for (var i = 0; i < books.length; ++i) {
-                        var item = books[i]
-                        var media = item.media || {}
-                        var metadata = media.metadata || {}
-                        var an = metadata.authorName || ""
-                        if (!an) {
-                            var authors = metadata.authors || []
-                            an = authors.length > 0 ? authors[0].name || "" : ""
-                        }
-                        filteredModel.append({
-                            id: item.id,
-                            name: metadata.title || item.id,
-                            author: an,
-                            number: seriesNumbers.length > i ? seriesNumbers[i] : ""
-                        })
-                    }
-                }
-            }
-        }
-
         Flow {
             Layout.fillWidth: true
             visible: genres.length > 0
@@ -398,7 +302,7 @@ Kirigami.ScrollablePage {
                         Layout.fillWidth: true
                     }
                     Controls.Label {
-                        text: model.duration ? formatDuration(model.duration) : ""
+                        text: model.duration ? U.formatDuration(model.duration) : ""
                         color: Kirigami.Theme.disabledTextColor
                     }
                     Controls.ToolButton {
@@ -615,43 +519,8 @@ Kirigami.ScrollablePage {
         }
     }
 
-    function stripSeriesNumber(name) {
-        return name.replace(/\s*#[\w.,]+\s*$/, "")
-    }
-
-    function extractSeriesNumber(item) {
-        var metadata = (item.media || {}).metadata || {}
-        var raw = metadata.seriesName
-        if (typeof raw !== "string" || raw.length === 0) {
-            var series = metadata.series
-            if (Array.isArray(series) && series.length > 0) {
-                var entry = series[0]
-                raw = (typeof entry === "object" && entry) ? (entry.name || "") : (typeof entry === "string" ? entry : "")
-            } else if (typeof series === "object" && series !== null) {
-                raw = series.name || series.Name || series.title || series.Title || ""
-            }
-        }
-        var m = raw.match(/#[\w.,]+\s*$/)
-        return m ? m[0].trim() : ""
-    }
-
-    function seriesNumberCompare(a, b) {
-        var na = extractSeriesNumber(a)
-        var nb = extractSeriesNumber(b)
-        var ma = na.match(/#(\d+)([\w.,]*)$/)
-        var mb = nb.match(/#(\d+)([\w.,]*)$/)
-        var numA = ma ? parseInt(ma[1], 10) : 0
-        var numB = mb ? parseInt(mb[1], 10) : 0
-        if (numA !== numB) return numA - numB
-        var sufA = ma ? (ma[2] || "") : ""
-        var sufB = mb ? (mb[2] || "") : ""
-        if (sufA < sufB) return -1
-        if (sufA > sufB) return 1
-        return 0
-    }
-
     function pushFilteredBy(field, rawValue) {
-        var value = field === "series" ? stripSeriesNumber(rawValue) : rawValue
+        var value = field === "series" ? U.stripSeriesNumber(rawValue) : rawValue
         var allItems = Api.currentLibraryItems()
         var matched = []
         for (var i = 0; i < allItems.length; ++i) {
@@ -660,14 +529,9 @@ Kirigami.ScrollablePage {
             var metadata = media.metadata || {}
             var match = false
             if (field === "author") {
-                var an = metadata.authorName || ""
-                if (!an) {
-                    var authors = metadata.authors || []
-                    an = authors.length > 0 ? authors[0].name || "" : ""
-                }
-                match = an === value
+                match = U.extractAuthorName(item) === value
             } else if (field === "series") {
-                var sn = stripSeriesNumber(metadata.seriesName || "")
+                var sn = U.stripSeriesNumber(metadata.seriesName || "")
                 match = sn === value
             } else if (field === "narrator") {
                 var nn = metadata.narratorName || ""
@@ -678,24 +542,15 @@ Kirigami.ScrollablePage {
         }
         var numbers = []
         if (field === "series") {
-            matched.sort(seriesNumberCompare)
+            matched.sort(U.seriesNumberCompare)
             for (var i = 0; i < matched.length; ++i)
-                numbers.push(extractSeriesNumber(matched[i]))
+                numbers.push(U.extractSeriesNumber(matched[i]))
         }
-        pageStack.push(filteredBooksComponent, {
+        pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
             filterName: value,
             filterLibraryId: libraryId,
             books: matched,
             seriesNumbers: numbers
         })
-    }
-
-    function formatDuration(secs) {
-        var h = Math.floor(secs / 3600)
-        var m = Math.floor((secs % 3600) / 60)
-        var s = Math.floor(secs % 60)
-        if (h > 0)
-            return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
-        return m + ":" + (s < 10 ? "0" : "") + s
     }
 }

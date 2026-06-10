@@ -78,6 +78,8 @@ qt_add_qml_module(absigami
     QML_FILES
         qml/AudioEngine.qml
         qml/BookDetailPage.qml
+        qml/BookUtils.js
+        qml/FilteredBooksPage.qml
         qml/HomePage.qml
         qml/StyledTabButton.qml
         qml/LoginPage.qml
