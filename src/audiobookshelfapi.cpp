@@ -2,6 +2,8 @@
 
 #include "audiobookshelfapi.h"
 
+#include <memory>
+
 #include <QNetworkDiskCache>
 #include <QSettings>
 #include <QStandardPaths>
@@ -22,6 +24,7 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     , m_cache(new JsonCache(this))
     , m_mediaCache(new MediaCache(this))
     , m_syncTimer(new QTimer(this))
+    , m_wallet(new Wallet(this))
     , m_syncInterval(60)
     , m_progressInterval(30)
     , m_playerLocked(false) {
@@ -420,22 +423,28 @@ void AudiobookshelfApi::authorize() {
 }
 
 void AudiobookshelfApi::persistCredentials() {
-    Wallet::save(m_serverUrl, m_username, m_token);
+    m_wallet->save(m_serverUrl, m_username, m_token);
 }
 
 void AudiobookshelfApi::restoreCredentials() {
-    auto c = Wallet::load();
-    if (!c.valid)
-        return;
-    setServerUrl(c.serverUrl);
-    m_username = c.username;
-    m_token = c.token;
-    emit usernameChanged();
-    emit loggedInChanged();
+    auto conn = std::make_shared<QMetaObject::Connection>();
+    *conn = connect(m_wallet, &Wallet::credentialsLoaded, this,
+        [this, conn](const Credentials &c) {
+            disconnect(*conn);
+            if (!c.valid)
+                return;
+            setServerUrl(c.serverUrl);
+            m_username = c.username;
+            m_token = c.token;
+            emit usernameChanged();
+            emit loggedInChanged();
+            emit credentialsRestored();
+        });
+    m_wallet->load();
 }
 
 void AudiobookshelfApi::clearPersistedCredentials() {
-    Wallet::clear();
+    m_wallet->clear();
 }
 
 void AudiobookshelfApi::logout() {

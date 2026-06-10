@@ -14,6 +14,7 @@
 class JsonCache;
 class MediaCache;
 class QTimer;
+class Wallet;
 
 class AudiobookshelfApi : public QObject {
     Q_OBJECT
@@ -145,6 +146,7 @@ class AudiobookshelfApi : public QObject {
     void progressIntervalChanged();
     void playerEngineChanged();
     void playerLockedChanged();
+    void credentialsRestored();
 
     // Media cache signals
     void mediaCacheTrackCached(
@@ -181,4 +183,5 @@ class AudiobookshelfApi : public QObject {
     bool m_playerLocked;
     QMap<QString, QStringList> m_trackInos;
     QVariantList m_userProgress;
+    Wallet *m_wallet;
 };

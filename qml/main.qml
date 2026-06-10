@@ -292,9 +292,6 @@ Kirigami.ApplicationWindow {
     Component.onCompleted: {
         Api.playerEngine = playerItem
         Api.restoreCredentials()
-        if (Api.loggedIn) {
-            Api.authorize()
-        }
     }
 
     footer: Api.loggedIn && root.player.bookDuration > 0 ? playerBar : null
@@ -320,6 +317,10 @@ Kirigami.ApplicationWindow {
         function onAuthorizeError(msg) {
             pageStack.clear()
             pageStack.push(Qt.resolvedUrl("LoginPage.qml"), { errorMessage: msg })
+        }
+        function onCredentialsRestored() {
+            if (Api.loggedIn)
+                Api.authorize()
         }
     }
 
