@@ -161,8 +161,7 @@ void MediaCache::cacheItem(
     saveManifest();
     emit itemCacheProgress(itemId, itemProgress(itemId));
 
-    if (!m_downloading)
-        downloadNextTrack();
+    downloadNextTrack();
 }
 
 bool MediaCache::isTrackCached(
@@ -220,7 +219,8 @@ void MediaCache::removeItem(const QString &itemId) {
 }
 
 void MediaCache::clearCache() {
-    cancelDownload(m_downloadingItemId);
+    for (const auto &ad : m_activeDownloads)
+        cancelDownload(ad.itemId);
 
     m_downloadQueue.clear();
 
@@ -247,20 +247,19 @@ void MediaCache::cancelDownload(const QString &itemId) {
             }),
         m_downloadQueue.end());
 
-    if (m_downloading && m_downloadingItemId == itemId) {
-        if (m_downloadReply) {
-            m_downloadReply->abort();
-            m_downloadReply->deleteLater();
-            m_downloadReply = nullptr;
+    for (int i = m_activeDownloads.size() - 1; i >= 0; --i) {
+        auto &ad = m_activeDownloads[i];
+        if (ad.itemId == itemId) {
+            if (ad.reply) {
+                ad.reply->abort();
+                ad.reply->deleteLater();
+            }
+            if (ad.file) {
+                ad.file->remove();
+                delete ad.file;
+            }
+            m_activeDownloads.removeAt(i);
         }
-        if (m_downloadFile) {
-            m_downloadFile->remove();
-            delete m_downloadFile;
-            m_downloadFile = nullptr;
-        }
-        m_downloading = false;
-        m_downloadingItemId.clear();
-        m_downloadingTrackIndex = -1;
     }
 }
 
@@ -269,121 +268,106 @@ int MediaCache::totalSize() const {
 }
 
 void MediaCache::downloadNextTrack() {
-    if (m_downloadQueue.isEmpty()) {
-        m_downloading = false;
-        return;
+    while (m_activeDownloads.size() < MAX_CONCURRENT_DOWNLOADS
+           && !m_downloadQueue.isEmpty()) {
+        PendingDownload next = m_downloadQueue.takeFirst();
+
+        QString path = trackFilePath(next.itemId, next.trackIndex);
+        QDir dir(itemDirPath(next.itemId));
+        if (!dir.exists())
+            dir.mkpath(QStringLiteral("."));
+
+        auto *file = new QFile(path, this);
+        if (!file->open(QIODevice::WriteOnly)) {
+            emit downloadError(next.itemId, next.trackIndex,
+                QStringLiteral(
+                    "Cannot open file for writing: %1")
+                    .arg(path));
+            delete file;
+            continue;
+        }
+
+        QString ino = next.trackIno;
+        if (ino.isEmpty()) {
+            QStringList inos = m_trackInos.value(next.itemId);
+            if (next.trackIndex >= 0
+                && next.trackIndex < inos.size())
+                ino = inos.at(next.trackIndex);
+        }
+        QString urlStr = m_serverUrl + QStringLiteral(
+            "/api/items/%1/file/%2?token=%3")
+            .arg(next.itemId, ino, m_token);
+
+        QUrl reqUrl(urlStr);
+        QNetworkRequest req(reqUrl);
+        req.setRawHeader("Authorization",
+            ("Bearer " + m_token).toUtf8());
+
+        QNetworkReply *reply = m_nam->get(req);
+
+        int idx = m_activeDownloads.size();
+        m_activeDownloads.append({next.itemId, next.trackIndex, file, reply});
+
+        connect(reply, &QNetworkReply::sslErrors, this,
+            [reply](const QList<QSslError> &) {
+                reply->ignoreSslErrors();
+            });
+
+        connect(reply, &QNetworkReply::readyRead, this,
+            [this, reply, file]() {
+                if (file && reply)
+                    file->write(reply->readAll());
+            });
+
+        connect(reply, &QNetworkReply::finished, this,
+            [this, next, file, reply]() {
+                file->close();
+
+                bool success = reply->error()
+                    == QNetworkReply::NoError;
+
+                reply->deleteLater();
+
+                if (!success) {
+                    file->remove();
+                }
+                delete file;
+
+                for (int i = 0; i < m_activeDownloads.size(); ++i) {
+                    if (m_activeDownloads[i].reply == reply) {
+                        m_activeDownloads.removeAt(i);
+                        break;
+                    }
+                }
+
+                if (success) {
+                    ItemCacheState &state = m_manifest[next.itemId];
+                    state.cachedTracks.insert(next.trackIndex);
+
+                    QFileInfo fi(
+                        trackFilePath(next.itemId, next.trackIndex));
+                    qint64 fileSize = fi.size();
+                    state.trackSizes[next.trackIndex] = fileSize;
+                    m_totalSize += fileSize;
+
+                    saveManifest();
+
+                    emit trackCached(next.itemId, next.trackIndex);
+                    emit itemCacheProgress(
+                        next.itemId, itemProgress(next.itemId));
+                    emit totalSizeChanged();
+
+                    if (itemProgress(next.itemId) >= 1.0)
+                        emit itemCached(next.itemId);
+                } else {
+                    emit downloadError(
+                        next.itemId, next.trackIndex,
+                        reply->errorString());
+                }
+
+                downloadNextTrack();
+            });
     }
-
-    m_downloading = true;
-    PendingDownload next = m_downloadQueue.takeFirst();
-    m_downloadingItemId = next.itemId;
-    m_downloadingTrackIndex = next.trackIndex;
-
-    QString path = trackFilePath(next.itemId, next.trackIndex);
-    QDir dir(itemDirPath(next.itemId));
-    if (!dir.exists())
-        dir.mkpath(QStringLiteral("."));
-
-    m_downloadFile = new QFile(path, this);
-    if (!m_downloadFile->open(QIODevice::WriteOnly)) {
-        emit downloadError(next.itemId, next.trackIndex,
-            QStringLiteral(
-                "Cannot open file for writing: %1")
-                .arg(path));
-        delete m_downloadFile;
-        m_downloadFile = nullptr;
-        downloadNextTrack();
-        return;
-    }
-
-    QString ino = next.trackIno;
-    if (ino.isEmpty()) {
-        QStringList inos = m_trackInos.value(next.itemId);
-        if (next.trackIndex >= 0
-            && next.trackIndex < inos.size())
-            ino = inos.at(next.trackIndex);
-    }
-    QString urlStr = m_serverUrl + QStringLiteral(
-        "/api/items/%1/file/%2?token=%3")
-        .arg(next.itemId, ino, m_token);
-
-    QUrl reqUrl(urlStr);
-    QNetworkRequest req(reqUrl);
-    req.setRawHeader("Authorization",
-        ("Bearer " + m_token).toUtf8());
-
-    m_downloadReply = m_nam->get(req);
-
-    connect(m_downloadReply, &QNetworkReply::sslErrors, this,
-        [this](const QList<QSslError> &) {
-            m_downloadReply->ignoreSslErrors();
-        });
-
-    connect(m_downloadReply, &QNetworkReply::readyRead, this,
-        [this]() {
-            if (m_downloadFile && m_downloadReply)
-                m_downloadFile->write(
-                    m_downloadReply->readAll());
-        });
-
-    connect(m_downloadReply, &QNetworkReply::finished, this,
-        [this]() {
-            QString itemId = m_downloadingItemId;
-            int trackIndex = m_downloadingTrackIndex;
-
-            if (m_downloadFile)
-                m_downloadFile->close();
-
-            bool success = false;
-            if (m_downloadReply
-                && m_downloadReply->error()
-                    == QNetworkReply::NoError) {
-                success = true;
-            }
-
-            if (m_downloadReply) {
-                m_downloadReply->deleteLater();
-                m_downloadReply = nullptr;
-            }
-
-            if (m_downloadFile) {
-                if (!success)
-                    m_downloadFile->remove();
-                delete m_downloadFile;
-                m_downloadFile = nullptr;
-            }
-
-            if (success) {
-                ItemCacheState &state = m_manifest[itemId];
-                state.cachedTracks.insert(trackIndex);
-
-                QFileInfo fi(
-                    trackFilePath(itemId, trackIndex));
-                qint64 fileSize = fi.size();
-                state.trackSizes[trackIndex] = fileSize;
-                m_totalSize += fileSize;
-
-                saveManifest();
-
-                emit trackCached(itemId, trackIndex);
-                emit itemCacheProgress(
-                    itemId, itemProgress(itemId));
-                emit totalSizeChanged();
-
-                if (itemProgress(itemId) >= 1.0)
-                    emit itemCached(itemId);
-            } else {
-                QString errMsg = m_downloadReply
-                    ? m_downloadReply->errorString()
-                    : QStringLiteral("Unknown error");
-                emit downloadError(
-                    itemId, trackIndex, errMsg);
-            }
-
-            m_downloadingItemId.clear();
-            m_downloadingTrackIndex = -1;
-            downloadNextTrack();
-        });
 }
 
 

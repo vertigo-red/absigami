@@ -2,8 +2,9 @@
 
 #include "audiobookshelfapi.h"
 
-#include <QMetaType>
+#include <QNetworkDiskCache>
 #include <QSettings>
+#include <QStandardPaths>
 #include <QSslError>
 #include <QTimer>
 #include <QUrl>
@@ -15,33 +16,6 @@
 #include "mediacache.h"
 #include "wallet.h"
 
-static QVariantMap stripNullValues(const QVariantMap &in) {
-    QVariantMap out;
-    for (auto it = in.begin(); it != in.end(); ++it) {
-        if (it.value().isNull())
-            continue;
-        if (it.value().typeId() == QMetaType::QVariantMap) {
-            out.insert(it.key(), stripNullValues(it.value().toMap()));
-        } else if (it.value().typeId() == QMetaType::QVariantList) {
-            QVariantList cleaned;
-            for (const QVariant &v : it.value().toList()) {
-                if (v.isNull())
-                    continue;
-                if (v.typeId() == QMetaType::QVariantMap) {
-                    cleaned.append(stripNullValues(v.toMap()));
-                } else {
-                    cleaned.append(v);
-                }
-            }
-            if (!cleaned.isEmpty())
-                out.insert(it.key(), cleaned);
-        } else {
-            out.insert(it.key(), it.value());
-        }
-    }
-    return out;
-}
-
 AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     : QObject(parent)
     , m_nam(new QNetworkAccessManager(this))
@@ -51,6 +25,11 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     , m_syncInterval(60)
     , m_progressInterval(30)
     , m_playerLocked(false) {
+    auto *diskCache = new QNetworkDiskCache(this);
+    diskCache->setCacheDirectory(
+        QStandardPaths::writableLocation(
+            QStandardPaths::CacheLocation) + QStringLiteral("/http"));
+    m_nam->setCache(diskCache);
     QSettings settings;
     m_syncInterval = settings.value(
         QStringLiteral("syncInterval"), 60).toInt();
@@ -300,8 +279,7 @@ bool AudiobookshelfApi::emitCachedLibraries() {
         QStringLiteral("libraries")].toArray();
     QVariantList out;
     for (const QJsonValue &v : arr)
-        out.append(stripNullValues(
-            v.toObject().toVariantMap()));
+        out.append(v.toObject().toVariantMap());
     emit librariesFetched(out);
     return true;
 }
@@ -316,8 +294,7 @@ bool AudiobookshelfApi::emitCachedLibraryItems(
         QStringLiteral("results")].toArray();
     QVariantList out;
     for (const QJsonValue &v : arr)
-        out.append(stripNullValues(
-            v.toObject().toVariantMap()));
+        out.append(v.toObject().toVariantMap());
     emit libraryItemsFetched(out);
     return true;
 }
@@ -330,8 +307,7 @@ bool AudiobookshelfApi::emitCachedPlaylists() {
         QStringLiteral("playlists")).toArray();
     QVariantList out;
     for (const QJsonValue &v : arr)
-        out.append(stripNullValues(
-            v.toObject().toVariantMap()));
+        out.append(v.toObject().toVariantMap());
     emit playlistsFetched(out);
     return true;
 }
@@ -350,8 +326,7 @@ bool AudiobookshelfApi::emitCachedCollections(
             QStringLiteral("collections")).toArray();
     QVariantList out;
     for (const QJsonValue &v : arr)
-        out.append(stripNullValues(
-            v.toObject().toVariantMap()));
+        out.append(v.toObject().toVariantMap());
     emit collectionsFetched(out);
     return true;
 }
@@ -362,8 +337,7 @@ bool AudiobookshelfApi::emitCachedItem(
         "/api/items/%1").arg(itemId);
     QJsonDocument doc = m_cache->load(cacheKey(path));
     if (doc.isNull()) return false;
-    emit itemFetched(stripNullValues(
-        doc.object().toVariantMap()));
+    emit itemFetched(doc.object().toVariantMap());
     return true;
 }
 
@@ -409,8 +383,7 @@ void AudiobookshelfApi::login(
                 QStringLiteral("mediaProgress")].toArray();
             m_userProgress.clear();
             for (const QJsonValue &v : progressArr)
-                m_userProgress.append(stripNullValues(
-                    v.toObject().toVariantMap()));
+                m_userProgress.append(v.toObject().toVariantMap());
             emit userProgressData(m_userProgress);
             emit usernameChanged();
             emit loggedInChanged();
@@ -435,8 +408,7 @@ void AudiobookshelfApi::authorize() {
                 QStringLiteral("mediaProgress")].toArray();
             m_userProgress.clear();
             for (const QJsonValue &v : progressArr)
-                m_userProgress.append(stripNullValues(
-                    v.toObject().toVariantMap()));
+                m_userProgress.append(v.toObject().toVariantMap());
             emit userProgressData(m_userProgress);
             emit authorizeSuccess();
         },
@@ -490,8 +462,7 @@ void AudiobookshelfApi::refreshUserProgress() {
                 QStringLiteral("mediaProgress")].toArray();
             m_userProgress.clear();
             for (const QJsonValue &v : progressArr)
-                m_userProgress.append(stripNullValues(
-                    v.toObject().toVariantMap()));
+                m_userProgress.append(v.toObject().toVariantMap());
             emit userProgressData(m_userProgress);
         },
         [](const QString &) {});
@@ -508,8 +479,7 @@ void AudiobookshelfApi::fetchLibraries() {
             QStringLiteral("libraries")].toArray();
         QVariantList out;
         for (const QJsonValue &v : arr)
-            out.append(stripNullValues(
-                v.toObject().toVariantMap()));
+            out.append(v.toObject().toVariantMap());
         emit librariesFetched(out);
     });
 }
@@ -529,8 +499,7 @@ void AudiobookshelfApi::fetchLibraryItems(
             QStringLiteral("results")].toArray();
         QVariantList out;
         for (const QJsonValue &v : arr)
-            out.append(stripNullValues(
-                v.toObject().toVariantMap()));
+            out.append(v.toObject().toVariantMap());
         emit libraryItemsFetched(out);
     });
 }
@@ -559,8 +528,7 @@ void AudiobookshelfApi::fetchItem(
         if (!inos.isEmpty())
             m_trackInos[itemId] = inos;
 
-        emit itemFetched(stripNullValues(
-            root.toVariantMap()));
+        emit itemFetched(root.toVariantMap());
     });
 }
 
@@ -575,8 +543,7 @@ void AudiobookshelfApi::fetchPlaylists() {
             QStringLiteral("playlists")).toArray();
         QVariantList out;
         for (const QJsonValue &v : arr)
-            out.append(stripNullValues(
-                v.toObject().toVariantMap()));
+            out.append(v.toObject().toVariantMap());
         emit playlistsFetched(out);
     });
 }
@@ -603,8 +570,7 @@ void AudiobookshelfApi::fetchCollections(
                 .toArray();
         QVariantList out;
         for (const QJsonValue &v : arr)
-            out.append(stripNullValues(
-                v.toObject().toVariantMap()));
+            out.append(v.toObject().toVariantMap());
         emit collectionsFetched(out);
     });
 }

@@ -81,9 +81,13 @@ class MediaCache : public QObject {
         QString trackIno;
     };
     QList<PendingDownload> m_downloadQueue;
-    bool m_downloading = false;
-    QString m_downloadingItemId;
-    int m_downloadingTrackIndex = -1;
-    QFile *m_downloadFile = nullptr;
-    QNetworkReply *m_downloadReply = nullptr;
+
+    struct ActiveDownload {
+        QString itemId;
+        int trackIndex;
+        QFile *file = nullptr;
+        QNetworkReply *reply = nullptr;
+    };
+    QList<ActiveDownload> m_activeDownloads;
+    static constexpr int MAX_CONCURRENT_DOWNLOADS = 2;
 };

@@ -52,6 +52,13 @@ Kirigami.Page {
     ListModel { id: searchPlaylistsModel }
     ListModel { id: contentTabModel }
 
+    Timer {
+        id: rebuildTimer
+        interval: 1
+        repeat: false
+        onTriggered: rebuildModels()
+    }
+
     Component {
         id: bookDelegate
         Kirigami.AbstractCard {
@@ -109,7 +116,7 @@ Kirigami.Page {
                         Layout.fillWidth: true
                     }
                     Controls.Label {
-                        text: formatTimeShort(model.progressCurrent) + " / " + formatTimeShort(model.progressDuration)
+                        text: model.progressText || ""
                         color: Kirigami.Theme.disabledTextColor
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -158,14 +165,17 @@ Kirigami.Page {
                         an = authors.length > 0 ? authors[0].name || "" : ""
                     }
                     var p = progressMap[item.id] || ((item.media || {}).progress || {})
+                    var pc = p.currentTime || 0
+                    var pd = p.duration || media.duration || 0
                     filteredModel.append({
                         id: item.id,
                         name: metadata.title || item.id,
                         author: an,
                         number: seriesNumbers.length > i ? seriesNumbers[i] : "",
                         seriesName: extractSeriesName(item),
-                        progressCurrent: p.currentTime || 0,
-                        progressDuration: p.duration || media.duration || 0
+                        progressCurrent: pc,
+                        progressDuration: pd,
+                        progressText: formatTimeShort(pc) + " / " + formatTimeShort(pd)
                     })
                 }
             }
@@ -456,7 +466,7 @@ Kirigami.Page {
                                         Layout.fillWidth: true
                                     }
                                     Controls.Label {
-                                        text: formatTimeShort(model.progressCurrent) + " / " + formatTimeShort(model.progressDuration)
+                                        text: model.progressText || ""
                                         color: Kirigami.Theme.disabledTextColor
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
@@ -791,7 +801,7 @@ Kirigami.Page {
             allItems = items
             pendingRequests--
             if (pendingRequests <= 0) isLoading = false
-            rebuildModels()
+            rebuildTimer.start()
         }
         function onPlaylistsFetched(playlists) {
             pendingRequests--
@@ -810,6 +820,7 @@ Kirigami.Page {
                     itemIds: JSON.stringify(itemIds)
                 })
             }
+            rebuildTimer.start()
         }
         function onCollectionsFetched(collections) {
             pendingRequests--
@@ -832,6 +843,7 @@ Kirigami.Page {
             sorted.sort(function(a, b) { return a.name.localeCompare(b.name) })
             for (var j = 0; j < sorted.length; ++j)
                 collectionsModel.append(sorted[j])
+            rebuildTimer.start()
         }
         function onRequestError(msg) {
             console.warn("API error:", msg)
@@ -844,7 +856,7 @@ Kirigami.Page {
                 if (p.libraryItemId)
                     progressMap[p.libraryItemId] = p
             }
-            rebuildModels()
+            rebuildTimer.start()
         }
     }
 
@@ -1086,7 +1098,8 @@ Kirigami.Page {
                 author: extractAuthorName(item),
                 seriesName: sn,
                 progressCurrent: progressCurrent,
-                progressDuration: progressDuration
+                progressDuration: progressDuration,
+                progressText: formatTimeShort(progressCurrent) + " / " + formatTimeShort(progressDuration)
             })
 
             if (sn) {
@@ -1116,7 +1129,8 @@ Kirigami.Page {
                     author: an,
                     seriesName: sn,
                     progressCurrent: progressCurrent,
-                    progressDuration: progressDuration
+                    progressDuration: progressDuration,
+                    progressText: formatTimeShort(progressCurrent) + " / " + formatTimeShort(progressDuration)
                 })
             }
 
