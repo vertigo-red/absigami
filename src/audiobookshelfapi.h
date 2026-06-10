@@ -64,7 +64,8 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void clearPersistedCredentials();
     Q_INVOKABLE void updateProgress(
         const QString &libraryItemId,
-        double currentTime, double duration);
+        double currentTime, double duration,
+        double finished = -1);
     Q_INVOKABLE QString coverUrl(
         const QString &itemId) const;
     Q_INVOKABLE QString streamUrl(

@@ -311,7 +311,7 @@ Kirigami.ScrollablePage {
         onTriggered: {
             var eng = Api.playerEngine
             if (eng && eng.playing && eng.duration > 0)
-                Api.updateProgress(bookId, eng.bookPosition / 1000, eng.bookDuration / 1000)
+                Api.updateProgress(bookId, eng.bookPosition / 1000, eng.bookDuration / 1000, -1)
         }
     }
 
@@ -453,6 +453,7 @@ Kirigami.ScrollablePage {
             }
         }
 
+        eng.currentBookId = bookId
         eng.currentAuthor = bookAuthor
         eng.currentArtUrl = Api.coverUrl(bookId)
         eng.setBookInfo(bookName, startTrack, trackDurationsMs)

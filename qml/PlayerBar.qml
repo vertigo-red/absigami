@@ -109,6 +109,13 @@ Controls.Control {
             }
 
             Controls.ToolButton {
+                icon.name: "media-playback-stop"
+                implicitWidth: Kirigami.Units.iconSizes.medium
+                implicitHeight: Kirigami.Units.iconSizes.medium
+                onClicked: player.stopPlayback()
+            }
+
+            Controls.ToolButton {
                 text: "+10"
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium

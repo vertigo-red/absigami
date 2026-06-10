@@ -587,9 +587,11 @@ void AudiobookshelfApi::fetchCollections(
 void AudiobookshelfApi::updateProgress(
     const QString &libraryItemId,
     double currentTime,
-    double duration) {
-    bool isFinished =
-        (duration > 0 && currentTime >= duration - 5);
+    double duration,
+    double finished) {
+    bool isFinished = finished >= 0
+        ? finished > 0
+        : (duration > 0 && currentTime >= duration - 5);
 
     QString path = QStringLiteral(
         "/api/me/progress/%1").arg(libraryItemId);

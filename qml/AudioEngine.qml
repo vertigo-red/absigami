@@ -17,6 +17,7 @@ Item {
     property string currentTrackName: ""
     property string currentAuthor: ""
     property string currentArtUrl: ""
+    property string currentBookId: ""
     property int currentTrackIndex: 0
     property double bookDuration: 0
     property double bookPosition: 0
@@ -25,9 +26,41 @@ Item {
     signal playbackStateChanged()
 
     function play() { player.play() }
-    function pause() { player.pause() }
+    function pause() {
+        syncProgress()
+        player.pause()
+    }
     function stop() { player.stop() }
+    function stopPlayback() {
+        var id = currentBookId
+        var pos = bookPosition
+        var dur = bookDuration
+        player.stop()
+        player.source = ""
+        currentBookId = ""
+        currentTitle = ""
+        currentTrackName = ""
+        currentAuthor = ""
+        currentArtUrl = ""
+        currentTrackIndex = 0
+        bookDuration = 0
+        bookPosition = 0
+        trackDurations = []
+        if (id && dur > 0)
+            Api.updateProgress(id, pos / 1000, dur / 1000, 0)
+        Mpris.setPlaybackStatus("Stopped")
+        Mpris.setTitle("")
+        Mpris.setAlbum("")
+        Mpris.setArtist("")
+        Mpris.setDuration(0)
+        Mpris.setPosition(0)
+    }
     function seek(pos) { player.position = pos }
+
+    function syncProgress() {
+        if (currentBookId && bookDuration > 0)
+            Api.updateProgress(currentBookId, bookPosition / 1000, bookDuration / 1000, -1)
+    }
 
     function setBookInfo(title, trackIndex, durations) {
         currentTitle = title
