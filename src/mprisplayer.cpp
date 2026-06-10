@@ -207,20 +207,6 @@ void MprisPlayer::setDuration(qint64 durMs) {
     rebuildMetadata();
 }
 
-void MprisPlayer::setCanGoNext(bool v) {
-    if (m_canGoNext != v) {
-        m_canGoNext = v;
-        emit m_playerIface->canGoNextChanged();
-    }
-}
-
-void MprisPlayer::setCanGoPrevious(bool v) {
-    if (m_canGoPrevious != v) {
-        m_canGoPrevious = v;
-        emit m_playerIface->canGoPreviousChanged();
-    }
-}
-
 void MprisPlayer::setCanPlay(bool v) {
     if (m_canPlay != v) {
         m_canPlay = v;
@@ -240,10 +226,6 @@ void MprisPlayer::setCanSeek(bool v) {
         m_canSeek = v;
         emit m_playerIface->canSeekChanged();
     }
-}
-
-void MprisPlayer::notifySeeked() {
-    emit m_playerIface->Seeked(m_positionUs);
 }
 
 void MprisPlayer::emitPropertiesChanged(

@@ -2,17 +2,12 @@
 
 #pragma once
 
-#include <QDir>
 #include <QFile>
 #include <QHash>
-#include <QJsonArray>
-#include <QJsonDocument>
-#include <QJsonObject>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QObject>
 #include <QSet>
-#include <QUrl>
 
 class MediaCache : public QObject {
     Q_OBJECT

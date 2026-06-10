@@ -134,12 +134,9 @@ class MprisPlayer : public QObject {
     Q_INVOKABLE void setArtUrl(const QString &url);
     Q_INVOKABLE void setPosition(qint64 posMs);
     Q_INVOKABLE void setDuration(qint64 durMs);
-    Q_INVOKABLE void setCanGoNext(bool v);
-    Q_INVOKABLE void setCanGoPrevious(bool v);
     Q_INVOKABLE void setCanPlay(bool v);
     Q_INVOKABLE void setCanPause(bool v);
     Q_INVOKABLE void setCanSeek(bool v);
-    Q_INVOKABLE void notifySeeked();
 
     QString playbackStatus() const { return m_playbackStatus; }
     QVariantMap metadata() const { return m_metadata; }

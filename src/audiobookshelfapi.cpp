@@ -4,13 +4,13 @@
 
 #include <memory>
 
+#include <QJsonObject>
 #include <QNetworkDiskCache>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QSslError>
 #include <QTimer>
 #include <QUrl>
-#include <QUrlQuery>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -90,21 +90,12 @@ bool AudiobookshelfApi::isLoggedIn() const {
     return !m_token.isEmpty();
 }
 
-QString AudiobookshelfApi::username() const {
-    return m_username;
-}
-
-QString AudiobookshelfApi::serverUrl() const {
-    return m_serverUrl;
-}
-
 void AudiobookshelfApi::setServerUrl(const QString &url) {
     QString clean = url;
     while (clean.endsWith(QLatin1Char('/')))
         clean.chop(1);
     if (m_serverUrl != clean) {
         m_serverUrl = clean;
-        emit serverUrlChanged();
     }
 }
 
@@ -113,10 +104,6 @@ void AudiobookshelfApi::setToken(const QString &token) {
         m_token = token;
         emit loggedInChanged();
     }
-}
-
-QString AudiobookshelfApi::token() const {
-    return m_token;
 }
 
 QNetworkRequest AudiobookshelfApi::makeRequest(
@@ -202,10 +189,6 @@ void AudiobookshelfApi::setCurrentLibraryId(
     m_currentLibraryId = id;
 }
 
-int AudiobookshelfApi::syncInterval() const {
-    return m_syncInterval;
-}
-
 int AudiobookshelfApi::savedSyncInterval() const {
     QSettings settings;
     return settings.value(
@@ -219,7 +202,6 @@ void AudiobookshelfApi::setSyncInterval(int seconds) {
         m_syncTimer->setInterval(seconds * 1000);
         if (m_syncTimer->isActive())
             m_syncTimer->start();
-        emit syncIntervalChanged();
     }
 }
 
@@ -385,7 +367,6 @@ void AudiobookshelfApi::login(
                 m_username = username;
             setUserProgress(user[
                 QStringLiteral("mediaProgress")].toArray());
-            emit usernameChanged();
             emit loggedInChanged();
             emit loginSuccess(m_token);
         },
@@ -425,7 +406,6 @@ void AudiobookshelfApi::restoreCredentials() {
             setServerUrl(c.serverUrl);
             m_username = c.username;
             m_token = c.token;
-            emit usernameChanged();
             emit loggedInChanged();
             emit credentialsRestored();
         });
@@ -442,7 +422,6 @@ void AudiobookshelfApi::logout() {
     m_trackInos.clear();
     m_mediaCache->setToken(QString());
     m_mediaCache->clearCache();
-    emit usernameChanged();
     emit loggedInChanged();
     stopAutoSync();
     m_cache->clear();
@@ -577,8 +556,7 @@ void AudiobookshelfApi::updateProgress(
             {QStringLiteral("currentTime"), currentTime},
             {QStringLiteral("isFinished"), isFinished}
         }).toJson(QJsonDocument::Compact));
-    handleReply(reply, [this](const QJsonDocument &) {
-        emit progressUpdated();
+    handleReply(reply, [](const QJsonDocument &) {
     });
 }
 
@@ -628,10 +606,6 @@ double AudiobookshelfApi::itemCacheProgress(
     return m_mediaCache->itemProgress(itemId);
 }
 
-QStringList AudiobookshelfApi::cachedMediaItems() const {
-    return m_mediaCache->cachedItems();
-}
-
 void AudiobookshelfApi::removeCachedItem(
     const QString &itemId) {
     m_mediaCache->removeItem(itemId);
@@ -653,11 +627,6 @@ void AudiobookshelfApi::clearFinishedMediaCache() {
             }
         }
     }
-}
-
-void AudiobookshelfApi::cancelItemDownload(
-    const QString &itemId) {
-    m_mediaCache->cancelDownload(itemId);
 }
 
 bool AudiobookshelfApi::playerLocked() const {
@@ -721,7 +690,4 @@ QString AudiobookshelfApi::streamUrl(
         .arg(itemId, inos.at(trackIndex), m_token);
 }
 
-QStringList AudiobookshelfApi::trackInos(
-    const QString &itemId) const {
-    return m_trackInos.value(itemId);
-}
+

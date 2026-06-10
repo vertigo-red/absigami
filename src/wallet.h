@@ -26,6 +26,4 @@ class Wallet : public QObject {
 
  signals:
     void credentialsLoaded(const Credentials &c);
-    void saveDone(bool ok);
-    void clearDone(bool ok);
 };

@@ -31,7 +31,6 @@ void Wallet::save(const QString &serverUrl,
             if (!ok)
                 qWarning("QtKeychain: save failed: %s",
                     qPrintable(job->errorString()));
-            emit saveDone(ok);
             job->deleteLater();
         });
 
@@ -93,7 +92,6 @@ void Wallet::clear() {
             if (!ok)
                 qWarning("QtKeychain: clear failed: %s",
                     qPrintable(job->errorString()));
-            emit clearDone(ok);
             job->deleteLater();
         });
 

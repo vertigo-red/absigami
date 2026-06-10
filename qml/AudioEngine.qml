@@ -10,8 +10,6 @@ Item {
     property alias position: player.position
     property alias duration: player.duration
     property alias seekable: player.seekable
-    property alias error: player.error
-    property alias errorString: player.errorString
 
     property string currentTitle: ""
     property string currentTrackName: ""
@@ -22,8 +20,6 @@ Item {
     property double bookDuration: 0
     property double bookPosition: 0
     property var trackDurations: []
-
-    signal playbackStateChanged()
 
     function play() { player.play() }
     function pause() {
@@ -96,11 +92,9 @@ Item {
         audioOutput: AudioOutput {}
 
         onPlayingChanged: {
-            root.playbackStateChanged()
             root.updateMprisMetadata()
         }
         onPlaybackStateChanged: {
-            root.playbackStateChanged()
             root.updateMprisMetadata()
         }
     }
@@ -124,8 +118,6 @@ Item {
         function onPauseRequested() { player.pause() }
         function onPlayPauseRequested() { player.playing ? player.pause() : player.play() }
         function onStopRequested() { player.stop() }
-        function onNextRequested() {}
-        function onPreviousRequested() {}
         function onSeekRequested(offsetUs) {
             player.position = Math.max(0, Math.min(player.duration, player.position + offsetUs / 1000))
         }

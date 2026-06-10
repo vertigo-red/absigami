@@ -4,7 +4,6 @@
 
 #include <QJsonArray>
 #include <QJsonDocument>
-#include <QJsonObject>
 #include <QMap>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -19,11 +18,6 @@ class Wallet;
 class AudiobookshelfApi : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool loggedIn READ isLoggedIn NOTIFY loggedInChanged)
-    Q_PROPERTY(QString username READ username NOTIFY usernameChanged)
-    Q_PROPERTY(QString serverUrl READ serverUrl
-               WRITE setServerUrl NOTIFY serverUrlChanged)
-    Q_PROPERTY(int syncInterval READ syncInterval
-               WRITE setSyncInterval NOTIFY syncIntervalChanged)
     Q_PROPERTY(int progressInterval READ progressInterval
                WRITE setProgressInterval NOTIFY progressIntervalChanged)
     Q_PROPERTY(bool playerLocked READ playerLocked
@@ -33,12 +27,9 @@ class AudiobookshelfApi : public QObject {
     explicit AudiobookshelfApi(QObject *parent = nullptr);
 
     bool isLoggedIn() const;
-    QString username() const;
-    QString serverUrl() const;
 
     Q_INVOKABLE void setServerUrl(const QString &url);
     Q_INVOKABLE void setToken(const QString &token);
-    QString token() const;
 
     Q_PROPERTY(QObject* playerEngine READ playerEngine
                WRITE setPlayerEngine NOTIFY playerEngineChanged)
@@ -72,8 +63,6 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId, int trackIndex) const;
     Q_INVOKABLE QString playbackUrl(
         const QString &itemId, int trackIndex) const;
-    Q_INVOKABLE QStringList trackInos(
-        const QString &itemId) const;
 
     // Media cache support
     Q_INVOKABLE void cacheItem(
@@ -84,17 +73,13 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId, int trackIndex) const;
     Q_INVOKABLE double itemCacheProgress(
         const QString &itemId) const;
-    Q_INVOKABLE QStringList cachedMediaItems() const;
     Q_INVOKABLE void removeCachedItem(
         const QString &itemId);
     Q_INVOKABLE void clearMediaCache();
     Q_INVOKABLE void clearFinishedMediaCache();
-    Q_INVOKABLE void cancelItemDownload(
-        const QString &itemId);
     Q_PROPERTY(int mediaCacheSize READ mediaCacheSize
                NOTIFY mediaCacheSizeChanged)
     int mediaCacheSize() const;
-    int syncInterval() const;
     Q_INVOKABLE int savedSyncInterval() const;
     int progressInterval() const;
     Q_INVOKABLE int savedProgressInterval() const;
@@ -138,13 +123,9 @@ class AudiobookshelfApi : public QObject {
     void playlistsFetched(const QVariantList &playlists);
     void collectionsFetched(
         const QVariantList &collections);
-    void progressUpdated();
     void userProgressData(const QVariantList &progressData);
     void requestError(const QString &message);
     void loggedInChanged();
-    void usernameChanged();
-    void serverUrlChanged();
-    void syncIntervalChanged();
     void progressIntervalChanged();
     void playerEngineChanged();
     void playerLockedChanged();
