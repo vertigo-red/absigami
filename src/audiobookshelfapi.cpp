@@ -298,6 +298,7 @@ bool AudiobookshelfApi::emitCachedLibraryItems(
     QVariantList out;
     for (const QJsonValue &v : arr)
         out.append(v.toObject().toVariantMap());
+    m_currentLibraryItems = out;
     emit libraryItemsFetched(out);
     return true;
 }
@@ -509,6 +510,7 @@ void AudiobookshelfApi::fetchLibraryItems(
         QVariantList out;
         for (const QJsonValue &v : arr)
             out.append(v.toObject().toVariantMap());
+        m_currentLibraryItems = out;
         emit libraryItemsFetched(out);
     });
 }
@@ -620,6 +622,10 @@ QString AudiobookshelfApi::playbackUrl(
 
 QVariantList AudiobookshelfApi::userProgress() const {
     return m_userProgress;
+}
+
+QVariantList AudiobookshelfApi::currentLibraryItems() const {
+    return m_currentLibraryItems;
 }
 
 int AudiobookshelfApi::mediaCacheSize() const {

@@ -125,6 +125,7 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE bool emitCachedItem(
         const QString &itemId);
     Q_INVOKABLE QVariantList userProgress() const;
+    Q_INVOKABLE QVariantList currentLibraryItems() const;
 
  signals:
     void loginSuccess(const QString &token);
@@ -184,5 +185,6 @@ class AudiobookshelfApi : public QObject {
     bool m_playerLocked;
     QMap<QString, QStringList> m_trackInos;
     QVariantList m_userProgress;
+    QVariantList m_currentLibraryItems;
     Wallet *m_wallet;
 };
