@@ -94,6 +94,16 @@ Kirigami.ScrollablePage {
 
     Connections {
         target: Api
+        function onCredentialsRestored() {
+            spinner.running = true
+        }
+        function onAuthorizeSuccess() {
+            spinner.running = false
+        }
+        function onAuthorizeError(msg) {
+            spinner.running = false
+            errorLabel.text = msg
+        }
         function onLoginError(msg) {
             spinner.running = false
             errorLabel.text = msg
