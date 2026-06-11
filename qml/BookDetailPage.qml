@@ -14,6 +14,9 @@ Kirigami.ScrollablePage {
     property string bookName: ""
     property string bookAuthor: ""
 
+    property bool isEbook: false
+    property int currentPage: 0
+    property int totalPages: 0
     property string narratorName: ""
     property string seriesName: ""
     property string descriptionText: ""
@@ -63,7 +66,7 @@ Kirigami.ScrollablePage {
 
                     Kirigami.Icon {
                         anchors.centerIn: parent
-                        source: "audio-x-generic"
+                        source: isEbook ? "x-office-document" : "audio-x-generic"
                         width: parent.width; height: parent.height
                         visible: parent.status !== Image.Ready
                     }
@@ -138,18 +141,19 @@ Kirigami.ScrollablePage {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: Kirigami.Units.smallSpacing
-                    visible: liveDuration > 0
+                    visible: isEbook ? totalPages > 0 : liveDuration > 0
 
                     Controls.ProgressBar {
                         Layout.fillWidth: true
-                        from: 0; to: liveDuration
-                        value: isFinished ? liveDuration : liveProgress
-                        visible: liveProgress > 0 || isFinished
+                        from: 0; to: isEbook ? totalPages : liveDuration
+                        value: isFinished ? (isEbook ? totalPages : liveDuration) : (isEbook ? currentPage : liveProgress)
+                        visible: isEbook ? currentPage > 0 || isFinished : liveProgress > 0 || isFinished
                     }
 
                     Controls.Label {
                         text: {
                             if (isFinished) return "Finished"
+                            if (isEbook) return U.formatPageProgress(currentPage, totalPages)
                             if (liveProgress > 0) return U.formatDuration(liveProgress) + " of " + U.formatDuration(liveDuration)
                             return U.formatDuration(liveDuration)
                         }
@@ -164,6 +168,7 @@ Kirigami.ScrollablePage {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 20
                     spacing: Kirigami.Units.smallSpacing
+                    visible: !isEbook
 
                     Controls.Button {
                         Layout.fillWidth: true
@@ -283,7 +288,7 @@ Kirigami.ScrollablePage {
 
         Kirigami.Heading {
             level: 3
-            text: "Tracks"
+            text: isEbook ? "Files" : "Tracks"
             visible: tracksModel.count > 0
         }
 
@@ -297,15 +302,16 @@ Kirigami.ScrollablePage {
                 contentItem: RowLayout {
                     spacing: Kirigami.Units.smallSpacing
                     Controls.Label {
-                        text: model.title || "Track " + (index + 1)
+                        text: model.title || (isEbook ? "Ebook " + (index + 1) : "Track " + (index + 1))
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
                     Controls.Label {
-                        text: model.duration ? U.formatDuration(model.duration) : ""
+                        text: !isEbook && model.duration ? U.formatDuration(model.duration) : ""
                         color: Kirigami.Theme.disabledTextColor
                     }
                     Controls.ToolButton {
+                        visible: !isEbook
                         readonly property bool isCurrentTrack: isCurrentBook
                             && Api.playerEngine
                             && Api.playerEngine.currentTrackIndex === index
@@ -330,6 +336,16 @@ Kirigami.ScrollablePage {
                             }
                         }
                     }
+                    Controls.Button {
+                        visible: isEbook
+                        text: "Open"
+                        icon.name: "document-open"
+                        onClicked: {
+                            var url = Api.ebookFileUrl(bookId, index)
+                            if (url)
+                                Qt.openUrlExternally(url)
+                        }
+                    }
                 }
             }
         }
@@ -339,7 +355,7 @@ Kirigami.ScrollablePage {
         id: progressTimer
         interval: Math.max(1000, Api.progressInterval * 1000)
         repeat: true
-        running: true
+        running: !isEbook
         onTriggered: {
             var eng = Api.playerEngine
             if (eng && eng.playing && eng.duration > 0)
@@ -373,30 +389,52 @@ Kirigami.ScrollablePage {
 
             var userProgress = item.userMediaProgress || {}
             var progress = userProgress.currentTime !== undefined ? userProgress : (media.progress || {})
-            console.log("BookDetailPage.onItemFetched: currentTime=", progress.currentTime,
-                        "duration=", progress.duration, "media.duration=", media.duration,
-                        "userMediaProgress=", item.userMediaProgress ? "present" : "absent")
-            savedProgress = progress.currentTime || 0
-            bookDuration = media.duration || progress.duration || 0
-            isFinished = progress.isFinished || false
 
-            var tracks = media.audioFiles || []
-            var durs = []
-            tracksModel.clear()
-            for (var i = 0; i < tracks.length; ++i) {
-                var track = tracks[i]
-                var tMeta = track.metadata || {}
-                var dur = track.duration || 0
-                durs.push(dur * 1000)
-                tracksModel.append({
-                    title: tMeta.filename || "Track " + (i + 1),
-                    duration: dur
-                })
+            isEbook = U.isEbook(item)
+            if (isEbook) {
+                currentPage = progress.currentPage || 0
+                totalPages = progress.totalPages || metadata.pages || 0
+                isFinished = progress.isFinished || false
+
+                var ebookFiles = media.ebookFiles || []
+                tracksModel.clear()
+                for (var i = 0; i < ebookFiles.length; ++i) {
+                    var ef = ebookFiles[i]
+                    var efMeta = ef.metadata || {}
+                    tracksModel.append({
+                        title: efMeta.filename || "Ebook " + (i + 1),
+                        duration: 0
+                    })
+                }
+                trackCount = ebookFiles.length
+                cacheProgress = 0.0
+                isCaching = false
+            } else {
+                console.log("BookDetailPage.onItemFetched: currentTime=", progress.currentTime,
+                            "duration=", progress.duration, "media.duration=", media.duration,
+                            "userMediaProgress=", item.userMediaProgress ? "present" : "absent")
+                savedProgress = progress.currentTime || 0
+                bookDuration = media.duration || progress.duration || 0
+                isFinished = progress.isFinished || false
+
+                var tracks = media.audioFiles || []
+                var durs = []
+                tracksModel.clear()
+                for (var i = 0; i < tracks.length; ++i) {
+                    var track = tracks[i]
+                    var tMeta = track.metadata || {}
+                    var dur = track.duration || 0
+                    durs.push(dur * 1000)
+                    tracksModel.append({
+                        title: tMeta.filename || "Track " + (i + 1),
+                        duration: dur
+                    })
+                }
+                trackDurationsMs = durs
+                trackCount = tracks.length
+                cacheProgress = Api.itemCacheProgress(bookId)
+                isCaching = cacheProgress > 0.0 && cacheProgress < 1.0
             }
-            trackDurationsMs = durs
-            trackCount = tracks.length
-            cacheProgress = Api.itemCacheProgress(bookId)
-            isCaching = cacheProgress > 0.0 && cacheProgress < 1.0
         }
     }
 
@@ -446,14 +484,23 @@ Kirigami.ScrollablePage {
         var up = Api.userProgress()
         for (var i = 0; i < up.length; ++i) {
             if (up[i].libraryItemId === bookId) {
-                var serverTime = up[i].currentTime || 0
-                var cachedTime = savedProgress
-                console.log("BookDetailPage.applyServerProgress: server=", serverTime,
-                            "cached=", cachedTime)
-                if (serverTime > cachedTime) {
-                    savedProgress = serverTime
-                    bookDuration = up[i].duration || bookDuration
-                    isFinished = up[i].isFinished || false
+                if (isEbook) {
+                    var serverPage = up[i].currentPage || 0
+                    if (serverPage > currentPage) {
+                        currentPage = serverPage
+                        totalPages = up[i].totalPages || totalPages
+                        isFinished = up[i].isFinished || false
+                    }
+                } else {
+                    var serverTime = up[i].currentTime || 0
+                    var cachedTime = savedProgress
+                    console.log("BookDetailPage.applyServerProgress: server=", serverTime,
+                                "cached=", cachedTime)
+                    if (serverTime > cachedTime) {
+                        savedProgress = serverTime
+                        bookDuration = up[i].duration || bookDuration
+                        isFinished = up[i].isFinished || false
+                    }
                 }
                 break
             }

@@ -15,6 +15,7 @@ Kirigami.Page {
     property int pendingRequests: 0
     property bool searchVisible: false
     property bool isAudiobookLibrary: false
+    property bool updatingLibraries: false
     property var progressMap: ({})
     onIsAudiobookLibraryChanged: rebuildContentTabModel()
 
@@ -79,7 +80,7 @@ Kirigami.Page {
                     }
                     Kirigami.Icon {
                         anchors.fill: parent
-                        source: "audio-x-generic"
+                        source: model.isEbook ? "x-office-document" : "audio-x-generic"
                         visible: coverImg.status !== Image.Ready
                     }
                 }
@@ -122,7 +123,7 @@ Kirigami.Page {
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                         font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
-                        visible: model.progressDuration > 0
+                        visible: model.progressDuration > 0 || model.progressPages > 0
                     }
                 }
             }
@@ -150,6 +151,7 @@ Kirigami.Page {
             }
 
             onCurrentIndexChanged: {
+                if (updatingLibraries) return
                 if (libraryTabs.currentIndex >= 0 && libraryTabs.currentIndex < libModel.count) {
                     var lib = libModel.get(libraryTabs.currentIndex)
                     loadLibrary(lib.id)
@@ -390,7 +392,7 @@ Kirigami.Page {
                                     }
                                     Kirigami.Icon {
                                         anchors.fill: parent
-                                        source: "audio-x-generic"
+                                        source: model.isEbook ? "x-office-document" : "audio-x-generic"
                                         visible: coverImg.status !== Image.Ready
                                     }
                                 }
@@ -425,7 +427,7 @@ Kirigami.Page {
                                         elide: Text.ElideRight
                                         Layout.fillWidth: true
                                         font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
-                                        visible: model.progressDuration > 0
+                                        visible: model.progressDuration > 0 || model.progressPages > 0
                                     }
                                 }
                             }
@@ -747,13 +749,32 @@ Kirigami.Page {
     Connections {
         target: Api
         function onLibrariesFetched(libs) {
+            var prevId = currentLibraryId
+            var prevIndex = libraryTabs.currentIndex
+            updatingLibraries = true
+            libraryTabs.currentIndex = -1
             libModel.clear()
             for (var i = 0; i < libs.length; ++i)
                 libModel.append(libs[i])
             if (libModel.count > 0) {
-                libraryTabs.currentIndex = 0
+                var idx = -1
+                if (prevId) {
+                    for (var i = 0; i < libModel.count; ++i) {
+                        if (libModel.get(i).id === prevId) {
+                            idx = i
+                            break
+                        }
+                    }
+                }
+                idx = idx >= 0 ? idx : 0
+                libraryTabs.currentIndex = idx
+                updatingLibraries = false
+                var newId = libModel.get(idx).id
+                if (newId !== currentLibraryId)
+                    loadLibrary(newId)
             } else {
                 currentLibraryId = ""
+                updatingLibraries = false
             }
         }
         function onLibraryItemsFetched(items) {
@@ -877,7 +898,12 @@ Kirigami.Page {
                     name: metadata.title || item.id,
                     author: metadata.authorName
                             || (metadata.authors && metadata.authors.length > 0
-                                ? metadata.authors[0].name || "" : "")
+                                ? metadata.authors[0].name || "" : ""),
+                    isEbook: U.isEbook(item),
+                    seriesName: U.extractSeriesName(item),
+                    progressText: "",
+                    progressDuration: 0,
+                    progressPages: 0
                 })
             }
         }
@@ -917,6 +943,7 @@ Kirigami.Page {
     }
 
     function rebuildContentTabModel() {
+        var prevIndex = contentTabs.currentIndex
         contentTabModel.clear()
         contentTabModel.append({ text: "In Progress", iconName: "media-playback-start" })
         contentTabModel.append({ text: "All", iconName: "view-list-details" })
@@ -927,7 +954,9 @@ Kirigami.Page {
             contentTabModel.append({ text: "Playlists", iconName: "media-playlist-shuffle" })
             contentTabModel.append({ text: "Narrators", iconName: "view-media-artist" })
         }
-        if (contentTabs.currentIndex >= contentTabModel.count)
+        if (prevIndex >= 0 && prevIndex < contentTabModel.count)
+            contentTabs.currentIndex = prevIndex
+        else if (contentTabs.currentIndex >= contentTabModel.count)
             contentTabs.currentIndex = Math.max(0, contentTabModel.count - 1)
     }
 
@@ -956,6 +985,8 @@ Kirigami.Page {
             var p = progressMap[item.id]
             if (!p)
                 p = ((item.media || {}).progress || {})
+            if (U.isEbook(item))
+                return (p.currentPage || 0) > 0 && p.isFinished !== true
             return (p.currentTime || 0) > 0 && p.isFinished !== true
         }
 
@@ -968,21 +999,39 @@ Kirigami.Page {
             if (!hasAudiobooks && Array.isArray(media.audioFiles) && media.audioFiles.length > 0)
                 hasAudiobooks = true
 
+            var isEbook = U.isEbook(item)
             var sn = U.extractSeriesName(item)
             var p = progressMap[item.id]
             if (!p)
                 p = ((item.media || {}).progress || {})
-            var progressCurrent = p.currentTime || 0
-            var progressDuration = p.duration || media.duration || 0
+            var progressCurrent = 0
+            var progressDuration = 0
+            var progressText = ""
+            var progressCurrentPage = 0
+            var progressTotalPages = 0
+
+            if (isEbook) {
+                progressCurrentPage = p.currentPage || 0
+                progressTotalPages = p.totalPages || metadata.pages || 0
+                progressText = U.formatPageProgress(progressCurrentPage, progressTotalPages)
+            } else {
+                progressCurrent = p.currentTime || 0
+                progressDuration = p.duration || media.duration || 0
+                progressText = U.formatDuration(progressCurrent) + " / " + U.formatDuration(progressDuration)
+            }
 
             bookEntries.push({
                 id: item.id,
                 name: metadata.title || item.id,
                 author: U.extractAuthorName(item),
                 seriesName: sn,
+                isEbook: isEbook,
                 progressCurrent: progressCurrent,
                 progressDuration: progressDuration,
-                progressText: U.formatDuration(progressCurrent) + " / " + U.formatDuration(progressDuration)
+                progressCurrentPage: progressCurrentPage,
+                progressTotalPages: progressTotalPages,
+                progressPages: progressTotalPages || 0,
+                progressText: progressText
             })
 
             if (sn) {
@@ -1011,16 +1060,21 @@ Kirigami.Page {
                     name: metadata.title || item.id,
                     author: an,
                     seriesName: sn,
+                    isEbook: isEbook,
                     progressCurrent: progressCurrent,
                     progressDuration: progressDuration,
-                    progressText: U.formatDuration(progressCurrent) + " / " + U.formatDuration(progressDuration)
+                    progressCurrentPage: progressCurrentPage,
+                    progressTotalPages: progressTotalPages,
+                    progressPages: progressTotalPages || 0,
+                    progressText: progressText
                 })
             }
 
             if (sn) {
                 if (!inProgressSeriesMap[sn])
                     inProgressSeriesMap[sn] = { name: sn, count: 0, startedCount: 0, inProgressCount: 0 }
-                if ((p.currentTime || 0) > 0)
+                var hasStarted = isEbook ? (p.currentPage || 0) > 0 : (p.currentTime || 0) > 0
+                if (hasStarted)
                     inProgressSeriesMap[sn].startedCount++
                 if (isBookStarted(item))
                     inProgressSeriesMap[sn].inProgressCount++

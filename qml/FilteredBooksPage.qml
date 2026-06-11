@@ -35,7 +35,7 @@ Kirigami.ScrollablePage {
                     }
                     Kirigami.Icon {
                         anchors.fill: parent
-                        source: "audio-x-generic"
+                        source: model.isEbook ? "x-office-document" : "audio-x-generic"
                         visible: coverImg.status !== Image.Ready
                     }
                 }
@@ -70,7 +70,7 @@ Kirigami.ScrollablePage {
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                         font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
-                        visible: model.progressDuration > 0
+                        visible: model.progressDuration > 0 || model.progressPages > 0
                     }
                 }
             }
@@ -95,17 +95,34 @@ Kirigami.ScrollablePage {
             var media = item.media || {}
             var metadata = media.metadata || {}
             var an = U.extractAuthorName(item)
+            var isEbook = U.isEbook(item)
             var p = metadata.progress || {}
-            var pc = p.currentTime || 0
-            var pd = p.duration || media.duration || 0
+            var pc = 0
+            var pd = 0
+            var progressCurrentPage = 0
+            var progressTotalPages = 0
+            var progressText = ""
+            if (isEbook) {
+                progressCurrentPage = p.currentPage || 0
+                progressTotalPages = p.totalPages || metadata.pages || 0
+                progressText = U.formatPageProgress(progressCurrentPage, progressTotalPages)
+            } else {
+                pc = p.currentTime || 0
+                pd = p.duration || media.duration || 0
+                progressText = U.formatDuration(pc) + " / " + U.formatDuration(pd)
+            }
             filteredModel.append({
                 id: item.id,
                 name: metadata.title || item.id,
                 author: an,
                 number: seriesNumbers.length > i ? seriesNumbers[i] : "",
+                isEbook: isEbook,
                 progressCurrent: pc,
                 progressDuration: pd,
-                progressText: U.formatDuration(pc) + " / " + U.formatDuration(pd)
+                progressCurrentPage: progressCurrentPage,
+                progressTotalPages: progressTotalPages,
+                progressPages: progressTotalPages || 0,
+                progressText: progressText
             })
         }
     }

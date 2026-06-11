@@ -69,6 +69,28 @@ function extractAuthorName(item) {
     return an
 }
 
+function isEbook(item) {
+    var media = item.media || {}
+    var ebookFiles = media.ebookFiles || []
+    return ebookFiles.length > 0
+}
+
+function isAudiobook(item) {
+    var media = item.media || {}
+    var audioFiles = media.audioFiles || []
+    return audioFiles.length > 0
+}
+
+function formatPageProgress(currentPage, totalPages) {
+    if (!totalPages || totalPages <= 0) {
+        if (currentPage > 0) return "Page " + currentPage
+        return ""
+    }
+    if (!currentPage || currentPage <= 0)
+        return totalPages + " pages"
+    return "Page " + currentPage + " / " + totalPages
+}
+
 function formatDuration(secs) {
     if (!secs || secs <= 0) return "0:00"
     var h = Math.floor(secs / 3600)

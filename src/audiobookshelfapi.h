@@ -63,6 +63,10 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId, int trackIndex) const;
     Q_INVOKABLE QString playbackUrl(
         const QString &itemId, int trackIndex) const;
+    Q_INVOKABLE QString ebookFileUrl(
+        const QString &itemId, int fileIndex) const;
+    Q_INVOKABLE int ebookFileCount(
+        const QString &itemId) const;
 
     // Media cache support
     Q_INVOKABLE void cacheItem(
@@ -169,6 +173,7 @@ class AudiobookshelfApi : public QObject {
     int m_progressInterval;
     bool m_playerLocked;
     QMap<QString, QStringList> m_trackInos;
+    QMap<QString, QStringList> m_ebookInos;
     QVariantList m_userProgress;
     QVariantList m_currentLibraryItems;
     Wallet *m_wallet;

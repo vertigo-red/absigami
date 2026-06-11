@@ -488,13 +488,23 @@ void AudiobookshelfApi::fetchItem(
             QStringLiteral("media")).toObject();
         QJsonArray audioFiles = media.value(
             QStringLiteral("audioFiles")).toArray();
-        QStringList inos;
+        QStringList audioInos;
         for (const QJsonValue &v : audioFiles) {
-            inos.append(v.toObject().value(
+            audioInos.append(v.toObject().value(
                 QStringLiteral("ino")).toString());
         }
-        if (!inos.isEmpty())
-            m_trackInos[itemId] = inos;
+        if (!audioInos.isEmpty())
+            m_trackInos[itemId] = audioInos;
+
+        QJsonArray ebookFiles = media.value(
+            QStringLiteral("ebookFiles")).toArray();
+        QStringList ebookInos;
+        for (const QJsonValue &v : ebookFiles) {
+            ebookInos.append(v.toObject().value(
+                QStringLiteral("ino")).toString());
+        }
+        if (!ebookInos.isEmpty())
+            m_ebookInos[itemId] = ebookInos;
 
         emit itemFetched(root.toVariantMap());
     });
@@ -667,6 +677,23 @@ void AudiobookshelfApi::setPlayerEngine(QObject *engine) {
 
 QObject* AudiobookshelfApi::playerEngine() const {
     return m_playerEngine;
+}
+
+QString AudiobookshelfApi::ebookFileUrl(
+    const QString &itemId, int fileIndex) const {
+    if (m_serverUrl.isEmpty() || itemId.isEmpty())
+        return {};
+    QStringList inos = m_ebookInos.value(itemId);
+    if (fileIndex < 0 || fileIndex >= inos.size())
+        return {};
+    return m_serverUrl + QStringLiteral(
+        "/api/items/%1/file/%2?token=%3")
+        .arg(itemId, inos.at(fileIndex), m_token);
+}
+
+int AudiobookshelfApi::ebookFileCount(
+    const QString &itemId) const {
+    return m_ebookInos.value(itemId).size();
 }
 
 QString AudiobookshelfApi::coverUrl(
