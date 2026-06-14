@@ -76,6 +76,8 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId, int trackIndex) const;
     Q_INVOKABLE QString localTrackUrl(
         const QString &itemId, int trackIndex) const;
+    Q_INVOKABLE QString localEbookFileUrl(
+        const QString &itemId, int fileIndex) const;
     Q_INVOKABLE double itemCacheProgress(
         const QString &itemId) const;
     Q_INVOKABLE void removeCachedItem(

@@ -212,7 +212,7 @@ Kirigami.ScrollablePage {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
-                        visible: !isEbook
+                        visible: bookId !== ""
 
                         Controls.Button {
                             id: cacheButton
@@ -241,7 +241,7 @@ Kirigami.ScrollablePage {
 
                     Controls.ProgressBar {
                         Layout.fillWidth: true
-                        visible: !isEbook && isCaching && cacheProgress < 1.0
+                        visible: isCaching && cacheProgress < 1.0
                         from: 0.0; to: 1.0
                         value: cacheProgress
                     }
@@ -250,9 +250,9 @@ Kirigami.ScrollablePage {
                         Layout.fillWidth: true
                         horizontalAlignment: Qt.AlignHCenter
                         text: {
-                            if (!isEbook && isCaching && cacheProgress < 1.0)
-                                return Math.round(cacheProgress * trackCount) + " / " + trackCount + " tracks"
-                            if (!isEbook && cacheProgress >= 1.0)
+                            if (isCaching && cacheProgress < 1.0)
+                                return Math.round(cacheProgress * trackCount) + " / " + trackCount + (isEbook ? " files" : " tracks")
+                            if (cacheProgress >= 1.0)
                                 return "Cached offline"
                             return ""
                         }

@@ -619,6 +619,8 @@ void AudiobookshelfApi::cacheItem(
     m_mediaCache->setServerUrl(m_serverUrl);
     m_mediaCache->setToken(m_token);
     QStringList inos = m_trackInos.value(itemId);
+    if (inos.isEmpty())
+        inos = m_ebookInos.value(itemId);
     m_mediaCache->cacheItem(itemId, trackCount, inos);
 }
 
@@ -631,6 +633,11 @@ bool AudiobookshelfApi::isTrackCached(
 QString AudiobookshelfApi::localTrackUrl(
     const QString &itemId, int trackIndex) const {
     return m_mediaCache->localUrl(itemId, trackIndex);
+}
+
+QString AudiobookshelfApi::localEbookFileUrl(
+    const QString &itemId, int fileIndex) const {
+    return m_mediaCache->localUrl(itemId, fileIndex);
 }
 
 double AudiobookshelfApi::itemCacheProgress(

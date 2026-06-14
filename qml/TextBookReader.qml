@@ -17,9 +17,21 @@ Kirigami.Page {
 
     title: bookName
 
-    function openFile(index) {
+    function resolvedFileUrl(index) {
+        if (bookId) {
+            var local = Api.localEbookFileUrl(bookId, index)
+            if (local)
+                return local
+        }
         if (index >= 0 && index < ebookFileUrls.length)
-            webView.url = ebookFileUrls[index]
+            return ebookFileUrls[index]
+        return ""
+    }
+
+    function openFile(index) {
+        var url = resolvedFileUrl(index)
+        if (url)
+            webView.url = url
     }
 
     function syncProgress() {
