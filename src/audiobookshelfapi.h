@@ -56,7 +56,8 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void updateProgress(
         const QString &libraryItemId,
         double currentTime, double duration,
-        double finished = -1);
+        double finished = -1,
+        int currentPage = -1, int totalPages = -1);
     Q_INVOKABLE QString coverUrl(
         const QString &itemId) const;
     Q_INVOKABLE QString streamUrl(

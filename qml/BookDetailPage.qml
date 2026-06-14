@@ -168,10 +168,32 @@ Kirigami.ScrollablePage {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.maximumWidth: Kirigami.Units.gridUnit * 20
                     spacing: Kirigami.Units.smallSpacing
-                    visible: !isEbook
+                    visible: bookId !== ""
 
                     Controls.Button {
                         Layout.fillWidth: true
+                        visible: isEbook
+                        text: "Read"
+                        icon.name: "x-office-document"
+                        onClicked: {
+                            var urls = []
+                            for (var i = 0; i < tracksModel.count; ++i) {
+                                var u = Api.ebookFileUrl(bookId, i)
+                                if (u) urls.push(u)
+                            }
+                            pageStack.push(Qt.resolvedUrl("TextBookReader.qml"), {
+                                bookId: bookId,
+                                bookName: bookName,
+                                currentPage: currentPage,
+                                totalPages: totalPages,
+                                ebookFileUrls: urls
+                            })
+                        }
+                    }
+
+                    Controls.Button {
+                        Layout.fillWidth: true
+                        visible: !isEbook
                         text: {
                             if (isCurrentBook) return Api.playerEngine.playing ? "Pause" : "Play"
                             if (isFinished) return "Replay"
@@ -190,7 +212,7 @@ Kirigami.ScrollablePage {
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
-                        visible: bookId !== ""
+                        visible: !isEbook
 
                         Controls.Button {
                             id: cacheButton
@@ -219,7 +241,7 @@ Kirigami.ScrollablePage {
 
                     Controls.ProgressBar {
                         Layout.fillWidth: true
-                        visible: isCaching && cacheProgress < 1.0
+                        visible: !isEbook && isCaching && cacheProgress < 1.0
                         from: 0.0; to: 1.0
                         value: cacheProgress
                     }
@@ -228,9 +250,9 @@ Kirigami.ScrollablePage {
                         Layout.fillWidth: true
                         horizontalAlignment: Qt.AlignHCenter
                         text: {
-                            if (isCaching && cacheProgress < 1.0)
+                            if (!isEbook && isCaching && cacheProgress < 1.0)
                                 return Math.round(cacheProgress * trackCount) + " / " + trackCount + " tracks"
-                            if (cacheProgress >= 1.0)
+                            if (!isEbook && cacheProgress >= 1.0)
                                 return "Cached offline"
                             return ""
                         }
@@ -336,14 +358,22 @@ Kirigami.ScrollablePage {
                             }
                         }
                     }
-                    Controls.Button {
+                    Controls.ToolButton {
                         visible: isEbook
-                        text: "Open"
-                        icon.name: "document-open"
+                        icon.name: "x-office-document"
                         onClicked: {
-                            var url = Api.ebookFileUrl(bookId, index)
-                            if (url)
-                                Qt.openUrlExternally(url)
+                            var urls = []
+                            for (var i = 0; i < tracksModel.count; ++i) {
+                                var u = Api.ebookFileUrl(bookId, i)
+                                if (u) urls.push(u)
+                            }
+                            pageStack.push(Qt.resolvedUrl("TextBookReader.qml"), {
+                                bookId: bookId,
+                                bookName: bookName,
+                                currentPage: currentPage,
+                                totalPages: totalPages,
+                                ebookFileUrls: urls
+                            })
                         }
                     }
                 }
@@ -355,11 +385,16 @@ Kirigami.ScrollablePage {
         id: progressTimer
         interval: Math.max(1000, Api.progressInterval * 1000)
         repeat: true
-        running: !isEbook
+        running: bookId !== ""
         onTriggered: {
-            var eng = Api.playerEngine
-            if (eng && eng.playing && eng.duration > 0)
-                Api.updateProgress(bookId, eng.bookPosition / 1000, eng.bookDuration / 1000, -1)
+            if (isEbook) {
+                if (currentPage > 0)
+                    Api.updateProgress(bookId, 0, 0, -1, currentPage, totalPages)
+            } else {
+                var eng = Api.playerEngine
+                if (eng && eng.playing && eng.duration > 0)
+                    Api.updateProgress(bookId, eng.bookPosition / 1000, eng.bookDuration / 1000, -1)
+            }
         }
     }
 
@@ -397,6 +432,8 @@ Kirigami.ScrollablePage {
                 isFinished = progress.isFinished || false
 
                 var ebookFiles = media.ebookFiles || []
+                if (ebookFiles.length === 0 && media.ebookFile)
+                    ebookFiles = [media.ebookFile]
                 tracksModel.clear()
                 for (var i = 0; i < ebookFiles.length; ++i) {
                     var ef = ebookFiles[i]

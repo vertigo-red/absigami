@@ -4,6 +4,8 @@
 #include "audiobookshelfapi.h"
 #include "mprisplayer.h"
 
+#include <QtWebEngineQuick>
+
 #include <QApplication>
 #include <QIcon>
 #include <QLocalServer>
@@ -70,6 +72,7 @@ class SingleInstance : public QObject {
 };
 
 int main(int argc, char *argv[]) {
+    QtWebEngineQuick::initialize();
     QApplication app(argc, argv);
     app.setOrganizationName(QStringLiteral("absigami"));
     app.setApplicationName(QStringLiteral("absigami"));

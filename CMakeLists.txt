@@ -19,6 +19,7 @@ endif()
 project(absigami VERSION "${GIT_VERSION}")
 
 find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus)
+find_package(Qt6WebEngineQuick REQUIRED)
 find_package(KF6Kirigami REQUIRED)
 find_package(KF6Config REQUIRED)
 
@@ -38,6 +39,7 @@ add_about_dep("Qt Multimedia" "${Qt6Multimedia_VERSION}")
 add_about_dep("Qt DBus" "${Qt6DBus_VERSION}")
 add_about_dep("KF6 Kirigami" "${KF6Kirigami_VERSION}")
 add_about_dep("KF6 Config" "${KF6Config_VERSION}")
+add_about_dep("Qt6 WebEngine Quick" "${Qt6WebEngineQuick_VERSION}")
 
 find_package(Qt6Keychain REQUIRED)
 if(NOT Qt6Keychain_VERSION)
@@ -87,6 +89,7 @@ qt_add_qml_module(absigami
         qml/PlayerBar.qml
         qml/Settings.qml
         qml/AboutPage.qml
+        qml/TextBookReader.qml
 )
 
 target_link_libraries(absigami
@@ -102,6 +105,7 @@ target_link_libraries(absigami
     KF6::ConfigCore
     KF6::ConfigQml
     Qt6Keychain::Qt6Keychain
+    Qt6::WebEngineQuick
 )
 
 qt_add_resources(absigami "app_resources"

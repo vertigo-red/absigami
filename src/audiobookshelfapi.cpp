@@ -496,12 +496,23 @@ void AudiobookshelfApi::fetchItem(
         if (!audioInos.isEmpty())
             m_trackInos[itemId] = audioInos;
 
-        QJsonArray ebookFiles = media.value(
-            QStringLiteral("ebookFiles")).toArray();
         QStringList ebookInos;
-        for (const QJsonValue &v : ebookFiles) {
-            ebookInos.append(v.toObject().value(
-                QStringLiteral("ino")).toString());
+        QJsonArray ebookFilesArr = media.value(
+            QStringLiteral("ebookFiles")).toArray();
+        if (ebookFilesArr.isEmpty()) {
+            QJsonObject ebookFileObj = media.value(
+                QStringLiteral("ebookFile")).toObject();
+            if (!ebookFileObj.isEmpty()) {
+                QString ino = ebookFileObj.value(
+                    QStringLiteral("ino")).toString();
+                if (!ino.isEmpty())
+                    ebookInos.append(ino);
+            }
+        } else {
+            for (const QJsonValue &v : ebookFilesArr) {
+                ebookInos.append(v.toObject().value(
+                    QStringLiteral("ino")).toString());
+            }
         }
         if (!ebookInos.isEmpty())
             m_ebookInos[itemId] = ebookInos;
@@ -551,21 +562,32 @@ void AudiobookshelfApi::updateProgress(
     const QString &libraryItemId,
     double currentTime,
     double duration,
-    double finished) {
-    bool isFinished = finished >= 0
-        ? finished > 0
-        : (duration > 0 && currentTime >= duration - 5);
+    double finished,
+    int currentPage,
+    int totalPages) {
+
+    QJsonObject body;
+
+    if (currentPage >= 0) {
+        body[QStringLiteral("currentPage")] = currentPage;
+        body[QStringLiteral("totalPages")] = totalPages;
+        if (finished >= 0)
+            body[QStringLiteral("isFinished")] = finished > 0;
+    } else {
+        body[QStringLiteral("duration")] = duration;
+        body[QStringLiteral("currentTime")] = currentTime;
+        bool isFinished = finished >= 0
+            ? finished > 0
+            : (duration > 0 && currentTime >= duration - 5);
+        body[QStringLiteral("isFinished")] = isFinished;
+    }
 
     QString path = QStringLiteral(
         "/api/me/progress/%1").arg(libraryItemId);
     QNetworkReply *reply = m_nam->sendCustomRequest(
         makeRequest(path),
         "PATCH",
-        QJsonDocument(QJsonObject{
-            {QStringLiteral("duration"), duration},
-            {QStringLiteral("currentTime"), currentTime},
-            {QStringLiteral("isFinished"), isFinished}
-        }).toJson(QJsonDocument::Compact));
+        QJsonDocument(body).toJson(QJsonDocument::Compact));
     handleReply(reply, [](const QJsonDocument &) {
     });
 }

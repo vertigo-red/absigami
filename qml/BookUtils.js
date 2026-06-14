@@ -72,7 +72,10 @@ function extractAuthorName(item) {
 function isEbook(item) {
     var media = item.media || {}
     var ebookFiles = media.ebookFiles || []
-    return ebookFiles.length > 0
+    if (ebookFiles.length > 0)
+        return true
+    var ebookFile = media.ebookFile
+    return ebookFile !== undefined && ebookFile !== null
 }
 
 function isAudiobook(item) {
