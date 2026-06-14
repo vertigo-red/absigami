@@ -176,17 +176,11 @@ Kirigami.ScrollablePage {
                         text: "Read"
                         icon.name: "x-office-document"
                         onClicked: {
-                            var urls = []
-                            for (var i = 0; i < tracksModel.count; ++i) {
-                                var u = Api.ebookFileUrl(bookId, i)
-                                if (u) urls.push(u)
-                            }
-                            pageStack.push(Qt.resolvedUrl("TextBookReader.qml"), {
+                            pageStack.push(Qt.resolvedUrl("EpubReaderPage.qml"), {
                                 bookId: bookId,
                                 bookName: bookName,
                                 currentPage: currentPage,
-                                totalPages: totalPages,
-                                ebookFileUrls: urls
+                                totalPages: totalPages
                             })
                         }
                     }
@@ -362,17 +356,11 @@ Kirigami.ScrollablePage {
                         visible: isEbook
                         icon.name: "x-office-document"
                         onClicked: {
-                            var urls = []
-                            for (var i = 0; i < tracksModel.count; ++i) {
-                                var u = Api.ebookFileUrl(bookId, i)
-                                if (u) urls.push(u)
-                            }
-                            pageStack.push(Qt.resolvedUrl("TextBookReader.qml"), {
+                            pageStack.push(Qt.resolvedUrl("EpubReaderPage.qml"), {
                                 bookId: bookId,
                                 bookName: bookName,
                                 currentPage: currentPage,
-                                totalPages: totalPages,
-                                ebookFileUrls: urls
+                                totalPages: totalPages
                             })
                         }
                     }

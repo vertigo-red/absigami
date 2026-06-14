@@ -10,6 +10,7 @@
 #include <QObject>
 #include <QStringList>
 
+class BookServer;
 class JsonCache;
 class MediaCache;
 class QTimer;
@@ -119,6 +120,13 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE QVariantList userProgress() const;
     Q_INVOKABLE QVariantList currentLibraryItems() const;
 
+    // Ebook reader support
+    void setBookServer(BookServer *server);
+    Q_INVOKABLE void prepareEbookReader(
+        const QString &itemId, int fileIndex);
+    Q_INVOKABLE void unregisterEbookForReading(
+        const QString &itemId);
+
  signals:
     void loginSuccess(const QString &token);
     void loginError(const QString &message);
@@ -150,6 +158,12 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId, int trackIndex,
         const QString &error);
 
+    // Ebook reader signals
+    void ebookReaderReady(
+        const QString &itemId, const QString &bookUrl);
+    void ebookReaderError(
+        const QString &itemId, const QString &error);
+
  private:
     QNetworkRequest makeRequest(const QString &path) const;
     void handleReply(QNetworkReply *reply,
@@ -180,4 +194,5 @@ class AudiobookshelfApi : public QObject {
     QVariantList m_userProgress;
     QVariantList m_currentLibraryItems;
     Wallet *m_wallet;
+    BookServer *m_bookServer = nullptr;
 };

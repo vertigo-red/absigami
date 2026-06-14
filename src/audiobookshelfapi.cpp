@@ -1,9 +1,11 @@
 // Copyright 2026 Markov Dmitry Mikhailovich
 
 #include "audiobookshelfapi.h"
+#include "bookserver.h"
 
 #include <memory>
 
+#include <QFile>
 #include <QJsonObject>
 #include <QNetworkDiskCache>
 #include <QSettings>
@@ -744,6 +746,66 @@ QString AudiobookshelfApi::streamUrl(
     return m_serverUrl + QStringLiteral(
         "/api/items/%1/file/%2?token=%3")
         .arg(itemId, inos.at(trackIndex), m_token);
+}
+
+void AudiobookshelfApi::setBookServer(BookServer *server) {
+    m_bookServer = server;
+}
+
+void AudiobookshelfApi::prepareEbookReader(
+    const QString &itemId, int fileIndex) {
+    QString remoteUrl = ebookFileUrl(itemId, fileIndex);
+    if (remoteUrl.isEmpty() || !m_bookServer) {
+        emit ebookReaderError(
+            itemId, QStringLiteral("Cannot prepare ebook reader"));
+        return;
+    }
+
+    QString tmpPath = QStandardPaths::writableLocation(
+        QStandardPaths::TempLocation)
+        + QStringLiteral("/absigami-%1.epub").arg(itemId);
+
+    QUrl reqUrl(remoteUrl);
+    QNetworkRequest req(reqUrl);
+    QNetworkReply *reply = m_nam->get(req);
+    reply->setProperty("itemId", itemId);
+    reply->setProperty("tmpPath", tmpPath);
+
+    connect(reply, &QNetworkReply::finished, this,
+        [this, reply]() {
+        QString itemId = reply->property("itemId").toString();
+        QString tmpPath = reply->property("tmpPath").toString();
+        reply->deleteLater();
+
+        if (reply->error() != QNetworkReply::NoError) {
+            emit ebookReaderError(itemId, reply->errorString());
+            return;
+        }
+
+        QByteArray data = reply->readAll();
+        QFile file(tmpPath);
+        if (!file.open(QIODevice::WriteOnly)) {
+            emit ebookReaderError(
+                itemId, QStringLiteral("Cannot write temp file"));
+            return;
+        }
+        file.write(data);
+        file.close();
+
+        QString bookUrl = m_bookServer->registerEbook(itemId, tmpPath);
+        emit ebookReaderReady(itemId, bookUrl);
+    });
+}
+
+void AudiobookshelfApi::unregisterEbookForReading(
+    const QString &itemId) {
+    if (m_bookServer)
+        m_bookServer->unregisterEbook(itemId);
+
+    QString tmpPath = QStandardPaths::writableLocation(
+        QStandardPaths::TempLocation)
+        + QStringLiteral("/absigami-%1.epub").arg(itemId);
+    QFile::remove(tmpPath);
 }
 
 

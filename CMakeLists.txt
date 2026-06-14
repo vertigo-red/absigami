@@ -18,7 +18,7 @@ endif()
 
 project(absigami VERSION "${GIT_VERSION}")
 
-find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus)
+find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus WebChannel)
 find_package(Qt6WebEngineQuick REQUIRED)
 find_package(KF6Kirigami REQUIRED)
 find_package(KF6Config REQUIRED)
@@ -67,6 +67,7 @@ configure_file(src/about.h.in ${CMAKE_BINARY_DIR}/about.h @ONLY)
 qt_add_executable(absigami
     src/main.cpp
     src/audiobookshelfapi.cpp
+    src/bookserver.cpp
     src/jsoncache.cpp
     src/mediacache.cpp
     src/mprisplayer.cpp
@@ -90,6 +91,7 @@ qt_add_qml_module(absigami
         qml/Settings.qml
         qml/AboutPage.qml
         qml/TextBookReader.qml
+        qml/EpubReaderPage.qml
 )
 
 target_link_libraries(absigami
@@ -106,12 +108,52 @@ target_link_libraries(absigami
     KF6::ConfigQml
     Qt6Keychain::Qt6Keychain
     Qt6::WebEngineQuick
+    Qt6::WebChannel
 )
 
 qt_add_resources(absigami "app_resources"
     PREFIX "/"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}"
     FILES audiobookshelf.svg
+)
+
+set(_reader_dir "${CMAKE_CURRENT_SOURCE_DIR}/qml/reader")
+set_source_files_properties(
+    "${_reader_dir}/index.html" PROPERTIES QT_RESOURCE_ALIAS "index.html"
+)
+set_source_files_properties(
+    "${_reader_dir}/abs-reader.js" PROPERTIES QT_RESOURCE_ALIAS "abs-reader.js"
+)
+qt_add_resources(absigami "reader_resources"
+    PREFIX "/abs"
+    FILES
+        "${_reader_dir}/index.html"
+        "${_reader_dir}/abs-reader.js"
+)
+
+set(_folio_dir "${CMAKE_CURRENT_SOURCE_DIR}/src/foliate-js")
+foreach(_f view.js epub.js epubcfi.js paginator.js progress.js overlayer.js text-walker.js fixed-layout.js)
+    set_source_files_properties("${_folio_dir}/${_f}" PROPERTIES QT_RESOURCE_ALIAS "${_f}")
+endforeach()
+set_source_files_properties(
+    "${_folio_dir}/vendor/zip.js" PROPERTIES QT_RESOURCE_ALIAS "vendor/zip.js"
+)
+set_source_files_properties(
+    "${_folio_dir}/vendor/fflate.js" PROPERTIES QT_RESOURCE_ALIAS "vendor/fflate.js"
+)
+qt_add_resources(absigami "foliate_resources"
+    PREFIX "/abs/foliate"
+    FILES
+        "${_folio_dir}/view.js"
+        "${_folio_dir}/epub.js"
+        "${_folio_dir}/epubcfi.js"
+        "${_folio_dir}/paginator.js"
+        "${_folio_dir}/progress.js"
+        "${_folio_dir}/overlayer.js"
+        "${_folio_dir}/text-walker.js"
+        "${_folio_dir}/fixed-layout.js"
+        "${_folio_dir}/vendor/zip.js"
+        "${_folio_dir}/vendor/fflate.js"
 )
 
 install(TARGETS absigami RUNTIME DESTINATION bin)

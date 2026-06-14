@@ -2,6 +2,7 @@
 
 #include "about.h"
 #include "audiobookshelfapi.h"
+#include "bookserver.h"
 #include "mprisplayer.h"
 
 #include <QtWebEngineQuick>
@@ -18,6 +19,17 @@
 
 static const char *SHM_KEY = "absigami-single-instance";
 static const char *SOCKET_NAME = "absigami-single-instance";
+
+class ReaderBridge : public QObject {
+    Q_OBJECT
+ public:
+    using QObject::QObject;
+    Q_INVOKABLE void dispatch(const QString &json) {
+        emit messageReceived(json);
+    }
+ signals:
+    void messageReceived(const QString &json);
+};
 
 class SingleInstance : public QObject {
     Q_OBJECT
@@ -82,16 +94,24 @@ int main(int argc, char *argv[]) {
     if (!instance.isPrimary())
         return 0;
 
-    qmlRegisterSingletonInstance<AudiobookshelfApi>("abs", 1, 0, "Api",
-        new AudiobookshelfApi(&app));
+    auto *api = new AudiobookshelfApi(&app);
+    auto *bookServer = new BookServer(&app);
+    api->setBookServer(bookServer);
 
+    auto *readerBridge = new ReaderBridge(&app);
+    readerBridge->setObjectName(QStringLiteral("readerBridge"));
+
+    qmlRegisterSingletonInstance<AudiobookshelfApi>("abs", 1, 0, "Api", api);
     qmlRegisterSingletonInstance<MprisPlayer>("abs", 1, 0, "Mpris",
         new MprisPlayer(&app));
+    qmlRegisterSingletonInstance<BookServer>("abs", 1, 0, "BookServer",
+        bookServer);
 
     QQmlApplicationEngine engine;
     QQmlContext *ctx = engine.rootContext();
     ctx->setContextProperty(QStringLiteral("aboutVersion"), aboutVersion());
     ctx->setContextProperty(QStringLiteral("singleInstance"), &instance);
+    ctx->setContextProperty(QStringLiteral("readerBridge"), readerBridge);
 
     QVariantList deps;
     for (const auto &d : aboutDependencies()) {
