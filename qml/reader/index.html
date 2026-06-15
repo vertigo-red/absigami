@@ -15,6 +15,13 @@ foliate-view {
     display: block;
     height: 100%;
 }
+html.reader-dark {
+    --bg: #1e1e1e;
+    --fg: #ccc;
+}
+html.reader-dark foliate-view::part(filter) {
+    filter: invert(0.9) hue-rotate(180deg);
+}
 </style>
 <body>
 <foliate-view exportparts="head,foot,filter"></foliate-view>

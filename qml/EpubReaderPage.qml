@@ -21,6 +21,18 @@ Kirigami.Page {
 
     title: bookName
 
+    property bool readerDark: Kirigami.Theme.colorScheme === Kirigami.Theme.Dark
+
+    function applyColorScheme() {
+        var bg = Kirigami.Theme.backgroundColor
+        webView.runJavaScript("window.setColorScheme('" + (readerDark ? 'dark' : 'light') + "','" + bg + "')")
+    }
+
+    onReaderDarkChanged: {
+        if (!loadingReader)
+            applyColorScheme()
+    }
+
     function syncProgress() {
         if (!bookId || fraction <= 0)
             return
@@ -158,6 +170,7 @@ Kirigami.Page {
         function onMessageReceived(json) {
             var msg = JSON.parse(json)
             if (msg.type === "book-ready") {
+                applyColorScheme()
                 if (targetFraction > 0) {
                     webView.runJavaScript("window.goToFraction(" + targetFraction + ")")
                 }

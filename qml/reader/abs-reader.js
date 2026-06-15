@@ -80,7 +80,11 @@ window.goToFraction = (frac) => { view.goToFraction(frac) }
 window.goTo = (target) => { view.goTo(target) }
 window.next = () => { view.next() }
 window.prev = () => { view.prev() }
-window.setColorScheme = (scheme) => { view.renderer?.setAttribute('colorscheme', scheme) }
+window.setColorScheme = (scheme, bg) => {
+    const isDark = scheme === 'dark'
+    document.documentElement.classList.toggle('reader-dark', isDark)
+    if (bg) document.documentElement.style.setProperty('--bg', bg)
+}
 window.setFontSize = (size) => { view.renderer?.setAttribute('font-size', size) }
 window.setFontFamily = (family) => { view.renderer?.setAttribute('font-family', family) }
 window.setLineHeight = (height) => { view.renderer?.setAttribute('line-height', height) }
