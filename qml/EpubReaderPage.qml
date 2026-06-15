@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls 2.15 as Controls
 import QtQuick.Layouts
 import QtWebEngine
-import QtWebChannel
 import org.kde.kirigami as Kirigami
 import abs 1.0
 
@@ -14,15 +13,31 @@ Kirigami.Page {
     property int currentPage: 0
     property int totalPages: 0
     property double fraction: 0.0
+    property double targetFraction: 0.0
     property string currentCfi: ""
     property string bookUrl: ""
     property bool loadingReader: true
+    property bool pendingSave: false
 
     title: bookName
 
     function syncProgress() {
-        if (bookId && fraction > 0)
-            Api.updateProgress(bookId, 0, 0, -1, Math.round(fraction * 100), 100)
+        if (!bookId || fraction <= 0)
+            return
+        console.log("syncProgress: saving fraction=" + fraction + " page=" + Math.round(fraction * 100) + "/100")
+        Api.updateProgress(bookId, 0, 0, -1, Math.round(fraction * 100), 100)
+    }
+
+    Timer {
+        id: debounceTimer
+        interval: 2000
+        repeat: false
+        onTriggered: {
+            if (pendingSave) {
+                pendingSave = false
+                syncProgress()
+            }
+        }
     }
 
     actions: [
@@ -49,10 +64,7 @@ Kirigami.Page {
             focus: true
             visible: !loadingReader
 
-            webChannel: WebChannel {
-                id: channel
-                registeredObjects: [ readerBridge ]
-            }
+            webChannel: readerChannel
 
             onLoadingChanged: {
                 if (!loading && bookUrl) {
@@ -129,7 +141,9 @@ Kirigami.Page {
             if (itemId === bookId) {
                 bookUrl = url
                 loadingReader = false
-                webView.url = "qrc:/abs/index.html"
+                var urlStr = webView.url.toString()
+                if (urlStr.indexOf("index.html") >= 0 && !webView.loading)
+                    webView.runJavaScript("window.openBook('" + bookUrl + "')")
             }
         }
         function onEbookReaderError(itemId, error) {
@@ -144,24 +158,39 @@ Kirigami.Page {
         target: readerBridge
         function onMessageReceived(json) {
             var msg = JSON.parse(json)
-            if (msg.type === "relocate") {
+            if (msg.type === "book-ready") {
+                console.log("book-ready received, targetFraction=" + targetFraction)
+                if (targetFraction > 0) {
+                    console.log("seeking to fraction " + targetFraction)
+                    webView.runJavaScript("window.goToFraction(" + targetFraction + ")")
+                }
+            } else if (msg.type === "relocate") {
+                console.log("relocate: fraction=" + msg.fraction + " currentPage=" + msg.currentPage + "/" + msg.totalPages)
                 fraction = msg.fraction || 0
                 currentCfi = msg.cfi || ""
                 if (msg.currentPage > 0) {
                     currentPage = msg.currentPage
                     totalPages = msg.totalPages || 0
                 }
-                syncProgress()
+                pendingSave = true
+                debounceTimer.restart()
             }
         }
     }
 
     Component.onCompleted: {
+        if (totalPages > 0) {
+            fraction = Math.min(1.0, Math.max(0.0, currentPage / totalPages))
+            targetFraction = fraction
+        }
+        webView.url = "qrc:/abs/index.html"
         Api.prepareEbookReader(bookId, 0)
     }
 
     Component.onDestruction: {
-        if (bookId)
+        if (bookId) {
+            syncProgress()
             Api.unregisterEbookForReading(bookId)
+        }
     }
 }

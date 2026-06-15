@@ -986,7 +986,7 @@ Kirigami.Page {
             if (!p)
                 p = ((item.media || {}).progress || {})
             if (U.isEbook(item))
-                return (p.currentPage || 0) > 0 && p.isFinished !== true
+                return ((p.currentPage || 0) > 0 || (p.currentTime || 0) > 0 || (p.ebookProgress || 0) > 0) && p.isFinished !== true
             return (p.currentTime || 0) > 0 && p.isFinished !== true
         }
 
@@ -1011,9 +1011,16 @@ Kirigami.Page {
             var progressTotalPages = 0
 
             if (isEbook) {
-                progressCurrentPage = p.currentPage || 0
-                progressTotalPages = p.totalPages || metadata.pages || 0
-                progressText = U.formatPageProgress(progressCurrentPage, progressTotalPages)
+                var fraction
+                if (p.currentPage !== undefined && p.totalPages)
+                    fraction = p.currentPage / p.totalPages
+                else if (p.ebookProgress > 0)
+                    fraction = p.ebookProgress
+                else
+                    fraction = p.currentTime || 0
+                progressCurrent = fraction
+                progressDuration = 1
+                progressText = Math.round(fraction * 100) + "%"
             } else {
                 progressCurrent = p.currentTime || 0
                 progressDuration = p.duration || media.duration || 0
@@ -1073,7 +1080,7 @@ Kirigami.Page {
             if (sn) {
                 if (!inProgressSeriesMap[sn])
                     inProgressSeriesMap[sn] = { name: sn, count: 0, startedCount: 0, inProgressCount: 0 }
-                var hasStarted = isEbook ? (p.currentPage || 0) > 0 : (p.currentTime || 0) > 0
+                var hasStarted = isEbook ? ((p.currentPage || 0) > 0 || (p.currentTime || 0) > 0 || (p.ebookProgress || 0) > 0) : (p.currentTime || 0) > 0
                 if (hasStarted)
                     inProgressSeriesMap[sn].startedCount++
                 if (isBookStarted(item))

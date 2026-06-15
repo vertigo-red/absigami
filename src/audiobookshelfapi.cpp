@@ -5,6 +5,8 @@
 
 #include <memory>
 
+#include <QtMath>
+
 #include <QFile>
 #include <QJsonObject>
 #include <QNetworkDiskCache>
@@ -172,6 +174,9 @@ void AudiobookshelfApi::handleReply(
             return;
         }
         QByteArray data = reply->readAll();
+        QString url = reply->url().toString();
+        qDebug() << ">>> handleReply OK status:" << httpStatus
+                 << "url:" << url;
         QJsonDocument doc = QJsonDocument::fromJson(data);
         if (onSuccess)
             onSuccess(doc);
@@ -269,8 +274,28 @@ QVariantList AudiobookshelfApi::jsonArrayToVariantList(
 void AudiobookshelfApi::setUserProgress(
     const QJsonArray &arr) {
     m_userProgress.clear();
-    for (const QJsonValue &v : arr)
-        m_userProgress.append(v.toObject().toVariantMap());
+    for (const QJsonValue &v : arr) {
+        QJsonObject obj = v.toObject();
+        if (!obj.contains(QStringLiteral("currentPage"))
+            && obj.contains(QStringLiteral("ebookProgress"))) {
+            double ep = obj.value(
+                QStringLiteral("ebookProgress")).toDouble();
+            if (ep > 0) {
+                int page = 0;
+                QString loc = obj.value(
+                    QStringLiteral("ebookLocation")).toString();
+                if (!loc.isEmpty()) {
+                    bool ok = false;
+                    page = loc.toInt(&ok);
+                }
+                if (page <= 0)
+                    page = qMax(1, qRound(ep * 100));
+                obj[QStringLiteral("currentPage")] = page;
+                obj[QStringLiteral("totalPages")] = 100;
+            }
+        }
+        m_userProgress.append(obj.toVariantMap());
+    }
     emit userProgressData(m_userProgress);
 }
 
@@ -571,10 +596,13 @@ void AudiobookshelfApi::updateProgress(
     QJsonObject body;
 
     if (currentPage >= 0) {
-        body[QStringLiteral("currentPage")] = currentPage;
-        body[QStringLiteral("totalPages")] = totalPages;
-        if (finished >= 0)
-            body[QStringLiteral("isFinished")] = finished > 0;
+        double ebookProgress = totalPages > 0
+            ? static_cast<double>(currentPage)
+                / static_cast<double>(totalPages)
+            : 0.0;
+        body[QStringLiteral("ebookLocation")] =
+            QString::number(currentPage);
+        body[QStringLiteral("ebookProgress")] = ebookProgress;
     } else {
         body[QStringLiteral("duration")] = duration;
         body[QStringLiteral("currentTime")] = currentTime;
@@ -586,12 +614,94 @@ void AudiobookshelfApi::updateProgress(
 
     QString path = QStringLiteral(
         "/api/me/progress/%1").arg(libraryItemId);
+    QByteArray requestBody = QJsonDocument(body).toJson(QJsonDocument::Compact);
+    QNetworkRequest req = makeRequest(path);
+    req.setHeader(QNetworkRequest::ContentLengthHeader,
+                  requestBody.size());
+    req.setRawHeader("Content-Type",
+                     "application/json; charset=utf-8");
+    qDebug() << ">>> PROGRESS PATCH" << req.url()
+             << "body:" << requestBody;
     QNetworkReply *reply = m_nam->sendCustomRequest(
-        makeRequest(path),
-        "PATCH",
-        QJsonDocument(body).toJson(QJsonDocument::Compact));
-    handleReply(reply, [](const QJsonDocument &) {
-    });
+        req, "PATCH", requestBody);
+
+    auto onError = [libraryItemId](const QString &err) {
+        qDebug() << "<<< PATCH ERROR" << libraryItemId << err;
+    };
+
+    handleReply(reply,
+        [this, libraryItemId, currentPage, totalPages,
+         currentTime, duration, finished](
+            const QJsonDocument &json) {
+        qDebug() << "<<< PATCH OK" << libraryItemId;
+        QJsonObject updated;
+        if (json.isObject()) {
+            QJsonObject obj = json.object();
+            if (obj.contains(
+                    QStringLiteral("userMediaProgress")))
+                updated = obj.value(
+                    QStringLiteral(
+                        "userMediaProgress")).toObject();
+            else
+                updated = obj;
+        }
+        QVariantMap updatedMap;
+        if (!updated.isEmpty())
+            updatedMap = updated.toVariantMap();
+        if (currentPage >= 0) {
+            updatedMap[QStringLiteral("currentPage")]
+                = currentPage;
+            updatedMap[QStringLiteral("totalPages")]
+                = totalPages;
+            updatedMap[QStringLiteral("isFinished")]
+                = finished >= 0 ? finished > 0 : false;
+        } else {
+            updatedMap[QStringLiteral("isFinished")]
+                = finished >= 0 ? finished > 0 : false;
+        }
+        if (!updatedMap.isEmpty()) {
+            updatedMap[QStringLiteral("libraryItemId")]
+                = libraryItemId;
+            bool found = false;
+            for (int i = 0; i < m_userProgress.size();
+                 ++i) {
+                QString id = m_userProgress[i].toMap()
+                    .value(QStringLiteral("libraryItemId"))
+                    .toString();
+                if (id == libraryItemId) {
+                    m_userProgress[i] = updatedMap;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+                m_userProgress.append(updatedMap);
+        } else if (currentPage >= 0) {
+            QVariantMap pm;
+            pm[QStringLiteral("libraryItemId")]
+                = libraryItemId;
+            pm[QStringLiteral("currentPage")] = currentPage;
+            pm[QStringLiteral("totalPages")] = totalPages;
+            pm[QStringLiteral("isFinished")]
+                = finished >= 0 ? finished > 0 : false;
+            bool found = false;
+            for (int i = 0; i < m_userProgress.size();
+                 ++i) {
+                QString id = m_userProgress[i].toMap()
+                    .value(QStringLiteral("libraryItemId"))
+                    .toString();
+                if (id == libraryItemId) {
+                    m_userProgress[i] = pm;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+                m_userProgress.append(pm);
+        }
+        emit userProgressData(m_userProgress);
+    },
+    onError);
 }
 
 QString AudiobookshelfApi::playbackUrl(

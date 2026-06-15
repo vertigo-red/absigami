@@ -18,7 +18,7 @@ endif()
 
 project(absigami VERSION "${GIT_VERSION}")
 
-find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus WebChannel)
+find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus WebChannel WebChannelQuick)
 find_package(Qt6WebEngineQuick REQUIRED)
 find_package(KF6Kirigami REQUIRED)
 find_package(KF6Config REQUIRED)
@@ -109,6 +109,7 @@ target_link_libraries(absigami
     Qt6Keychain::Qt6Keychain
     Qt6::WebEngineQuick
     Qt6::WebChannel
+    Qt6::WebChannelQuick
 )
 
 qt_add_resources(absigami "app_resources"
@@ -124,11 +125,15 @@ set_source_files_properties(
 set_source_files_properties(
     "${_reader_dir}/abs-reader.js" PROPERTIES QT_RESOURCE_ALIAS "abs-reader.js"
 )
+set_source_files_properties(
+    "${_reader_dir}/vendor/qwebchannel.js" PROPERTIES QT_RESOURCE_ALIAS "vendor/qwebchannel.js"
+)
 qt_add_resources(absigami "reader_resources"
     PREFIX "/abs"
     FILES
         "${_reader_dir}/index.html"
         "${_reader_dir}/abs-reader.js"
+        "${_reader_dir}/vendor/qwebchannel.js"
 )
 
 set(_folio_dir "${CMAKE_CURRENT_SOURCE_DIR}/src/foliate-js")

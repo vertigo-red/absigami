@@ -103,9 +103,16 @@ Kirigami.ScrollablePage {
             var progressTotalPages = 0
             var progressText = ""
             if (isEbook) {
-                progressCurrentPage = p.currentPage || 0
-                progressTotalPages = p.totalPages || metadata.pages || 0
-                progressText = U.formatPageProgress(progressCurrentPage, progressTotalPages)
+                var fraction
+                if (p.currentPage !== undefined && p.totalPages)
+                    fraction = p.currentPage / p.totalPages
+                else if (p.ebookProgress > 0)
+                    fraction = p.ebookProgress
+                else
+                    fraction = p.currentTime || 0
+                progressCurrentPage = Math.round(fraction * 100)
+                progressTotalPages = 100
+                progressText = Math.round(fraction * 100) + "%"
             } else {
                 pc = p.currentTime || 0
                 pd = p.duration || media.duration || 0

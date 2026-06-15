@@ -145,15 +145,15 @@ Kirigami.ScrollablePage {
 
                     Controls.ProgressBar {
                         Layout.fillWidth: true
-                        from: 0; to: isEbook ? totalPages : liveDuration
-                        value: isFinished ? (isEbook ? totalPages : liveDuration) : (isEbook ? currentPage : liveProgress)
+                        from: 0; to: 1
+                        value: isFinished ? 1 : (isEbook ? currentPage / totalPages : (liveDuration > 0 ? liveProgress / liveDuration : 0))
                         visible: isEbook ? currentPage > 0 || isFinished : liveProgress > 0 || isFinished
                     }
 
                     Controls.Label {
                         text: {
                             if (isFinished) return "Finished"
-                            if (isEbook) return U.formatPageProgress(currentPage, totalPages)
+                            if (isEbook) return Math.round(currentPage / totalPages * 100) + "%"
                             if (liveProgress > 0) return U.formatDuration(liveProgress) + " of " + U.formatDuration(liveDuration)
                             return U.formatDuration(liveDuration)
                         }
@@ -356,6 +356,7 @@ Kirigami.ScrollablePage {
                         visible: isEbook
                         icon.name: "x-office-document"
                         onClicked: {
+                            applyServerProgress()
                             pageStack.push(Qt.resolvedUrl("EpubReaderPage.qml"), {
                                 bookId: bookId,
                                 bookName: bookName,
@@ -411,12 +412,21 @@ Kirigami.ScrollablePage {
             genres = metadata.genres || []
 
             var userProgress = item.userMediaProgress || {}
-            var progress = userProgress.currentTime !== undefined ? userProgress : (media.progress || {})
+            var progress = userProgress.currentTime !== undefined || userProgress.currentPage !== undefined || userProgress.ebookProgress !== undefined ? userProgress : (media.progress || {})
 
             isEbook = U.isEbook(item)
             if (isEbook) {
-                currentPage = progress.currentPage || 0
-                totalPages = progress.totalPages || metadata.pages || 0
+                if (progress.currentPage !== undefined) {
+                    currentPage = progress.currentPage
+                    totalPages = progress.totalPages || 100
+                } else if (progress.ebookProgress > 0) {
+                    currentPage = Math.round(progress.ebookProgress * 100)
+                    totalPages = 100
+                } else {
+                    var progressFraction = progress.currentTime || 0
+                    currentPage = Math.round(progressFraction * 100)
+                    totalPages = 100
+                }
                 isFinished = progress.isFinished || false
 
                 var ebookFiles = media.ebookFiles || []
@@ -511,9 +521,15 @@ Kirigami.ScrollablePage {
             if (up[i].libraryItemId === bookId) {
                 if (isEbook) {
                     var serverPage = up[i].currentPage || 0
+                    if (serverPage === 0 && up[i].currentTime) {
+                        serverPage = Math.round(up[i].currentTime * 100)
+                    }
+                    if (serverPage === 0 && up[i].ebookProgress) {
+                        serverPage = Math.round(up[i].ebookProgress * 100)
+                    }
                     if (serverPage > currentPage) {
                         currentPage = serverPage
-                        totalPages = up[i].totalPages || totalPages
+                        totalPages = up[i].totalPages || 100
                         isFinished = up[i].isFinished || false
                     }
                 } else {

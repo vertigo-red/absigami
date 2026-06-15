@@ -16,6 +16,7 @@
 #include <QSharedMemory>
 #include <QVariantList>
 #include <QVariantMap>
+#include <QtWebChannelQuick/QQmlWebChannel>
 
 static const char *SHM_KEY = "absigami-single-instance";
 static const char *SOCKET_NAME = "absigami-single-instance";
@@ -101,6 +102,9 @@ int main(int argc, char *argv[]) {
     auto *readerBridge = new ReaderBridge(&app);
     readerBridge->setObjectName(QStringLiteral("readerBridge"));
 
+    auto *readerChannel = new QQmlWebChannel(&app);
+    readerChannel->registerObject(QStringLiteral("readerBridge"), readerBridge);
+
     qmlRegisterSingletonInstance<AudiobookshelfApi>("abs", 1, 0, "Api", api);
     qmlRegisterSingletonInstance<MprisPlayer>("abs", 1, 0, "Mpris",
         new MprisPlayer(&app));
@@ -112,6 +116,7 @@ int main(int argc, char *argv[]) {
     ctx->setContextProperty(QStringLiteral("aboutVersion"), aboutVersion());
     ctx->setContextProperty(QStringLiteral("singleInstance"), &instance);
     ctx->setContextProperty(QStringLiteral("readerBridge"), readerBridge);
+    ctx->setContextProperty(QStringLiteral("readerChannel"), readerChannel);
 
     QVariantList deps;
     for (const auto &d : aboutDependencies()) {
