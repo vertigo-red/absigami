@@ -3,6 +3,7 @@ stages:
   - build
 
 variables:
+  GIT_SUBMODULE_STRATEGY: recursive
   MAKE_TARGET: "build"
   DOCKER_IMAGE: "opensuse/tumbleweed:latest"
 
