@@ -174,9 +174,6 @@ void AudiobookshelfApi::handleReply(
             return;
         }
         QByteArray data = reply->readAll();
-        QString url = reply->url().toString();
-        qDebug() << ">>> handleReply OK status:" << httpStatus
-                 << "url:" << url;
         QJsonDocument doc = QJsonDocument::fromJson(data);
         if (onSuccess)
             onSuccess(doc);
@@ -620,20 +617,15 @@ void AudiobookshelfApi::updateProgress(
                   requestBody.size());
     req.setRawHeader("Content-Type",
                      "application/json; charset=utf-8");
-    qDebug() << ">>> PROGRESS PATCH" << req.url()
-             << "body:" << requestBody;
     QNetworkReply *reply = m_nam->sendCustomRequest(
         req, "PATCH", requestBody);
 
-    auto onError = [libraryItemId](const QString &err) {
-        qDebug() << "<<< PATCH ERROR" << libraryItemId << err;
-    };
+    auto onError = [](const QString &) {};
 
     handleReply(reply,
         [this, libraryItemId, currentPage, totalPages,
          currentTime, duration, finished](
             const QJsonDocument &json) {
-        qDebug() << "<<< PATCH OK" << libraryItemId;
         QJsonObject updated;
         if (json.isObject()) {
             QJsonObject obj = json.object();

@@ -24,7 +24,6 @@ Kirigami.Page {
     function syncProgress() {
         if (!bookId || fraction <= 0)
             return
-        console.log("syncProgress: saving fraction=" + fraction + " page=" + Math.round(fraction * 100) + "/100")
         Api.updateProgress(bookId, 0, 0, -1, Math.round(fraction * 100), 100)
     }
 
@@ -159,13 +158,10 @@ Kirigami.Page {
         function onMessageReceived(json) {
             var msg = JSON.parse(json)
             if (msg.type === "book-ready") {
-                console.log("book-ready received, targetFraction=" + targetFraction)
                 if (targetFraction > 0) {
-                    console.log("seeking to fraction " + targetFraction)
                     webView.runJavaScript("window.goToFraction(" + targetFraction + ")")
                 }
             } else if (msg.type === "relocate") {
-                console.log("relocate: fraction=" + msg.fraction + " currentPage=" + msg.currentPage + "/" + msg.totalPages)
                 fraction = msg.fraction || 0
                 currentCfi = msg.cfi || ""
                 if (msg.currentPage > 0) {
