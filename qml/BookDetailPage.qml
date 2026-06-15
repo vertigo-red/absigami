@@ -527,21 +527,14 @@ Kirigami.ScrollablePage {
                     if (serverPage === 0 && up[i].ebookProgress) {
                         serverPage = Math.round(up[i].ebookProgress * 100)
                     }
-                    if (serverPage > currentPage) {
-                        currentPage = serverPage
-                        totalPages = up[i].totalPages || 100
-                        isFinished = up[i].isFinished || false
-                    }
+                    currentPage = serverPage
+                    totalPages = up[i].totalPages || 100
+                    isFinished = up[i].isFinished || false
                 } else {
                     var serverTime = up[i].currentTime || 0
-                    var cachedTime = savedProgress
-                    console.log("BookDetailPage.applyServerProgress: server=", serverTime,
-                                "cached=", cachedTime)
-                    if (serverTime > cachedTime) {
-                        savedProgress = serverTime
-                        bookDuration = up[i].duration || bookDuration
-                        isFinished = up[i].isFinished || false
-                    }
+                    savedProgress = serverTime
+                    bookDuration = up[i].duration || bookDuration
+                    isFinished = up[i].isFinished || false
                 }
                 break
             }
