@@ -5,7 +5,7 @@
 ![OBS openSUSE Leap 16.0 x86_64](https://img.shields.io/obs/home%3AWerwolf2517/absigami/16.0/x86_64?label=Leap16.0-x86_64)
 ![OBS openSUSE Leap 16.0 aarch64](https://img.shields.io/obs/home%3AWerwolf2517/absigami/16.0/aarch64?label=Leap16.0-aarch64)
 
-[KDE Kirigami](https://develop.kde.org/frameworks/kirigami/) client for [Audiobookshelf](https://www.audiobookshelf.org/) — a self-hosted audiobook and podcast server.
+[KDE Kirigami](https://develop.kde.org/frameworks/kirigami/) client for [Audiobookshelf](https://www.audiobookshelf.org/) — a self-hosted ebooks, audiobook and podcast server.
 
 ## Features
 
