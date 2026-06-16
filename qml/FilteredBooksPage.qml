@@ -108,6 +108,8 @@ Kirigami.ScrollablePage {
                     fraction = p.currentPage / p.totalPages
                 else if (p.ebookProgress > 0)
                     fraction = p.ebookProgress
+                else if (p.progress > 0)
+                    fraction = p.progress
                 else
                     fraction = p.currentTime || 0
                 progressCurrentPage = Math.round(fraction * 100)

@@ -412,7 +412,7 @@ Kirigami.ScrollablePage {
             genres = metadata.genres || []
 
             var userProgress = item.userMediaProgress || {}
-            var progress = userProgress.currentTime !== undefined || userProgress.currentPage !== undefined || userProgress.ebookProgress !== undefined ? userProgress : (media.progress || {})
+            var progress = userProgress.currentTime !== undefined || userProgress.currentPage !== undefined || userProgress.ebookProgress !== undefined || userProgress.progress !== undefined ? userProgress : (media.progress || {})
 
             isEbook = U.isEbook(item)
             if (isEbook) {
@@ -423,7 +423,7 @@ Kirigami.ScrollablePage {
                     currentPage = Math.round(progress.ebookProgress * 100)
                     totalPages = 100
                 } else {
-                    var progressFraction = progress.currentTime || 0
+                    var progressFraction = progress.progress || progress.currentTime || 0
                     currentPage = Math.round(progressFraction * 100)
                     totalPages = 100
                 }
@@ -445,9 +445,6 @@ Kirigami.ScrollablePage {
                 cacheProgress = 0.0
                 isCaching = false
             } else {
-                console.log("BookDetailPage.onItemFetched: currentTime=", progress.currentTime,
-                            "duration=", progress.duration, "media.duration=", media.duration,
-                            "userMediaProgress=", item.userMediaProgress ? "present" : "absent")
                 savedProgress = progress.currentTime || 0
                 bookDuration = media.duration || progress.duration || 0
                 isFinished = progress.isFinished || false
@@ -526,6 +523,9 @@ Kirigami.ScrollablePage {
                     }
                     if (serverPage === 0 && up[i].ebookProgress) {
                         serverPage = Math.round(up[i].ebookProgress * 100)
+                    }
+                    if (serverPage === 0 && up[i].progress) {
+                        serverPage = Math.round(up[i].progress * 100)
                     }
                     currentPage = serverPage
                     totalPages = up[i].totalPages || 100

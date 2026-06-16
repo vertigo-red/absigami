@@ -17,6 +17,7 @@ Kirigami.Page {
     property bool isAudiobookLibrary: false
     property bool updatingLibraries: false
     property var progressMap: ({})
+    property var personalizedEntities: []
     onIsAudiobookLibraryChanged: rebuildContentTabModel()
 
     actions: [
@@ -829,7 +830,6 @@ Kirigami.Page {
             console.warn("API error:", msg)
         }
         function onUserProgressData(progressList) {
-            console.log("onUserProgressData: entries=", progressList.length)
             progressMap = {}
             for (var i = 0; i < progressList.length; ++i) {
                 var p = progressList[i]
@@ -837,6 +837,35 @@ Kirigami.Page {
                     progressMap[p.libraryItemId] = p
             }
             rebuildTimer.start()
+        }
+        function onPersonalizedFetched(categories) {
+            pendingRequests--
+            if (pendingRequests <= 0) isLoading = false
+            personalizedEntities = []
+            if (!categories || !categories.length) return
+            var personalItems = []
+            for (var ci = 0; ci < categories.length; ++ci) {
+                var cat = categories[ci]
+                var catEntities = cat.entities || []
+                if ((cat.type === "book" || cat.id === "continue-listening" || cat.id === "continue-reading") && catEntities.length > 0) {
+                    for (var ei = 0; ei < catEntities.length; ++ei) {
+                        var ent = catEntities[ei]
+                        var prog = ent.userMediaProgress || ent.mediaProgress
+                        if (prog) {
+                            var lid = prog.libraryItemId || ent.id
+                            if (lid && !progressMap[lid]) {
+                                progressMap[lid] = prog
+                            }
+                            personalItems.push({ item: ent, id: lid || ent.id })
+                        } else if (ent.id && progressMap[ent.id]) {
+                            personalItems.push({ item: ent, id: ent.id })
+                        }
+                    }
+                }
+            }
+            personalizedEntities = personalItems
+            if (personalItems.length > 0)
+                rebuildTimer.start()
         }
     }
 
@@ -853,20 +882,22 @@ Kirigami.Page {
         Api.emitCachedLibraryItems(libId)
         Api.emitCachedPlaylists()
         Api.emitCachedCollections(libId)
-        pendingRequests = 3
+        pendingRequests = 4
         isLoading = true
         Api.fetchLibraryItems(libId)
         Api.fetchPlaylists()
         Api.fetchCollections(libId)
+        Api.fetchPersonalized(libId)
     }
 
     function forceSync() {
         if (!currentLibraryId) return
-        pendingRequests = 3
+        pendingRequests = 4
         isLoading = true
         Api.fetchLibraryItems(currentLibraryId)
         Api.fetchPlaylists()
         Api.fetchCollections(currentLibraryId)
+        Api.fetchPersonalized(currentLibraryId)
     }
 
     function doSearch(query) {
@@ -962,9 +993,7 @@ Kirigami.Page {
 
     function rebuildModels() {
         var storedProgress = Api.userProgress()
-        console.log("rebuildModels: storedProgress=", storedProgress ? storedProgress.length : "null")
         if (storedProgress && storedProgress.length > 0) {
-            console.log("rebuildModels: first libraryItemId=", storedProgress[0].libraryItemId, "currentTime=", storedProgress[0].currentTime)
             var pm = ({})
             for (var pi = 0; pi < storedProgress.length; ++pi) {
                 var pp = storedProgress[pi]
@@ -984,9 +1013,11 @@ Kirigami.Page {
         function isBookStarted(item) {
             var p = progressMap[item.id]
             if (!p)
+                p = item.userMediaProgress
+            if (!p)
                 p = ((item.media || {}).progress || {})
             if (U.isEbook(item))
-                return ((p.currentPage || 0) > 0 || (p.currentTime || 0) > 0 || (p.ebookProgress || 0) > 0) && p.isFinished !== true
+                return ((p.currentPage || 0) > 0 || (p.currentTime || 0) > 0 || (p.ebookProgress || 0) > 0 || (p.progress || 0) > 0) && p.isFinished !== true
             return (p.currentTime || 0) > 0 && p.isFinished !== true
         }
 
@@ -1003,7 +1034,10 @@ Kirigami.Page {
             var sn = U.extractSeriesName(item)
             var p = progressMap[item.id]
             if (!p)
+                p = item.userMediaProgress
+            if (!p)
                 p = ((item.media || {}).progress || {})
+
             var progressCurrent = 0
             var progressDuration = 0
             var progressText = ""
@@ -1016,6 +1050,8 @@ Kirigami.Page {
                     fraction = p.currentPage / p.totalPages
                 else if (p.ebookProgress > 0)
                     fraction = p.ebookProgress
+                else if (p.progress > 0)
+                    fraction = p.progress
                 else
                     fraction = p.currentTime || 0
                 progressCurrent = fraction
@@ -1080,7 +1116,7 @@ Kirigami.Page {
             if (sn) {
                 if (!inProgressSeriesMap[sn])
                     inProgressSeriesMap[sn] = { name: sn, count: 0, startedCount: 0, inProgressCount: 0 }
-                var hasStarted = isEbook ? ((p.currentPage || 0) > 0 || (p.currentTime || 0) > 0 || (p.ebookProgress || 0) > 0) : (p.currentTime || 0) > 0
+                var hasStarted = isEbook ? ((p.currentPage || 0) > 0 || (p.currentTime || 0) > 0 || (p.ebookProgress || 0) > 0 || (p.progress || 0) > 0) : (p.currentTime || 0) > 0
                 if (hasStarted)
                     inProgressSeriesMap[sn].startedCount++
                 if (isBookStarted(item))
@@ -1123,7 +1159,53 @@ Kirigami.Page {
             if (ps.inProgressCount > 0 || (ps.startedCount > 0 && ps.startedCount < ps.count))
                 inProgressSeriesModel.append({ name: ps.name, count: ps.count, startedCount: ps.startedCount })
         }
+
+        if (personalizedEntities && personalizedEntities.length > 0) {
+            var existingIds = {}
+            for (var ei2 = 0; ei2 < inProgressBooksModel.count; ++ei2)
+                existingIds[inProgressBooksModel.get(ei2).id] = true
+            for (var pi4 = 0; pi4 < personalizedEntities.length; ++pi4) {
+                var pe = personalizedEntities[pi4]
+                if (existingIds[pe.id]) continue
+                var ent = pe.item
+                var prog = progressMap[pe.id] || ent.userMediaProgress || ent.mediaProgress
+                if (!prog) continue
+                var ie2 = U.isEbook(ent)
+                var isStarted = ie2
+                    ? ((prog.currentPage || 0) > 0 || (prog.currentTime || 0) > 0 || (prog.ebookProgress || 0) > 0 || (prog.progress || 0) > 0) && prog.isFinished !== true
+                    : (prog.currentTime || 0) > 0 && prog.isFinished !== true
+                if (!isStarted) continue
+                var media2 = ent.media || {}
+                var meta2 = media2.metadata || {}
+                var frac2 = 0
+                if (ie2) {
+                    if (prog.currentPage !== undefined && prog.totalPages)
+                        frac2 = prog.currentPage / prog.totalPages
+                    else if (prog.ebookProgress > 0)
+                        frac2 = prog.ebookProgress
+                    else if (prog.progress > 0)
+                        frac2 = prog.progress
+                    else
+                        frac2 = prog.currentTime || 0
+                } else {
+                    frac2 = prog.progress || (prog.currentTime / (prog.duration || 1)) || 0
+                }
+                inProgressBooksModel.append({
+                    id: pe.id,
+                    name: meta2.title || pe.id,
+                    author: U.extractAuthorName(ent),
+                    seriesName: U.extractSeriesName(ent),
+                    isEbook: ie2,
+                    progressCurrent: frac2,
+                    progressDuration: 1,
+                    progressCurrentPage: prog.currentPage || 0,
+                    progressTotalPages: prog.totalPages || 0,
+                    progressPages: prog.totalPages || 0,
+                    progressText: Math.round(frac2 * 100) + "%"
+                })
+            }
+        }
+
         isAudiobookLibrary = hasAudiobooks || narratorModel.count > 0
-        console.log("rebuildModels done: inProgressBooks=", inProgressBooksModel.count, "hasAudiobooks=", hasAudiobooks, "narrators=", narratorModel.count)
     }
 }

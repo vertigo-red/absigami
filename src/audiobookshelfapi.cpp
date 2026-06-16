@@ -273,22 +273,36 @@ void AudiobookshelfApi::setUserProgress(
     m_userProgress.clear();
     for (const QJsonValue &v : arr) {
         QJsonObject obj = v.toObject();
-        if (!obj.contains(QStringLiteral("currentPage"))
-            && obj.contains(QStringLiteral("ebookProgress"))) {
-            double ep = obj.value(
-                QStringLiteral("ebookProgress")).toDouble();
-            if (ep > 0) {
-                int page = 0;
-                QString loc = obj.value(
-                    QStringLiteral("ebookLocation")).toString();
-                if (!loc.isEmpty()) {
-                    bool ok = false;
-                    page = loc.toInt(&ok);
+        bool hasCurrentPage = obj.contains(
+            QStringLiteral("currentPage"))
+            && !obj.value(QStringLiteral("currentPage")).isNull();
+        if (!hasCurrentPage) {
+            if (obj.contains(
+                    QStringLiteral("ebookProgress"))) {
+                double ep = obj.value(
+                    QStringLiteral("ebookProgress")).toDouble();
+                if (ep > 0) {
+                    int page = 0;
+                    QString loc = obj.value(
+                        QStringLiteral("ebookLocation")).toString();
+                    if (!loc.isEmpty()) {
+                        bool ok = false;
+                        page = loc.toInt(&ok);
+                    }
+                    if (page <= 0)
+                        page = qMax(1, qRound(ep * 100));
+                    obj[QStringLiteral("currentPage")] = page;
+                    obj[QStringLiteral("totalPages")] = 100;
                 }
-                if (page <= 0)
-                    page = qMax(1, qRound(ep * 100));
-                obj[QStringLiteral("currentPage")] = page;
-                obj[QStringLiteral("totalPages")] = 100;
+            } else if (obj.contains(
+                           QStringLiteral("progress"))) {
+                double pct = obj.value(
+                    QStringLiteral("progress")).toDouble();
+                if (pct > 0) {
+                    int page = qMax(1, qRound(pct * 100));
+                    obj[QStringLiteral("currentPage")] = page;
+                    obj[QStringLiteral("totalPages")] = 100;
+                }
             }
         }
         m_userProgress.append(obj.toVariantMap());
@@ -545,6 +559,21 @@ void AudiobookshelfApi::fetchItem(
     });
 }
 
+void AudiobookshelfApi::fetchPersonalized(
+    const QString &libraryId) {
+    QString path = QStringLiteral(
+        "/api/libraries/%1/personalized?minified=1"
+        "&include=rssfeed,numEpisodesIncomplete")
+        .arg(libraryId);
+    QNetworkReply *reply = m_nam->get(makeRequest(path));
+    handleReply(reply,
+        [this](const QJsonDocument &doc) {
+        QJsonArray arr = doc.array();
+        emit personalizedFetched(
+            jsonArrayToVariantList(arr));
+    });
+}
+
 void AudiobookshelfApi::fetchPlaylists() {
     QNetworkReply *reply = m_nam->get(
         makeRequest(QStringLiteral("/api/playlists")));
@@ -597,6 +626,7 @@ void AudiobookshelfApi::updateProgress(
             ? static_cast<double>(currentPage)
                 / static_cast<double>(totalPages)
             : 0.0;
+        body[QStringLiteral("progress")] = ebookProgress;
         body[QStringLiteral("ebookLocation")] =
             QString::number(currentPage);
         body[QStringLiteral("ebookProgress")] = ebookProgress;

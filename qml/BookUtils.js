@@ -75,7 +75,10 @@ function isEbook(item) {
     if (ebookFiles.length > 0)
         return true
     var ebookFile = media.ebookFile
-    return ebookFile !== undefined && ebookFile !== null
+    if (ebookFile !== undefined && ebookFile !== null)
+        return true
+    var ebookFormat = media.ebookFormat
+    return typeof ebookFormat === "string" && ebookFormat.length > 0
 }
 
 function isAudiobook(item) {
