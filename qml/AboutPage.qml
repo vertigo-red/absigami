@@ -59,18 +59,23 @@ Kirigami.ScrollablePage {
 
         Repeater {
             model: aboutDependencies
-
-            RowLayout {
+            delegate: RowLayout {
+                required property var modelData
                 width: parent.width
                 spacing: Kirigami.Units.smallSpacing
-
                 Controls.Label {
                     text: modelData.name + ":"
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
-
+                Kirigami.UrlButton {
+                    visible: modelData.version.toString().startsWith("http")
+                    text: modelData.name
+                    url: modelData.version
+                    font.bold: true
+                }
                 Controls.Label {
+                    visible: !modelData.version.toString().startsWith("http")
                     text: modelData.version
                     font.bold: true
                 }
