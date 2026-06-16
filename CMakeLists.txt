@@ -136,7 +136,7 @@ qt_add_resources(absigami "reader_resources"
         "${_reader_dir}/vendor/qwebchannel.js"
 )
 
-set(_folio_dir "${CMAKE_CURRENT_SOURCE_DIR}/src/foliate-js")
+set(_folio_dir "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/foliate-js")
 foreach(_f view.js epub.js epubcfi.js paginator.js progress.js overlayer.js text-walker.js fixed-layout.js)
     set_source_files_properties("${_folio_dir}/${_f}" PROPERTIES QT_RESOURCE_ALIAS "${_f}")
 endforeach()
