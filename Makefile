@@ -14,7 +14,7 @@ build:
 
 install:
 	cmake --install build
-	install -Dm644 audiobookshelf.svg $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/absigami.svg
+	install -Dm644 absigami.svg $(DESTDIR)$(DATADIR)/icons/hicolor/scalable/apps/absigami.svg
 	install -Dm644 absigami.desktop $(DESTDIR)$(DATADIR)/applications/absigami.desktop
 
 run:

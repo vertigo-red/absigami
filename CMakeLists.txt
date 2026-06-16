@@ -130,7 +130,7 @@ target_link_libraries(absigami
 qt_add_resources(absigami "app_resources"
     PREFIX "/"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}"
-    FILES audiobookshelf.svg
+    FILES absigami.svg
 )
 
 set(_reader_dir "${CMAKE_CURRENT_SOURCE_DIR}/qml/reader")

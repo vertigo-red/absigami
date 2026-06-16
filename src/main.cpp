@@ -89,7 +89,7 @@ int main(int argc, char *argv[]) {
     QApplication app(argc, argv);
     app.setOrganizationName(QStringLiteral("absigami"));
     app.setApplicationName(QStringLiteral("absigami"));
-    app.setWindowIcon(QIcon(QStringLiteral(":/audiobookshelf.svg")));
+    app.setWindowIcon(QIcon(QStringLiteral(":/absigami.svg")));
 
     SingleInstance instance;
     if (!instance.isPrimary())
