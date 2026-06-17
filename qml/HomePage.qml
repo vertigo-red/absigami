@@ -64,75 +64,19 @@ Kirigami.Page {
 
     Component {
         id: bookDelegate
-        Kirigami.AbstractCard {
-            contentItem: RowLayout {
-                spacing: Kirigami.Units.largeSpacing
-
-                Item {
-                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                    Layout.alignment: Qt.AlignVCenter
-                    Image {
-                        id: coverImg
-                        anchors.fill: parent
-                        source: Api.coverUrl(model.id)
-                        fillMode: Image.PreserveAspectFit
-                        visible: status === Image.Ready
-                    }
-                    Kirigami.Icon {
-                        anchors.fill: parent
-                        source: model.isEbook ? "x-office-document" : "audio-x-generic"
-                        visible: coverImg.status !== Image.Ready
-                    }
-                }
-
-                Controls.Label {
-                    text: model.number || ""
-                    font.weight: Font.Bold
-                    color: Kirigami.Theme.disabledTextColor
-                    visible: text.length > 0
-                    Layout.alignment: Qt.AlignVCenter
-                }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    Layout.alignment: Qt.AlignVCenter
-                    spacing: Kirigami.Units.smallSpacing
-                    Controls.Label {
-                        text: model.name || "(untitled)"
-                        font.weight: Font.Bold
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                    Controls.Label {
-                        text: model.seriesName || ""
-                        color: Kirigami.Theme.disabledTextColor
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                        visible: text.length > 0
-                        font.italic: true
-                    }
-                    Controls.Label {
-                        text: model.author || "Unknown author"
-                        color: Kirigami.Theme.disabledTextColor
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                    }
-                    Controls.Label {
-                        text: model.progressText || ""
-                        color: Kirigami.Theme.disabledTextColor
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
-                        visible: model.progressDuration > 0 || model.progressPages > 0
-                    }
-                }
-            }
+        BookCard {
+            bookId: model.id
+            bookName: model.name
+            bookAuthor: model.author
+            bookSeries: model.seriesName || ""
+            bookNumber: model.number || ""
+            isEbook: model.isEbook
+            progressText: model.progressText || ""
+            progressDuration: model.progressDuration || 0
+            progressPages: model.progressPages || 0
             onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
-                bookId: model.id,
-                libraryId: currentLibraryId,
-                bookName: model.name,
-                bookAuthor: model.author
+                bookId: model.id, libraryId: currentLibraryId,
+                bookName: model.name, bookAuthor: model.author
             })
         }
     }
@@ -376,67 +320,18 @@ Kirigami.Page {
                         model: inProgressBooksModel
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        delegate: Kirigami.AbstractCard {
-                            contentItem: RowLayout {
-                                spacing: Kirigami.Units.largeSpacing
-
-                                Item {
-                                    Layout.preferredWidth: Kirigami.Units.iconSizes.medium
-                                    Layout.preferredHeight: Kirigami.Units.iconSizes.medium
-                                    Layout.alignment: Qt.AlignVCenter
-                                    Image {
-                                        id: coverImg
-                                        anchors.fill: parent
-                                        source: Api.coverUrl(model.id)
-                                        fillMode: Image.PreserveAspectFit
-                                        visible: status === Image.Ready
-                                    }
-                                    Kirigami.Icon {
-                                        anchors.fill: parent
-                                        source: model.isEbook ? "x-office-document" : "audio-x-generic"
-                                        visible: coverImg.status !== Image.Ready
-                                    }
-                                }
-
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    Layout.alignment: Qt.AlignVCenter
-                                    spacing: Kirigami.Units.smallSpacing
-                                    Controls.Label {
-                                        text: model.name || "(untitled)"
-                                        font.weight: Font.Bold
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
-                                    Controls.Label {
-                                        text: model.seriesName || ""
-                                        color: Kirigami.Theme.disabledTextColor
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                        visible: text.length > 0
-                                        font.italic: true
-                                    }
-                                    Controls.Label {
-                                        text: model.author || "Unknown author"
-                                        color: Kirigami.Theme.disabledTextColor
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
-                                    Controls.Label {
-                                        text: model.progressText || ""
-                                        color: Kirigami.Theme.disabledTextColor
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                        font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
-                                        visible: model.progressDuration > 0 || model.progressPages > 0
-                                    }
-                                }
-                            }
+                        delegate: BookCard {
+                            bookId: model.id
+                            bookName: model.name
+                            bookAuthor: model.author
+                            bookSeries: model.seriesName || ""
+                            isEbook: model.isEbook
+                            progressText: model.progressText || ""
+                            progressDuration: model.progressDuration || 0
+                            progressPages: model.progressPages || 0
                             onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
-                                bookId: model.id,
-                                libraryId: currentLibraryId,
-                                bookName: model.name,
-                                bookAuthor: model.author
+                                bookId: model.id, libraryId: currentLibraryId,
+                                bookName: model.name, bookAuthor: model.author
                             })
                         }
                     }

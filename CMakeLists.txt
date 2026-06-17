@@ -96,6 +96,7 @@ qt_add_qml_module(absigami
         qml/main.qml
         qml/PlayerBar.qml
         qml/Settings.qml
+        qml/BookCard.qml
         qml/AboutPage.qml
         qml/EpubReaderPage.qml
 )
