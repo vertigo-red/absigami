@@ -9,6 +9,7 @@ struct Credentials {
     QString serverUrl;
     QString username;
     QString token;
+    QString refreshToken;
     bool valid = false;
 };
 
@@ -20,7 +21,8 @@ class Wallet : public QObject {
 
     void save(const QString &serverUrl,
               const QString &username,
-              const QString &token);
+              const QString &token,
+              const QString &refreshToken = QString());
     void load();
     void clear();
 

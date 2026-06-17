@@ -12,11 +12,13 @@ static const char *KEY_DATA = "credentials";
 
 void Wallet::save(const QString &serverUrl,
                   const QString &username,
-                  const QString &token) {
+                  const QString &token,
+                  const QString &refreshToken) {
     QJsonObject obj;
     obj[QStringLiteral("serverUrl")] = serverUrl;
     obj[QStringLiteral("username")] = username;
     obj[QStringLiteral("token")] = token;
+    obj[QStringLiteral("refreshToken")] = refreshToken;
     QByteArray data = QJsonDocument(obj).toJson(
         QJsonDocument::Compact);
 
@@ -71,6 +73,7 @@ void Wallet::load() {
             c.username =
                 obj[QStringLiteral("username")].toString();
             c.token = obj[QStringLiteral("token")].toString();
+            c.refreshToken = obj[QStringLiteral("refreshToken")].toString();
             c.valid = !c.token.isEmpty();
             emit credentialsLoaded(c);
             job->deleteLater();

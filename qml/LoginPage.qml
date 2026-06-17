@@ -8,6 +8,26 @@ Kirigami.ScrollablePage {
     title: "Login"
 
     property string errorMessage: ""
+    property bool checkingServer: false
+    property bool serverVerified: false
+    property bool loggingIn: false
+
+    function startServerCheck() {
+        if (urlField.text.trim() === "")
+            return
+        errorLabel.text = ""
+        serverVerified = false
+        checkingServer = true
+        spinner.running = true
+        Api.setServerUrl(urlField.text)
+        Api.pingServer()
+    }
+
+    Timer {
+        id: debounceTimer
+        interval: 600
+        onTriggered: startServerCheck()
+    }
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -32,12 +52,23 @@ Kirigami.ScrollablePage {
             placeholderText: "https://server.audiobookshelf.com"
             text: Settings.serverUrl || "https://demo.audiobookshelf.com"
             Layout.fillWidth: true
-            onTextChanged: Settings.serverUrl = text
+            enabled: !loggingIn
+            onTextChanged: {
+                Settings.serverUrl = text
+                serverVerified = false
+                debounceTimer.restart()
+            }
 
             rightActions: Kirigami.Action {
                 icon.name: "edit-clear"
                 visible: urlField.text.length > 0
-                onTriggered: urlField.clear()
+                onTriggered: {
+                    urlField.clear()
+                    debounceTimer.stop()
+                    checkingServer = false
+                    serverVerified = false
+                    spinner.running = false
+                }
             }
         }
 
@@ -46,6 +77,7 @@ Kirigami.ScrollablePage {
             placeholderText: "Username"
             text: Settings.username || ""
             Layout.fillWidth: true
+            enabled: serverVerified && !loggingIn
             onTextChanged: Settings.username = text
 
             rightActions: Kirigami.Action {
@@ -59,7 +91,11 @@ Kirigami.ScrollablePage {
             id: passField
             placeholderText: "Password"
             Layout.fillWidth: true
-            onAccepted: loginBtn.clicked()
+            enabled: serverVerified && !loggingIn
+            onAccepted: {
+                if (loginBtn.enabled)
+                    loginBtn.clicked()
+            }
         }
 
         Item { height: Kirigami.Units.smallSpacing; width: 1 }
@@ -81,11 +117,18 @@ Kirigami.ScrollablePage {
 
         Controls.Button {
             id: loginBtn
-            text: "Login"
-            enabled: userField.text !== "" && passField.text !== ""
+            text: checkingServer ? "Connecting..."
+                  : loggingIn ? "Logging in..."
+                  : "Login"
+            enabled: {
+                if (checkingServer || loggingIn) return false
+                return serverVerified && userField.text !== ""
+                       && passField.text !== ""
+            }
             Layout.fillWidth: true
             onClicked: {
                 errorLabel.text = ""
+                loggingIn = true
                 spinner.running = true
                 Api.login(urlField.text, userField.text, passField.text)
             }
@@ -94,6 +137,29 @@ Kirigami.ScrollablePage {
 
     Connections {
         target: Api
+        function onPingSuccess() {
+            Api.fetchServerStatus(urlField.text)
+        }
+        function onPingError(msg) {
+            checkingServer = false
+            spinner.running = false
+            errorLabel.text = "Server ping failed: " + msg
+        }
+        function onServerStatusFetched(statusData) {
+            checkingServer = false
+            spinner.running = false
+            if (!statusData.isInit) {
+                errorLabel.text = "Server is not initialized"
+                return
+            }
+            serverVerified = true
+            errorLabel.text = ""
+        }
+        function onServerStatusError(msg) {
+            checkingServer = false
+            spinner.running = false
+            errorLabel.text = "Server check failed: " + msg
+        }
         function onCredentialsRestored() {
             spinner.running = true
         }
@@ -105,8 +171,13 @@ Kirigami.ScrollablePage {
             errorLabel.text = msg
         }
         function onLoginError(msg) {
+            loggingIn = false
             spinner.running = false
             errorLabel.text = msg
+        }
+        function onLoginSuccess(token) {
+            loggingIn = false
+            spinner.running = false
         }
     }
 }

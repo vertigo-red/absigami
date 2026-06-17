@@ -256,6 +256,7 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     onClicked: {
                         drawer.close()
+                        root.refreshAttempted = false
                         Api.stopAutoSync()
                         Api.clearPersistedCredentials()
                         Api.logout()
@@ -300,22 +301,35 @@ Kirigami.ApplicationWindow {
         playerLocked: Api.playerLocked
     }
 
+    property bool refreshAttempted: false
+
     Connections {
         target: Api
         function onLoginSuccess(token) {
+            refreshAttempted = false
             Api.persistCredentials()
             Api.startAutoSync()
             pageStack.clear()
             pageStack.push(Qt.resolvedUrl("HomePage.qml"))
         }
         function onAuthorizeSuccess() {
+            refreshAttempted = false
             Api.startAutoSync()
             pageStack.clear()
             pageStack.push(Qt.resolvedUrl("HomePage.qml"))
         }
         function onAuthorizeError(msg) {
-            pageStack.clear()
-            pageStack.push(Qt.resolvedUrl("LoginPage.qml"), { errorMessage: msg })
+            if (refreshAttempted) {
+                refreshAttempted = false
+                pageStack.clear()
+                pageStack.push(Qt.resolvedUrl("LoginPage.qml"), { errorMessage: msg })
+            } else {
+                refreshAttempted = true
+                Api.refreshToken()
+            }
+        }
+        function onTokenRefreshed() {
+            Api.authorize()
         }
         function onCredentialsRestored() {
             if (Api.loggedIn)

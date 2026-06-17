@@ -31,6 +31,7 @@ class AudiobookshelfApi : public QObject {
 
     Q_INVOKABLE void setServerUrl(const QString &url);
     Q_INVOKABLE void setToken(const QString &token);
+    Q_INVOKABLE void setRefreshToken(const QString &token);
 
     Q_PROPERTY(QObject* playerEngine READ playerEngine
                WRITE setPlayerEngine NOTIFY playerEngineChanged)
@@ -40,6 +41,10 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void login(
         const QString &serverUrl, const QString &username,
         const QString &password);
+    Q_INVOKABLE void pingServer();
+    Q_INVOKABLE void fetchServerStatus(
+        const QString &serverUrl);
+    Q_INVOKABLE void refreshToken();
     Q_INVOKABLE void logout();
     Q_INVOKABLE void fetchLibraries();
     Q_INVOKABLE void fetchLibraryItems(
@@ -134,6 +139,11 @@ class AudiobookshelfApi : public QObject {
     void loginError(const QString &message);
     void authorizeSuccess();
     void authorizeError(const QString &message);
+    void pingSuccess();
+    void pingError(const QString &message);
+    void serverStatusFetched(const QVariantMap &statusData);
+    void serverStatusError(const QString &message);
+    void tokenRefreshed();
     void librariesFetched(const QVariantList &libraries);
     void libraryItemsFetched(const QVariantList &items);
     void itemFetched(const QVariantMap &item);
@@ -188,6 +198,7 @@ class AudiobookshelfApi : public QObject {
     QTimer *m_syncTimer;
     QString m_serverUrl;
     QString m_token;
+    QString m_refreshToken;
     QString m_username;
     QString m_currentLibraryId;
     int m_syncInterval;

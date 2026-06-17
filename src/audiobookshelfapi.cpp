@@ -110,6 +110,10 @@ void AudiobookshelfApi::setToken(const QString &token) {
     }
 }
 
+void AudiobookshelfApi::setRefreshToken(const QString &token) {
+    m_refreshToken = token;
+}
+
 QNetworkRequest AudiobookshelfApi::makeRequest(
     const QString &path) const {
     QUrl url(m_serverUrl + path);
@@ -380,6 +384,7 @@ void AudiobookshelfApi::login(
     req.setHeader(QNetworkRequest::ContentTypeHeader,
                   QStringLiteral("application/json"));
     req.setRawHeader("Accept", "application/json");
+    req.setRawHeader("x-return-tokens", "true");
     req.setAttribute(
         QNetworkRequest::RedirectPolicyAttribute,
         QNetworkRequest::NoLessSafeRedirectPolicy);
@@ -398,7 +403,12 @@ void AudiobookshelfApi::login(
             QJsonObject user = obj[
                 QStringLiteral("user")].toObject();
             m_token = user[
-                QStringLiteral("token")].toString();
+                QStringLiteral("accessToken")].toString();
+            if (m_token.isEmpty())
+                m_token = user[
+                    QStringLiteral("token")].toString();
+            m_refreshToken = user[
+                QStringLiteral("refreshToken")].toString();
             m_username = user[
                 QStringLiteral("username")].toString();
             if (m_username.isEmpty())
@@ -410,6 +420,112 @@ void AudiobookshelfApi::login(
         },
         [this](const QString &msg) {
             emit loginError(msg);
+        });
+}
+
+void AudiobookshelfApi::pingServer() {
+    QUrl url(m_serverUrl + QStringLiteral("/ping"));
+    QNetworkRequest req(url);
+    req.setAttribute(
+        QNetworkRequest::RedirectPolicyAttribute,
+        QNetworkRequest::NoLessSafeRedirectPolicy);
+
+    QNetworkReply *reply = m_nam->get(req);
+    handleReply(reply,
+        [this](const QJsonDocument &doc) {
+            QJsonObject obj = doc.object();
+            if (obj.value(QStringLiteral("success")).toBool())
+                emit pingSuccess();
+            else
+                emit pingError(QStringLiteral(
+                    "Ping returned unsuccessful"));
+        },
+        [this](const QString &msg) {
+            emit pingError(msg);
+        });
+}
+
+void AudiobookshelfApi::fetchServerStatus(
+    const QString &serverUrl) {
+    setServerUrl(serverUrl);
+
+    QUrl url(m_serverUrl + QStringLiteral("/status"));
+    QNetworkRequest req(url);
+    req.setRawHeader("Accept", "application/json");
+
+    QNetworkReply *reply = m_nam->get(req);
+    handleReply(reply,
+        [this](const QJsonDocument &doc) {
+            QJsonObject obj = doc.object();
+            if (!obj.contains(
+                    QStringLiteral("isInit"))
+                || !obj.contains(
+                    QStringLiteral("language"))) {
+                emit serverStatusError(QStringLiteral(
+                    "This does not seem to be an "
+                    "Audiobookshelf server"));
+                return;
+            }
+            QJsonObject statusData;
+            statusData[
+                QStringLiteral("isInit")] = obj.value(
+                    QStringLiteral("isInit"));
+            statusData[
+                QStringLiteral("language")] = obj.value(
+                    QStringLiteral("language"));
+            statusData[
+                QStringLiteral("serverVersion")]
+                = obj.value(
+                    QStringLiteral("serverVersion"));
+            statusData[
+                QStringLiteral("authMethods")]
+                = obj.value(
+                    QStringLiteral("authMethods"));
+            emit serverStatusFetched(
+                statusData.toVariantMap());
+        },
+        [this](const QString &msg) {
+            emit serverStatusError(msg);
+        });
+}
+
+void AudiobookshelfApi::refreshToken() {
+    if (m_refreshToken.isEmpty() || m_serverUrl.isEmpty()) {
+        m_token.clear();
+        emit loggedInChanged();
+        emit authorizeError(QStringLiteral(
+            "No refresh token available"));
+        return;
+    }
+
+    QUrl url(m_serverUrl + QStringLiteral("/auth/refresh"));
+    QNetworkRequest req(url);
+    req.setHeader(QNetworkRequest::ContentTypeHeader,
+                  QStringLiteral("application/json"));
+    req.setRawHeader("x-refresh-token",
+                     m_refreshToken.toUtf8());
+
+    QNetworkReply *reply = m_nam->post(
+        req, QByteArray("{}"));
+    handleReply(reply,
+        [this](const QJsonDocument &doc) {
+            QJsonObject obj = doc.object();
+            QJsonObject user = obj[
+                QStringLiteral("user")].toObject();
+            m_token = user[
+                QStringLiteral("accessToken")].toString();
+            m_refreshToken = user[
+                QStringLiteral("refreshToken")].toString();
+            if (!m_token.isEmpty()) {
+                emit loggedInChanged();
+                emit tokenRefreshed();
+            }
+        },
+        [this](const QString &msg) {
+            m_token.clear();
+            m_refreshToken.clear();
+            emit loggedInChanged();
+            emit authorizeError(msg);
         });
 }
 
@@ -425,13 +541,15 @@ void AudiobookshelfApi::authorize() {
         },
         [this](const QString &msg) {
             m_token.clear();
+            m_refreshToken.clear();
             emit loggedInChanged();
             emit authorizeError(msg);
         });
 }
 
 void AudiobookshelfApi::persistCredentials() {
-    m_wallet->save(m_serverUrl, m_username, m_token);
+    m_wallet->save(
+        m_serverUrl, m_username, m_token, m_refreshToken);
 }
 
 void AudiobookshelfApi::restoreCredentials() {
@@ -444,6 +562,7 @@ void AudiobookshelfApi::restoreCredentials() {
             setServerUrl(c.serverUrl);
             m_username = c.username;
             m_token = c.token;
+            m_refreshToken = c.refreshToken;
             emit loggedInChanged();
             emit credentialsRestored();
         });
@@ -455,7 +574,22 @@ void AudiobookshelfApi::clearPersistedCredentials() {
 }
 
 void AudiobookshelfApi::logout() {
+    if (!m_refreshToken.isEmpty() && !m_serverUrl.isEmpty()) {
+        QUrl url(m_serverUrl + QStringLiteral("/logout"));
+        QNetworkRequest req(url);
+        req.setHeader(
+            QNetworkRequest::ContentTypeHeader,
+            QStringLiteral("application/json"));
+        req.setRawHeader(
+            "x-refresh-token",
+            m_refreshToken.toUtf8());
+        QNetworkReply *reply = m_nam->post(
+            req, QByteArray("{}"));
+        connect(reply, &QNetworkReply::finished, reply,
+            &QNetworkReply::deleteLater);
+    }
     m_token.clear();
+    m_refreshToken.clear();
     m_username.clear();
     m_trackInos.clear();
     m_mediaCache->setToken(QString());
