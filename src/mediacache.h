@@ -32,8 +32,6 @@ class MediaCache : public QObject {
     Q_INVOKABLE QStringList cachedItems() const;
     Q_INVOKABLE void removeItem(const QString &itemId);
     Q_INVOKABLE void clearCache();
-    Q_INVOKABLE void cancelDownload(const QString &itemId);
-
     int totalSize() const;
 
  signals:
@@ -47,6 +45,7 @@ class MediaCache : public QObject {
         const QString &error);
 
  private:
+    void cancelDownload(const QString &itemId);
     void loadManifest();
     void saveManifest();
     QString manifestFilePath() const;

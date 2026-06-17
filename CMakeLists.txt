@@ -2,14 +2,15 @@ cmake_minimum_required(VERSION 3.20)
 
 if(PROJECT_VERSION_OVERRIDE)
     set(GIT_VERSION "${PROJECT_VERSION_OVERRIDE}")
+    set(GIT_DESCRIBE "${PROJECT_VERSION_OVERRIDE}")
 else()
     execute_process(COMMAND git describe --tags --always --dirty
         WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        OUTPUT_VARIABLE GIT_VERSION
+        OUTPUT_VARIABLE GIT_DESCRIBE
         OUTPUT_STRIP_TRAILING_WHITESPACE
         ERROR_QUIET)
-    if(GIT_VERSION MATCHES "^[vV]?[0-9]+\\.[0-9]+")
-        string(REGEX REPLACE "^v" "" GIT_VERSION "${GIT_VERSION}")
+    if(GIT_DESCRIBE MATCHES "^[vV]?[0-9]+\\.[0-9]+")
+        string(REGEX REPLACE "^v" "" GIT_VERSION "${GIT_DESCRIBE}")
         string(REGEX REPLACE "-.*$" "" GIT_VERSION "${GIT_VERSION}")
     else()
         set(GIT_VERSION "0.0.1")
@@ -64,17 +65,8 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/.gitmodules")
     endforeach()
 endif()
 
-if(PROJECT_VERSION_OVERRIDE)
-    set(GIT_DESCRIBE "${PROJECT_VERSION_OVERRIDE}")
-else()
-    execute_process(COMMAND git describe --tags --always --dirty
-        WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
-        OUTPUT_VARIABLE GIT_DESCRIBE
-        OUTPUT_STRIP_TRAILING_WHITESPACE
-        ERROR_QUIET)
-    if(NOT GIT_DESCRIBE)
-        set(GIT_DESCRIBE "${CMAKE_PROJECT_VERSION}")
-    endif()
+if(NOT GIT_DESCRIBE)
+    set(GIT_DESCRIBE "${CMAKE_PROJECT_VERSION}")
 endif()
 
 configure_file(src/about.h.in ${CMAKE_BINARY_DIR}/about.h @ONLY)
@@ -105,7 +97,6 @@ qt_add_qml_module(absigami
         qml/PlayerBar.qml
         qml/Settings.qml
         qml/AboutPage.qml
-        qml/TextBookReader.qml
         qml/EpubReaderPage.qml
 )
 

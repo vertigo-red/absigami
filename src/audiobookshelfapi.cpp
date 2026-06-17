@@ -650,8 +650,6 @@ void AudiobookshelfApi::updateProgress(
     QNetworkReply *reply = m_nam->sendCustomRequest(
         req, "PATCH", requestBody);
 
-    auto onError = [](const QString &) {};
-
     handleReply(reply,
         [this, libraryItemId, currentPage, totalPages,
          currentTime, duration, finished](
@@ -681,12 +679,19 @@ void AudiobookshelfApi::updateProgress(
             updatedMap[QStringLiteral("isFinished")]
                 = finished >= 0 ? finished > 0 : false;
         }
+        if (updatedMap.isEmpty() && currentPage >= 0) {
+            updatedMap[QStringLiteral("libraryItemId")]
+                = libraryItemId;
+            updatedMap[QStringLiteral("currentPage")] = currentPage;
+            updatedMap[QStringLiteral("totalPages")] = totalPages;
+            updatedMap[QStringLiteral("isFinished")]
+                = finished >= 0 ? finished > 0 : false;
+        }
         if (!updatedMap.isEmpty()) {
             updatedMap[QStringLiteral("libraryItemId")]
                 = libraryItemId;
             bool found = false;
-            for (int i = 0; i < m_userProgress.size();
-                 ++i) {
+            for (int i = 0; i < m_userProgress.size(); ++i) {
                 QString id = m_userProgress[i].toMap()
                     .value(QStringLiteral("libraryItemId"))
                     .toString();
@@ -698,32 +703,9 @@ void AudiobookshelfApi::updateProgress(
             }
             if (!found)
                 m_userProgress.append(updatedMap);
-        } else if (currentPage >= 0) {
-            QVariantMap pm;
-            pm[QStringLiteral("libraryItemId")]
-                = libraryItemId;
-            pm[QStringLiteral("currentPage")] = currentPage;
-            pm[QStringLiteral("totalPages")] = totalPages;
-            pm[QStringLiteral("isFinished")]
-                = finished >= 0 ? finished > 0 : false;
-            bool found = false;
-            for (int i = 0; i < m_userProgress.size();
-                 ++i) {
-                QString id = m_userProgress[i].toMap()
-                    .value(QStringLiteral("libraryItemId"))
-                    .toString();
-                if (id == libraryItemId) {
-                    m_userProgress[i] = pm;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found)
-                m_userProgress.append(pm);
         }
         emit userProgressData(m_userProgress);
-    },
-    onError);
+    });
 }
 
 QString AudiobookshelfApi::playbackUrl(
