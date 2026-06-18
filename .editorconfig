@@ -6,7 +6,7 @@ end_of_line = lf
 insert_final_newline = true
 trim_trailing_whitespace = true
 
-[*.{h,hpp,c,cpp,hxx,cxx,cc,mm}]
+[*.{h,hpp,c,cpp,hxx,cxx,cc,mm,in}]
 indent_style = space
 indent_size = 4
 max_line_length = 100
@@ -40,3 +40,20 @@ indent_style = space
 indent_size = 2
 max_line_length = 80
 trim_trailing_whitespace = false
+
+[*.html]
+indent_style = space
+indent_size = 2
+max_line_length = 120
+
+[*.svg]
+indent_style = space
+indent_size = 2
+
+[*.desktop]
+indent_style = space
+indent_size = 0
+
+[*.txt]
+indent_style = space
+indent_size = 0
