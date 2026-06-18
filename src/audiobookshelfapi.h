@@ -23,13 +23,19 @@ class AudiobookshelfApi : public QObject {
                WRITE setProgressInterval NOTIFY progressIntervalChanged)
     Q_PROPERTY(bool playerLocked READ playerLocked
                WRITE setPlayerLocked NOTIFY playerLockedChanged)
+    Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY serverUrlChanged)
+    Q_PROPERTY(QString webPath READ webPath NOTIFY webPathChanged)
 
  public:
     explicit AudiobookshelfApi(QObject *parent = nullptr);
 
     bool isLoggedIn() const;
 
+    QString serverUrl() const { return m_serverUrl; }
+    QString webPath() const { return m_webPath; }
+
     Q_INVOKABLE void setServerUrl(const QString &url);
+    Q_INVOKABLE void setWebPath(const QString &path);
     Q_INVOKABLE void setToken(const QString &token);
     Q_INVOKABLE void setRefreshToken(const QString &token);
 
@@ -158,6 +164,8 @@ class AudiobookshelfApi : public QObject {
     void progressIntervalChanged();
     void playerEngineChanged();
     void playerLockedChanged();
+    void serverUrlChanged();
+    void webPathChanged();
     void credentialsRestored();
 
     // Media cache signals
@@ -197,6 +205,7 @@ class AudiobookshelfApi : public QObject {
     QObject *m_playerEngine = nullptr;
     QTimer *m_syncTimer;
     QString m_serverUrl;
+    QString m_webPath;
     QString m_token;
     QString m_refreshToken;
     QString m_username;

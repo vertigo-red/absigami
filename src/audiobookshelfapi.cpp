@@ -46,6 +46,8 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     if (m_progressInterval < 5) m_progressInterval = 5;
     m_playerLocked = settings.value(
         QStringLiteral("playerLocked"), false).toBool();
+    m_webPath = settings.value(
+        QStringLiteral("webPath"), QString()).toString();
     m_syncTimer->setInterval(m_syncInterval * 1000);
     connect(m_syncTimer, &QTimer::timeout,
         this, &AudiobookshelfApi::fetchLibraries);
@@ -100,6 +102,17 @@ void AudiobookshelfApi::setServerUrl(const QString &url) {
         clean.chop(1);
     if (m_serverUrl != clean) {
         m_serverUrl = clean;
+        emit serverUrlChanged();
+    }
+}
+
+void AudiobookshelfApi::setWebPath(const QString &path) {
+    QString clean = path;
+    if (!clean.isEmpty() && !clean.startsWith(QLatin1Char('/')))
+        clean.prepend(QLatin1Char('/'));
+    if (m_webPath != clean) {
+        m_webPath = clean;
+        emit webPathChanged();
     }
 }
 

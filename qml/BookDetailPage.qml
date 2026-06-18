@@ -254,6 +254,19 @@ Kirigami.ScrollablePage {
                         font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
                         visible: text !== ""
                     }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: Kirigami.Units.smallSpacing
+                        visible: bookId !== ""
+
+                        Controls.Button {
+                            text: "Open in Web"
+                            icon.name: "globe"
+                            Layout.fillWidth: true
+                            onClicked: Qt.openUrlExternally(Api.serverUrl + Api.webPath + "/item/" + bookId)
+                        }
+                    }
                 }
             }
         }
