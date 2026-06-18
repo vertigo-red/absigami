@@ -810,6 +810,8 @@ void AudiobookshelfApi::updateProgress(
             updatedMap[QStringLiteral("isFinished")]
                 = finished >= 0 ? finished > 0 : false;
         } else {
+            updatedMap[QStringLiteral("currentTime")] = currentTime;
+            updatedMap[QStringLiteral("duration")] = duration;
             updatedMap[QStringLiteral("isFinished")]
                 = finished >= 0 ? finished > 0 : false;
         }

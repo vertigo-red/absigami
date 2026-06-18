@@ -28,9 +28,7 @@ Item {
     }
     function stop() { player.stop() }
     function stopPlayback() {
-        var id = currentBookId
-        var pos = bookPosition
-        var dur = bookDuration
+        syncProgress()
         player.stop()
         player.source = ""
         currentBookId = ""
@@ -42,8 +40,6 @@ Item {
         bookDuration = 0
         bookPosition = 0
         trackDurations = []
-        if (id && dur > 0)
-            Api.updateProgress(id, pos / 1000, dur / 1000, 0)
         Mpris.setPlaybackStatus("Stopped")
         Mpris.setTitle("")
         Mpris.setAlbum("")
