@@ -5,13 +5,13 @@ stages:
 variables:
   GIT_SUBMODULE_STRATEGY: recursive
   MAKE_TARGET: "build"
-  DOCKER_IMAGE: "opensuse/tumbleweed:latest"
+  DOCKER_IMAGE: "registry.opensuse.org/opensuse/tumbleweed:latest"
 
 build_job:
   stage: build
   image: $DOCKER_IMAGE
   before_script:
-    - zypper refresh
+    - zypper --gpg-auto-import-keys refresh
     - zypper in -t pattern --recommends -y devel_qt6 devel_kde_frameworks6 devel_C_C++ devel_basis
     - zypper in --recommends -y qtkeychain-qt6-devel
   script:
@@ -30,7 +30,7 @@ test_job:
   stage: lint
   image: $DOCKER_IMAGE
   before_script:
-    - zypper refresh
+    - zypper --gpg-auto-import-keys refresh
     - zypper install -y make python314-cpplint
   script:
     - make lint
