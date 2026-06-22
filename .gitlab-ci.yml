@@ -12,10 +12,10 @@ build_job:
   image: $DOCKER_IMAGE
   before_script:
     - zypper --gpg-auto-import-keys refresh
-    - zypper in -y \
-      cmake \
-      make \
-      zstd \
+    - zypper in -y
+      cmake
+      make
+      zstd
       'cmake(KF6Config)'
       'cmake(KF6Kirigami)'
       'cmake(KF6Wallet)'
