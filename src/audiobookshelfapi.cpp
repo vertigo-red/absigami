@@ -530,6 +530,9 @@ void AudiobookshelfApi::refreshToken() {
             m_refreshToken = user[
                 QStringLiteral("refreshToken")].toString();
             if (!m_token.isEmpty()) {
+                m_wallet->save(
+                    m_serverUrl, m_username,
+                    m_token, m_refreshToken);
                 emit loggedInChanged();
                 emit tokenRefreshed();
             }
@@ -554,7 +557,6 @@ void AudiobookshelfApi::authorize() {
         },
         [this](const QString &msg) {
             m_token.clear();
-            m_refreshToken.clear();
             emit loggedInChanged();
             emit authorizeError(msg);
         });
