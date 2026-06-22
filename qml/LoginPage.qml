@@ -11,6 +11,7 @@ Kirigami.ScrollablePage {
     property bool checkingServer: false
     property bool serverVerified: false
     property bool loggingIn: false
+    property bool autoLoggingIn: false
 
     function startServerCheck() {
         if (urlField.text.trim() === "")
@@ -162,22 +163,30 @@ Kirigami.ScrollablePage {
         }
         function onCredentialsRestored() {
             spinner.running = true
+            autoLoggingIn = true
         }
         function onAuthorizeSuccess() {
             spinner.running = false
+            autoLoggingIn = false
         }
         function onAuthorizeError(msg) {
             spinner.running = false
+            if (autoLoggingIn) {
+                autoLoggingIn = false
+                return
+            }
             errorLabel.text = msg
         }
         function onLoginError(msg) {
             loggingIn = false
             spinner.running = false
+            autoLoggingIn = false
             errorLabel.text = msg
         }
         function onLoginSuccess(token) {
             loggingIn = false
             spinner.running = false
+            autoLoggingIn = false
         }
     }
 }
