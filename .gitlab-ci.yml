@@ -12,8 +12,24 @@ build_job:
   image: $DOCKER_IMAGE
   before_script:
     - zypper --gpg-auto-import-keys refresh
-    - zypper in -t pattern --recommends -y devel_qt6 devel_kde_frameworks6 devel_C_C++ devel_basis
-    - zypper in --recommends -y qtkeychain-qt6-devel
+    - zypper in -y \
+      cmake \
+      make \
+      zstd \
+      'cmake(KF6Config)' \
+      'cmake(KF6Kirigami)' \
+      'cmake(KF6Wallet)' \
+      'cmake(Qt6Core)' \
+      'cmake(Qt6DBus)' \
+      'cmake(Qt6Multimedia)' \
+      'cmake(Qt6Network)' \
+      'cmake(Qt6Quick)' \
+      'cmake(Qt6QuickControls2)' \
+      'cmake(Qt6Widgets)' \
+      'cmake(Qt6Keychain)' \
+      'cmake(Qt6WebChannel)' \
+      'cmake(Qt6WebChannelQuick)' \
+      'cmake(Qt6WebEngineQuick)'
   script:
     - make $MAKE_TARGET
   artifacts:
