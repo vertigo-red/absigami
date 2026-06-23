@@ -39,6 +39,43 @@ Kirigami.ApplicationWindow {
             width: parent ? parent.width : undefined
             spacing: Kirigami.Units.smallSpacing
 
+            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
+
+            Kirigami.Heading {
+                text: "Absigami"
+                level: 2
+                leftPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing
+                elide: Text.ElideRight
+                opacity: 0.9
+            }
+
+            Controls.Label {
+                leftPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing
+                text: "User: " + Api.username
+                font.weight: Font.Bold
+                elide: Text.ElideRight
+                visible: Api.loggedIn
+            }
+
+            Controls.Label {
+                leftPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing
+                text: "Server: " + Api.serverUrl
+                elide: Text.ElideRight
+                color: Kirigami.Theme.disabledTextColor
+                visible: Api.loggedIn
+                wrapMode: Text.Wrap
+                maximumLineCount: 2
+            }
+
+            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
+
+            Kirigami.Separator { Layout.fillWidth: true; visible: Api.loggedIn }
+
+            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
+
             Kirigami.Heading {
                 text: "Settings"
                 level: 3

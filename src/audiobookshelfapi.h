@@ -25,6 +25,7 @@ class AudiobookshelfApi : public QObject {
                WRITE setPlayerLocked NOTIFY playerLockedChanged)
     Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY serverUrlChanged)
     Q_PROPERTY(QString webPath READ webPath NOTIFY webPathChanged)
+    Q_PROPERTY(QString username READ username NOTIFY loggedInChanged)
     Q_PROPERTY(bool oidcAvailable READ oidcAvailable
                NOTIFY oidcAvailableChanged)
 
@@ -33,6 +34,7 @@ class AudiobookshelfApi : public QObject {
 
     bool isLoggedIn() const;
     bool oidcAvailable() const { return m_oidcAvailable; }
+    QString username() const { return m_username; }
 
     QString serverUrl() const { return m_serverUrl; }
     QString webPath() const { return m_webPath; }

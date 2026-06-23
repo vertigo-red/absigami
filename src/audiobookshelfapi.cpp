@@ -566,8 +566,11 @@ void AudiobookshelfApi::authorize() {
     handleReply(reply,
         [this](const QJsonDocument &doc) {
             QJsonObject obj = doc.object();
+            m_username = obj[QStringLiteral("username")]
+                .toString();
             setUserProgress(obj[
                 QStringLiteral("mediaProgress")].toArray());
+            emit loggedInChanged();
             emit authorizeSuccess();
         },
         [this](const QString &msg) {
@@ -624,7 +627,22 @@ void AudiobookshelfApi::completeOidcLogin(
         m_refreshToken = refreshToken;
     m_username.clear();
     emit loggedInChanged();
-    emit loginSuccess(m_token);
+
+    QNetworkReply *reply = m_nam->get(
+        makeRequest(QStringLiteral("/api/me")));
+    handleReply(reply,
+        [this](const QJsonDocument &doc) {
+            QJsonObject obj = doc.object();
+            m_username = obj[QStringLiteral("username")]
+                .toString();
+            setUserProgress(obj[
+                QStringLiteral("mediaProgress")].toArray());
+            emit loggedInChanged();
+            emit loginSuccess(m_token);
+        },
+        [this](const QString &) {
+            emit loginSuccess(m_token);
+        });
 }
 
 void AudiobookshelfApi::logout() {
