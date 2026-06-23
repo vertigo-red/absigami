@@ -717,7 +717,7 @@ void AudiobookshelfApi::fetchLibraryItems(
 }
 
 void AudiobookshelfApi::fetchItem(
-    const QString &itemId, const QString &libraryId) {
+    const QString &itemId) {
     QString path = QStringLiteral(
         "/api/items/%1?expanded=1&include=progress").arg(itemId);
     QNetworkReply *reply = m_nam->get(makeRequest(path));

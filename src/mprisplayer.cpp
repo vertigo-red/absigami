@@ -221,6 +221,20 @@ void MprisPlayer::setCanPause(bool v) {
     }
 }
 
+void MprisPlayer::setCanGoNext(bool v) {
+    if (m_canGoNext != v) {
+        m_canGoNext = v;
+        emit m_playerIface->canGoNextChanged();
+    }
+}
+
+void MprisPlayer::setCanGoPrevious(bool v) {
+    if (m_canGoPrevious != v) {
+        m_canGoPrevious = v;
+        emit m_playerIface->canGoPreviousChanged();
+    }
+}
+
 void MprisPlayer::setCanSeek(bool v) {
     if (m_canSeek != v) {
         m_canSeek = v;

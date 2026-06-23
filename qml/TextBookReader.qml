@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import QtWebEngine
 import org.kde.kirigami as Kirigami
 import abs 1.0
-import "BookUtils.js" as U
 
 Kirigami.Page {
     id: root

@@ -65,8 +65,7 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void fetchLibraryItems(
         const QString &libraryId);
     Q_INVOKABLE void fetchItem(
-        const QString &itemId,
-        const QString &libraryId = QString());
+        const QString &itemId);
     Q_INVOKABLE void fetchPersonalized(
         const QString &libraryId);
     Q_INVOKABLE void fetchPlaylists();

@@ -47,7 +47,7 @@ QString BookServer::registerEbook(const QString &itemId,
     m_files.insert(itemId, filePath);
     return QStringLiteral(
         "http://127.0.0.1:%1/ebook/%2?token=%3")
-        .arg(m_port, 0, 10).arg(itemId, m_token);
+        .arg(m_port).arg(itemId, m_token);
 }
 
 void BookServer::unregisterEbook(const QString &itemId) {
