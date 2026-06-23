@@ -494,6 +494,21 @@ void AudiobookshelfApi::fetchServerStatus(
                 QStringLiteral("authMethods")]
                 = obj.value(
                     QStringLiteral("authMethods"));
+
+            QJsonArray authMethods = obj.value(
+                QStringLiteral("authMethods")).toArray();
+            bool hasOidc = false;
+            for (const QJsonValue &v : authMethods) {
+                if (v.toString() == QStringLiteral("openid")) {
+                    hasOidc = true;
+                    break;
+                }
+            }
+            if (m_oidcAvailable != hasOidc) {
+                m_oidcAvailable = hasOidc;
+                emit oidcAvailableChanged();
+            }
+
             emit serverStatusFetched(
                 statusData.toVariantMap());
         },
@@ -586,6 +601,30 @@ void AudiobookshelfApi::restoreCredentials() {
 
 void AudiobookshelfApi::clearPersistedCredentials() {
     m_wallet->clear();
+}
+
+void AudiobookshelfApi::startOidcLogin() {
+    if (m_serverUrl.isEmpty()) {
+        emit loginError(QStringLiteral(
+            "Server URL is not set"));
+        return;
+    }
+}
+
+void AudiobookshelfApi::completeOidcLogin(
+    const QString &accessToken,
+    const QString &refreshToken) {
+    if (accessToken.isEmpty()) {
+        emit loginError(QStringLiteral(
+            "OIDC login failed: empty access token"));
+        return;
+    }
+    m_token = accessToken;
+    if (!refreshToken.isEmpty())
+        m_refreshToken = refreshToken;
+    m_username.clear();
+    emit loggedInChanged();
+    emit loginSuccess(m_token);
 }
 
 void AudiobookshelfApi::logout() {

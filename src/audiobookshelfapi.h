@@ -25,11 +25,14 @@ class AudiobookshelfApi : public QObject {
                WRITE setPlayerLocked NOTIFY playerLockedChanged)
     Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY serverUrlChanged)
     Q_PROPERTY(QString webPath READ webPath NOTIFY webPathChanged)
+    Q_PROPERTY(bool oidcAvailable READ oidcAvailable
+               NOTIFY oidcAvailableChanged)
 
  public:
     explicit AudiobookshelfApi(QObject *parent = nullptr);
 
     bool isLoggedIn() const;
+    bool oidcAvailable() const { return m_oidcAvailable; }
 
     QString serverUrl() const { return m_serverUrl; }
     QString webPath() const { return m_webPath; }
@@ -52,6 +55,10 @@ class AudiobookshelfApi : public QObject {
         const QString &serverUrl);
     Q_INVOKABLE void refreshToken();
     Q_INVOKABLE void logout();
+    Q_INVOKABLE void startOidcLogin();
+    Q_INVOKABLE void completeOidcLogin(
+        const QString &accessToken,
+        const QString &refreshToken = QString());
     Q_INVOKABLE void fetchLibraries();
     Q_INVOKABLE void fetchLibraryItems(
         const QString &libraryId);
@@ -167,6 +174,7 @@ class AudiobookshelfApi : public QObject {
     void serverUrlChanged();
     void webPathChanged();
     void credentialsRestored();
+    void oidcAvailableChanged();
 
     // Media cache signals
     void mediaCacheTrackCached(
@@ -219,4 +227,5 @@ class AudiobookshelfApi : public QObject {
     QVariantList m_currentLibraryItems;
     Wallet *m_wallet;
     BookServer *m_bookServer = nullptr;
+    bool m_oidcAvailable = false;
 };

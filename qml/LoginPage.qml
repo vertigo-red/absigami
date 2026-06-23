@@ -30,6 +30,9 @@ Kirigami.ScrollablePage {
         onTriggered: startServerCheck()
     }
 
+    property bool oidcEnabled: false
+    property bool localEnabled: true
+
     ColumnLayout {
         anchors.centerIn: parent
         width: Math.min(parent.width - Kirigami.Units.gridUnit * 4,
@@ -78,7 +81,8 @@ Kirigami.ScrollablePage {
             placeholderText: "Username"
             text: Settings.username || ""
             Layout.fillWidth: true
-            enabled: serverVerified && !loggingIn
+            enabled: serverVerified && !loggingIn && localEnabled
+            visible: localEnabled
             onTextChanged: Settings.username = text
 
             rightActions: Kirigami.Action {
@@ -92,14 +96,15 @@ Kirigami.ScrollablePage {
             id: passField
             placeholderText: "Password"
             Layout.fillWidth: true
-            enabled: serverVerified && !loggingIn
+            enabled: serverVerified && !loggingIn && localEnabled
+            visible: localEnabled
             onAccepted: {
                 if (loginBtn.enabled)
                     loginBtn.clicked()
             }
         }
 
-        Item { height: Kirigami.Units.smallSpacing; width: 1 }
+        Item { height: Kirigami.Units.smallSpacing; width: 1; visible: localEnabled }
 
         Controls.BusyIndicator {
             id: spinner
@@ -127,11 +132,35 @@ Kirigami.ScrollablePage {
                        && passField.text !== ""
             }
             Layout.fillWidth: true
+            visible: localEnabled
             onClicked: {
                 errorLabel.text = ""
                 loggingIn = true
                 spinner.running = true
                 Api.login(urlField.text, userField.text, passField.text)
+            }
+        }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: oidcEnabled && serverVerified
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
+        }
+
+        Controls.Button {
+            id: ssoBtn
+            text: "Login with SSO"
+            icon.name: "network-connect"
+            visible: oidcEnabled && serverVerified
+            Layout.fillWidth: true
+            enabled: !loggingIn
+            onClicked: {
+                errorLabel.text = ""
+                pageStack.push(Qt.resolvedUrl("OidcAuthPage.qml"), {
+                    serverUrl: Api.serverUrl,
+                    webPath: Api.webPath
+                })
             }
         }
     }
@@ -155,6 +184,10 @@ Kirigami.ScrollablePage {
             }
             serverVerified = true
             errorLabel.text = ""
+            if (statusData.authMethods) {
+                oidcEnabled = statusData.authMethods.indexOf("openid") >= 0
+                localEnabled = statusData.authMethods.indexOf("local") >= 0
+            }
         }
         function onServerStatusError(msg) {
             checkingServer = false

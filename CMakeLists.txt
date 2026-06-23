@@ -99,6 +99,7 @@ qt_add_qml_module(absigami
         qml/BookCard.qml
         qml/AboutPage.qml
         qml/EpubReaderPage.qml
+        qml/OidcAuthPage.qml
 )
 
 target_link_libraries(absigami
