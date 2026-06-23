@@ -80,6 +80,12 @@ class AudiobookshelfApi : public QObject {
         double currentTime, double duration,
         double finished = -1,
         int currentPage = -1, int totalPages = -1);
+    Q_INVOKABLE void startSession(
+        const QString &libraryItemId);
+    Q_INVOKABLE void syncSession(
+        double currentTime, double duration);
+    Q_INVOKABLE void closeSession();
+    Q_INVOKABLE bool hasActiveSession() const;
     Q_INVOKABLE QString coverUrl(
         const QString &itemId) const;
     Q_INVOKABLE QString streamUrl(
@@ -176,6 +182,8 @@ class AudiobookshelfApi : public QObject {
     void webPathChanged();
     void credentialsRestored();
     void oidcAvailableChanged();
+    void sessionStarted(const QString &sessionId);
+    void sessionClosed();
 
     // Media cache signals
     void mediaCacheTrackCached(
@@ -205,6 +213,7 @@ class AudiobookshelfApi : public QObject {
     QVariantList jsonArrayToVariantList(
         const QJsonArray &arr) const;
     void setUserProgress(const QJsonArray &arr);
+    QString deviceId() const;
 
     QString cacheKey(const QString &path) const;
 
@@ -229,4 +238,7 @@ class AudiobookshelfApi : public QObject {
     Wallet *m_wallet;
     BookServer *m_bookServer = nullptr;
     bool m_oidcAvailable = false;
+    QString m_sessionId;
+    QString m_sessionItemId;
+    qint64 m_lastSyncTimeMs = 0;
 };

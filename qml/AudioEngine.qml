@@ -21,14 +21,23 @@ Item {
     property double bookPosition: 0
     property var trackDurations: []
 
-    function play() { player.play() }
+    function play() {
+        if (currentBookId && !Api.hasActiveSession())
+            Api.startSession(currentBookId)
+        player.play()
+    }
     function pause() {
         syncProgress()
+        Api.syncSession(bookPosition / 1000, bookDuration / 1000)
         player.pause()
     }
     function stop() { player.stop() }
     function stopPlayback() {
-        syncProgress()
+        if (currentBookId && bookDuration > 0) {
+            Api.updateProgress(currentBookId, bookPosition / 1000, bookDuration / 1000, -1)
+            Api.syncSession(bookPosition / 1000, bookDuration / 1000)
+        }
+        Api.closeSession()
         player.stop()
         player.source = ""
         currentBookId = ""
@@ -93,6 +102,15 @@ Item {
         onPlaybackStateChanged: {
             root.updateMprisMetadata()
         }
+        onMediaStatusChanged: {
+            if (mediaStatus === MediaPlayer.EndOfMedia) {
+                if (root.currentBookId && root.bookDuration > 0) {
+                    Api.updateProgress(root.currentBookId, root.bookDuration / 1000, root.bookDuration / 1000, 1)
+                    Api.syncSession(root.bookPosition / 1000, root.bookDuration / 1000)
+                }
+                Api.closeSession()
+            }
+        }
     }
 
     Timer {
@@ -105,6 +123,17 @@ Item {
                 cum += (root.trackDurations[i] || 0)
             root.bookPosition = cum + player.position
             root.updateMprisMetadata()
+        }
+    }
+
+    Timer {
+        id: sessionSyncTimer
+        interval: Math.max(5000, Api.progressInterval * 1000)
+        repeat: true
+        running: player.playing && root.currentBookId !== ""
+        onTriggered: {
+            if (root.currentBookId && root.bookDuration > 0)
+                Api.syncSession(root.bookPosition / 1000, root.bookDuration / 1000)
         }
     }
 

@@ -1,5 +1,6 @@
 // Copyright 2026 Markov Dmitry Mikhailovich
 
+#include "about.h"
 #include "audiobookshelfapi.h"
 #include "bookserver.h"
 
@@ -7,9 +8,14 @@
 
 #include <QtMath>
 
+#include <QDateTime>
 #include <QFile>
+#include <QHostInfo>
 #include <QJsonObject>
 #include <QNetworkDiskCache>
+#include <QNetworkInterface>
+#include <QSysInfo>
+#include <QUuid>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QSslError>
@@ -133,6 +139,8 @@ QNetworkRequest AudiobookshelfApi::makeRequest(
     QNetworkRequest req(url);
     req.setHeader(QNetworkRequest::ContentTypeHeader,
                   QStringLiteral("application/json"));
+    req.setRawHeader("User-Agent",
+                     ("Absigami/" + aboutVersion()).toUtf8());
     if (!m_token.isEmpty())
         req.setRawHeader("Authorization",
                          ("Bearer " + m_token).toUtf8());
@@ -195,6 +203,17 @@ void AudiobookshelfApi::handleReply(
         if (onSuccess)
             onSuccess(doc);
     });
+}
+
+QString AudiobookshelfApi::deviceId() const {
+    QSettings settings;
+    const QString key = QStringLiteral("deviceId");
+    QString id = settings.value(key).toString();
+    if (id.isEmpty()) {
+        id = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        settings.setValue(key, id);
+    }
+    return id;
 }
 
 QString AudiobookshelfApi::cacheKey(const QString &path) const {
@@ -914,6 +933,110 @@ void AudiobookshelfApi::updateProgress(
         }
         emit userProgressData(m_userProgress);
     });
+}
+
+void AudiobookshelfApi::startSession(
+    const QString &libraryItemId) {
+    if (!isLoggedIn() || libraryItemId.isEmpty())
+        return;
+    if (!m_sessionId.isEmpty())
+        closeSession();
+
+    QJsonObject deviceInfo;
+    deviceInfo[QStringLiteral("deviceId")] = deviceId();
+    deviceInfo[QStringLiteral("clientName")] =
+        QStringLiteral("Absigami");
+    deviceInfo[QStringLiteral("manufacturer")] =
+        QStringLiteral("Linux");
+    deviceInfo[QStringLiteral("model")] =
+        QHostInfo::localHostName();
+    deviceInfo[QStringLiteral("clientVersion")] =
+        aboutVersion();
+
+    QJsonObject body;
+    body[QStringLiteral("deviceInfo")] = deviceInfo;
+    body[QStringLiteral("mediaPlayer")] =
+        QStringLiteral("QtMultimedia");
+    body[QStringLiteral("forceDirectPlay")] = true;
+
+    QString path = QStringLiteral(
+        "/api/items/%1/play").arg(libraryItemId);
+    QNetworkReply *reply = m_nam->post(
+        makeRequest(path),
+        QJsonDocument(body).toJson(
+            QJsonDocument::Compact));
+
+    m_sessionItemId = libraryItemId;
+    m_lastSyncTimeMs = QDateTime::currentMSecsSinceEpoch();
+
+    handleReply(reply,
+        [this](const QJsonDocument &doc) {
+            QJsonObject obj = doc.object();
+            QJsonObject session = obj[
+                QStringLiteral("playbackSession")].toObject();
+            m_sessionId = session[
+                QStringLiteral("id")].toString();
+            if (m_sessionId.isEmpty())
+                m_sessionId = obj[
+                    QStringLiteral("id")].toString();
+            emit sessionStarted(m_sessionId);
+        },
+        [this](const QString &) {
+            m_sessionId.clear();
+            m_sessionItemId.clear();
+        });
+}
+
+void AudiobookshelfApi::syncSession(
+    double currentTime, double duration) {
+    if (m_sessionId.isEmpty()) return;
+
+    qint64 now = QDateTime::currentMSecsSinceEpoch();
+    double timeListened =
+        (now - m_lastSyncTimeMs) / 1000.0;
+    if (timeListened < 0) timeListened = 0;
+    m_lastSyncTimeMs = now;
+
+    QJsonObject body;
+    body[QStringLiteral("currentTime")] = currentTime;
+    body[QStringLiteral("duration")] = duration;
+    body[QStringLiteral("timeListened")] = timeListened;
+
+    QString path = QStringLiteral(
+        "/api/session/%1/sync").arg(m_sessionId);
+    QNetworkReply *reply = m_nam->post(
+        makeRequest(path),
+        QJsonDocument(body).toJson(
+            QJsonDocument::Compact));
+
+    handleReply(reply,
+        [](const QJsonDocument &) {},
+        [](const QString &) {});
+}
+
+void AudiobookshelfApi::closeSession() {
+    if (m_sessionId.isEmpty()) return;
+
+    QString path = QStringLiteral(
+        "/api/session/%1/close").arg(m_sessionId);
+    QNetworkReply *reply = m_nam->post(
+        makeRequest(path), QByteArray("{}"));
+
+    QString sessionId = m_sessionId;
+    m_sessionId.clear();
+    m_sessionItemId.clear();
+
+    handleReply(reply,
+        [this, sessionId](const QJsonDocument &) {
+            emit sessionClosed();
+        },
+        [this, sessionId](const QString &) {
+            emit sessionClosed();
+        });
+}
+
+bool AudiobookshelfApi::hasActiveSession() const {
+    return !m_sessionId.isEmpty();
 }
 
 QString AudiobookshelfApi::playbackUrl(

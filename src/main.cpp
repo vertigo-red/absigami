@@ -127,6 +127,10 @@ int main(int argc, char *argv[]) {
     }
     ctx->setContextProperty(QStringLiteral("aboutDependencies"), deps);
 
+    QObject::connect(&app, &QApplication::aboutToQuit, [api]() {
+        api->closeSession();
+    });
+
     engine.load(QStringLiteral("qrc:/abs/qml/main.qml"));
 
     return app.exec();
