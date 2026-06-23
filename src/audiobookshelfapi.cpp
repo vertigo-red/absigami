@@ -13,8 +13,6 @@
 #include <QHostInfo>
 #include <QJsonObject>
 #include <QNetworkDiskCache>
-#include <QNetworkInterface>
-#include <QSysInfo>
 #include <QUuid>
 #include <QSettings>
 #include <QStandardPaths>
@@ -321,10 +319,8 @@ void AudiobookshelfApi::setUserProgress(
                     int page = 0;
                     QString loc = obj.value(
                         QStringLiteral("ebookLocation")).toString();
-                    if (!loc.isEmpty()) {
-                        bool ok = false;
-                        page = loc.toInt(&ok);
-                    }
+                    if (!loc.isEmpty())
+                        page = loc.toInt();
                     if (page <= 0)
                         page = qMax(1, qRound(ep * 100));
                     obj[QStringLiteral("currentPage")] = page;
@@ -1022,15 +1018,14 @@ void AudiobookshelfApi::closeSession() {
     QNetworkReply *reply = m_nam->post(
         makeRequest(path), QByteArray("{}"));
 
-    QString sessionId = m_sessionId;
     m_sessionId.clear();
     m_sessionItemId.clear();
 
     handleReply(reply,
-        [this, sessionId](const QJsonDocument &) {
+        [this](const QJsonDocument &) {
             emit sessionClosed();
         },
-        [this, sessionId](const QString &) {
+        [this](const QString &) {
             emit sessionClosed();
         });
 }

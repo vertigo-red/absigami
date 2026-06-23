@@ -309,7 +309,6 @@ void MediaCache::downloadNextTrack() {
 
         QNetworkReply *reply = m_nam->get(req);
 
-        int idx = m_activeDownloads.size();
         m_activeDownloads.append({next.itemId, next.trackIndex, file, reply});
 
         connect(reply, &QNetworkReply::sslErrors, this,

@@ -31,7 +31,6 @@ Item {
         Api.syncSession(bookPosition / 1000, bookDuration / 1000)
         player.pause()
     }
-    function stop() { player.stop() }
     function stopPlayback() {
         if (currentBookId && bookDuration > 0) {
             Api.updateProgress(currentBookId, bookPosition / 1000, bookDuration / 1000, -1)
@@ -138,11 +137,18 @@ Item {
     }
 
     Connections {
+        target: Api
+        function onProgressIntervalChanged() {
+            sessionSyncTimer.interval = Math.max(5000, Api.progressInterval * 1000)
+        }
+    }
+
+    Connections {
         target: Mpris
         function onPlayRequested() { player.play() }
         function onPauseRequested() { player.pause() }
         function onPlayPauseRequested() { player.playing ? player.pause() : player.play() }
-        function onStopRequested() { player.stop() }
+        function onStopRequested() { root.stopPlayback() }
         function onSeekRequested(offsetUs) {
             player.position = Math.max(0, Math.min(player.duration, player.position + offsetUs / 1000))
         }
