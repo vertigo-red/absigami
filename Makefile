@@ -23,7 +23,7 @@ run:
 lint:
 	cpplint --filter=-build/include_subdir,-build/include_order ./src/*.{cpp,h}
 
-check-ci:
+check-ci: clean
 	gcil -p
 
 update-translations:

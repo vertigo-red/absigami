@@ -16,11 +16,12 @@
 - MPRIS integration (media keys, lock screen controls)
 - Credential storage via Qt6 Keychain
 - Single instance enforcement
+- i18n with multiple locales, auto-loaded from system locale
 - Adapts to mobile and desktop form factors
 
 ## Dependencies
 
-- Qt6 (Core, Quick, QuickControls2, Widgets, Network, Multimedia, DBus, WebEngine, WebChannel)
+- Qt6 (Core, Quick, QuickControls2, Widgets, Network, Multimedia, DBus, LinguistTools, WebEngine, WebChannel)
 - KF6 Kirigami
 - KF6 Config
 - Qt6 Keychain
@@ -31,6 +32,61 @@
 git clone --recursive https://github.com/Werwolf2517/absigami.git ./absigami && cd $_
 make build
 ```
+
+## Localization
+
+Translation files are located in `locale/` and use Qt's `.ts` / `.qm` format.
+
+### Update `.ts` files from QML sources
+
+```bash
+make update-translations
+```
+
+This runs `lupdate` to sync new or changed `qsTr()` strings into the `.ts` files.
+
+### Translate with Qt Linguist
+
+```bash
+linguist6 locale/absigami_ru.ts
+```
+
+Edit each string and mark it as done. When finished, rebuild:
+
+```bash
+make build
+```
+
+The `.qm` binary files are regenerated automatically during build.
+
+### Add a new locale
+
+1.  Add the locale to `qt_add_translations()` in `CMakeLists.txt`:
+    ```
+    "locale/absigami_de.ts"
+    ```
+2.  Generate the new `.ts` file:
+    ```bash
+    make update-translations
+    ```
+3.  Translate with Qt Linguist:
+    ```bash
+    linguist6 locale/absigami_de.ts
+    ```
+4.  Build to verify:
+    ```bash
+    make build
+    ```
+
+### Submit your translation
+
+1.  Fork the repository on [GitLab](https://gitlab.com/13werwolf13/absigami).
+2.  Commit your `.ts` file changes:
+    ```bash
+    git add locale/absigami_XX.ts
+    git commit -m "Add XX translation"
+    ```
+3.  Push and open a Merge Request.
 
 ## Installation
 
