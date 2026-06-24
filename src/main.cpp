@@ -94,15 +94,32 @@ int main(int argc, char *argv[]) {
     app.setWindowIcon(QIcon(QStringLiteral(":/absigami.svg")));
 
     QTranslator translator;
-    const QStringList uiLanguages = QLocale::system().uiLanguages();
-    for (const QString &locale : uiLanguages) {
-        const QString path =
-            QStringLiteral(":/translations/absigami_%1.qm").arg(locale);
-        if (translator.load(path)) {
-            app.installTranslator(&translator);
-            break;
+    const QString langEnv = qEnvironmentVariable("LANG");
+    if (!langEnv.isEmpty()) {
+        QString l = langEnv.left(langEnv.indexOf(QLatin1Char('.')));
+        l.replace(QLatin1Char('-'), QLatin1Char('_'));
+        QString path =
+            QStringLiteral(":/translations/absigami_%1.qm").arg(l);
+        if (!translator.load(path) && l.size() >= 2) {
+            path = QStringLiteral(":/translations/absigami_%1.qm")
+                       .arg(l.left(2));
+            (void)translator.load(path);
         }
     }
+    if (translator.isEmpty()) {
+        const QStringList uiLanguages = QLocale::system().uiLanguages();
+        for (const QString &locale : uiLanguages) {
+            if (locale.size() >= 2) {
+                const QString path =
+                    QStringLiteral(":/translations/absigami_%1.qm")
+                        .arg(locale.left(2));
+                if (translator.load(path))
+                    break;
+            }
+        }
+    }
+    if (!translator.isEmpty())
+        app.installTranslator(&translator);
 
     SingleInstance instance;
     if (!instance.isPrimary())

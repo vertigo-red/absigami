@@ -107,6 +107,8 @@ qt_add_qml_module(absigami
 qt_add_translations(absigami
     TS_FILES
         ${CMAKE_SOURCE_DIR}/locale/absigami_ru.ts
+        ${CMAKE_SOURCE_DIR}/locale/absigami_uk.ts
+        ${CMAKE_SOURCE_DIR}/locale/absigami_be.ts
     RESOURCE_PREFIX /translations
     LUPDATE_FLAGS -exclude */3rdparty/**
 )
