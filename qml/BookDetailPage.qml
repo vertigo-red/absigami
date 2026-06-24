@@ -7,7 +7,7 @@ import "BookUtils.js" as U
 
 Kirigami.ScrollablePage {
     id: page
-    title: bookName || "Book"
+    title: bookName || qsTr("Book")
 
     property string bookId: ""
     property string libraryId: ""
@@ -106,7 +106,7 @@ Kirigami.ScrollablePage {
 
                     Controls.Label {
                         id: seriesLabel
-                        text: "Series: " + seriesName
+                        text: qsTr("Series: %1").arg(seriesName)
                         color: Kirigami.Theme.disabledTextColor
                         font.italic: true
                         anchors.centerIn: parent
@@ -126,7 +126,7 @@ Kirigami.ScrollablePage {
 
                     Controls.Label {
                         id: narratorLabel
-                        text: "Narrated by " + narratorName
+                        text: qsTr("Narrated by %1").arg(narratorName)
                         color: Kirigami.Theme.disabledTextColor
                         anchors.centerIn: parent
                     }
@@ -152,9 +152,9 @@ Kirigami.ScrollablePage {
 
                     Controls.Label {
                         text: {
-                            if (isFinished) return "Finished"
+                            if (isFinished) return qsTr("Finished")
                             if (isEbook) return Math.round(currentPage / totalPages * 100) + "%"
-                            if (liveProgress > 0) return U.formatDuration(liveProgress) + " of " + U.formatDuration(liveDuration)
+                            if (liveProgress > 0) return qsTr("%1 of %2").arg(U.formatDuration(liveProgress)).arg(U.formatDuration(liveDuration))
                             return U.formatDuration(liveDuration)
                         }
                         color: Kirigami.Theme.disabledTextColor
@@ -173,7 +173,7 @@ Kirigami.ScrollablePage {
                     Controls.Button {
                         Layout.fillWidth: true
                         visible: isEbook
-                        text: "Read"
+                        text: qsTr("Read")
                         icon.name: "x-office-document"
                         onClicked: {
                             pageStack.push(Qt.resolvedUrl("EpubReaderPage.qml"), {
@@ -189,10 +189,10 @@ Kirigami.ScrollablePage {
                         Layout.fillWidth: true
                         visible: !isEbook
                         text: {
-                            if (isCurrentBook) return Api.playerEngine.playing ? "Pause" : "Play"
-                            if (isFinished) return "Replay"
-                            if (savedProgress > 0) return "Resume"
-                            return "Play"
+                            if (isCurrentBook) return Api.playerEngine.playing ? qsTr("Pause") : qsTr("Play")
+                            if (isFinished) return qsTr("Replay")
+                            if (savedProgress > 0) return qsTr("Resume")
+                            return qsTr("Play")
                         }
                         icon.name: isCurrentBook ? (Api.playerEngine.playing ? "media-playback-pause" : "media-playback-start") : "media-playback-start"
                         onClicked: {
@@ -211,9 +211,9 @@ Kirigami.ScrollablePage {
                         Controls.Button {
                             id: cacheButton
                             text: {
-                                if (isCaching) return "Downloading..."
-                                if (cacheProgress >= 1.0) return "Remove cache"
-                                return "Cache offline"
+                                if (isCaching) return qsTr("Downloading...")
+                                if (cacheProgress >= 1.0) return qsTr("Remove cache")
+                                return qsTr("Cache offline")
                             }
                             icon.name: {
                                 if (cacheProgress >= 1.0) return "edit-delete"
@@ -245,9 +245,9 @@ Kirigami.ScrollablePage {
                         horizontalAlignment: Qt.AlignHCenter
                         text: {
                             if (isCaching && cacheProgress < 1.0)
-                                return Math.round(cacheProgress * trackCount) + " / " + trackCount + (isEbook ? " files" : " tracks")
+                                return Math.round(cacheProgress * trackCount) + " / " + trackCount + (isEbook ? qsTr(" files") : qsTr(" tracks"))
                             if (cacheProgress >= 1.0)
-                                return "Cached offline"
+                                return qsTr("Cached offline")
                             return ""
                         }
                         color: Kirigami.Theme.disabledTextColor
@@ -261,7 +261,7 @@ Kirigami.ScrollablePage {
                         visible: bookId !== ""
 
                         Controls.Button {
-                            text: "Open in Web"
+                            text: qsTr("Open in Web")
                             icon.name: "globe"
                             Layout.fillWidth: true
                             onClicked: Qt.openUrlExternally(Api.serverUrl + Api.webPath + "/item/" + bookId)
@@ -277,7 +277,7 @@ Kirigami.ScrollablePage {
             spacing: Kirigami.Units.smallSpacing
 
             Controls.Label {
-                text: "Genres:"
+                text: qsTr("Genres:")
                 color: Kirigami.Theme.disabledTextColor
             }
 
@@ -295,16 +295,16 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: publishYear !== "" || publisher !== "" || language !== "" || isbn !== ""
 
-            Controls.Label { text: "Published:"; color: Kirigami.Theme.disabledTextColor; visible: publishYear !== "" }
+            Controls.Label { text: qsTr("Published:"); color: Kirigami.Theme.disabledTextColor; visible: publishYear !== "" }
             Controls.Label { text: publishYear; visible: publishYear !== "" }
 
-            Controls.Label { text: "Publisher:"; color: Kirigami.Theme.disabledTextColor; visible: publisher !== "" }
+            Controls.Label { text: qsTr("Publisher:"); color: Kirigami.Theme.disabledTextColor; visible: publisher !== "" }
             Controls.Label { text: publisher; visible: publisher !== "" }
 
-            Controls.Label { text: "Language:"; color: Kirigami.Theme.disabledTextColor; visible: language !== "" }
+            Controls.Label { text: qsTr("Language:"); color: Kirigami.Theme.disabledTextColor; visible: language !== "" }
             Controls.Label { text: language; visible: language !== "" }
 
-            Controls.Label { text: "ISBN:"; color: Kirigami.Theme.disabledTextColor; visible: isbn !== "" }
+            Controls.Label { text: qsTr("ISBN:"); color: Kirigami.Theme.disabledTextColor; visible: isbn !== "" }
             Controls.Label { text: isbn; visible: isbn !== "" }
         }
 
@@ -317,7 +317,7 @@ Kirigami.ScrollablePage {
 
         Kirigami.Heading {
             level: 3
-            text: isEbook ? "Files" : "Tracks"
+            text: isEbook ? qsTr("Files") : qsTr("Tracks")
             visible: tracksModel.count > 0
         }
 
@@ -331,7 +331,7 @@ Kirigami.ScrollablePage {
                 contentItem: RowLayout {
                     spacing: Kirigami.Units.smallSpacing
                     Controls.Label {
-                        text: model.title || (isEbook ? "Ebook " + (index + 1) : "Track " + (index + 1))
+                        text: model.title || (isEbook ? qsTr("Ebook %1").arg(index + 1) : qsTr("Track %1").arg(index + 1))
                         elide: Text.ElideRight
                         Layout.fillWidth: true
                     }
@@ -359,7 +359,7 @@ Kirigami.ScrollablePage {
                                 eng.currentAuthor = bookAuthor
                                 eng.currentArtUrl = Api.coverUrl(bookId)
                                 eng.setBookInfo(bookName, index, trackDurationsMs)
-                                eng.currentTrackName = model.title || "Track " + (index + 1)
+                                eng.currentTrackName = model.title || qsTr("Track %1").arg(index + 1)
                                 eng.source = Api.playbackUrl(bookId, index)
                                 eng.play()
                             }

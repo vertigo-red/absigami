@@ -50,7 +50,7 @@ Kirigami.AbstractCard {
             spacing: Kirigami.Units.smallSpacing
 
             Controls.Label {
-                text: bookName || "(untitled)"
+                text: bookName || qsTr("(untitled)")
                 font.weight: Font.Bold
                 elide: Text.ElideRight
                 Layout.fillWidth: true
@@ -66,7 +66,7 @@ Kirigami.AbstractCard {
             }
 
             Controls.Label {
-                text: bookAuthor || "Unknown author"
+                text: bookAuthor || qsTr("Unknown author")
                 color: Kirigami.Theme.disabledTextColor
                 elide: Text.ElideRight
                 Layout.fillWidth: true

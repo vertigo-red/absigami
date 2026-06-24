@@ -95,7 +95,7 @@ Controls.Control {
             Item { Layout.fillWidth: true }
 
             Controls.ToolButton {
-                text: "-10"
+                text: qsTr("-10")
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
                 enabled: !root.playerLocked
@@ -117,7 +117,7 @@ Controls.Control {
             }
 
             Controls.ToolButton {
-                text: "+10"
+                text: qsTr("+10")
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
                 enabled: !root.playerLocked

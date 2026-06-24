@@ -7,7 +7,7 @@ import abs 1.0
 
 Kirigami.Page {
     id: root
-    title: "SSO Login"
+    title: qsTr("SSO Login")
 
     property string serverUrl: ""
     property string webPath: ""
@@ -133,13 +133,13 @@ Kirigami.Page {
             anchors.fill: parent
             Controls.ToolButton {
                 icon.name: "go-previous"
-                text: "Back"
+                text: qsTr("Back")
                 display: Controls.AbstractButton.TextBesideIcon
                 onClicked: pageStack.pop()
             }
             Item { Layout.fillWidth: true }
             Controls.Label {
-                text: "Sign in with your OpenID provider"
+                text: qsTr("Sign in with your OpenID provider")
                 color: Kirigami.Theme.disabledTextColor
             }
             Item { Layout.fillWidth: true }

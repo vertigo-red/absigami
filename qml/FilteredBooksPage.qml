@@ -36,7 +36,7 @@ Kirigami.ScrollablePage {
         Kirigami.PlaceholderMessage {
             anchors.centerIn: parent
             visible: filteredModel.count === 0
-            text: "No books"
+            text: qsTr("No books")
         }
     }
 

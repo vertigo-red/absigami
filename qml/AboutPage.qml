@@ -4,7 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 Kirigami.ScrollablePage {
-    title: "About"
+    title: qsTr("About")
 
     ColumnLayout {
         width: Math.min(parent.width - Kirigami.Units.gridUnit * 4,
@@ -15,7 +15,7 @@ Kirigami.ScrollablePage {
         Item { height: Kirigami.Units.largeSpacing; width: 1 }
 
         Kirigami.Heading {
-            text: "Absigami"
+            text: qsTr("Absigami")
             level: 1
             Layout.alignment: Qt.AlignHCenter
         }
@@ -29,19 +29,19 @@ Kirigami.ScrollablePage {
         Item { height: Kirigami.Units.smallSpacing; width: 1 }
 
         Controls.Label {
-            text: "\u00A9 2026 Markov Dmitry Mikhailovich"
+            text: qsTr("\u00A9 2026 Markov Dmitry Mikhailovich")
             Layout.alignment: Qt.AlignHCenter
             opacity: 0.6
         }
 
         Kirigami.UrlButton {
-            text: "https://gitlab.com/13werwolf13/absigami"
+            text: qsTr("https://gitlab.com/13werwolf13/absigami")
             url: "https://gitlab.com/13werwolf13/absigami"
             Layout.alignment: Qt.AlignHCenter
         }
 
         Controls.Label {
-            text: "Licensed under the GNU General Public License v3"
+            text: qsTr("Licensed under the GNU General Public License v3")
             Layout.alignment: Qt.AlignHCenter
             opacity: 0.6
         }
@@ -51,7 +51,7 @@ Kirigami.ScrollablePage {
         Kirigami.Separator { Layout.fillWidth: true }
 
         Kirigami.Heading {
-            text: "Dependencies"
+            text: qsTr("Dependencies")
             level: 3
             leftPadding: Kirigami.Units.largeSpacing
             topPadding: Kirigami.Units.largeSpacing

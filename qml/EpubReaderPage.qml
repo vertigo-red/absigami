@@ -54,7 +54,7 @@ Kirigami.Page {
     actions: [
         Kirigami.Action {
             icon.name: "document-save"
-            text: "Update progress"
+            text: qsTr("Update progress")
             onTriggered: syncProgress()
         }
     ]
@@ -104,7 +104,7 @@ Kirigami.Page {
             visible: !loadingReader
 
             Controls.Button {
-                text: "<"
+                text: qsTr("<")
                 onClicked: {
                     webView.runJavaScript("window.prev()")
                 }
@@ -122,7 +122,7 @@ Kirigami.Page {
             }
 
             Controls.Button {
-                text: ">"
+                text: qsTr(">")
                 onClicked: {
                     webView.runJavaScript("window.next()")
                 }
@@ -137,7 +137,7 @@ Kirigami.Page {
             Item { Layout.fillWidth: true }
 
             Controls.Button {
-                text: "Mark finished"
+                text: qsTr("Mark finished")
                 onClicked: {
                     fraction = 1.0
                     Api.updateProgress(bookId, 0, 0, 1, 100, 100)

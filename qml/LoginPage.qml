@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import abs 1.0
 
 Kirigami.ScrollablePage {
-    title: "Login"
+    title: qsTr("Login")
 
     property string errorMessage: ""
     property bool checkingServer: false
@@ -40,7 +40,7 @@ Kirigami.ScrollablePage {
         spacing: Kirigami.Units.smallSpacing
 
         Kirigami.Heading {
-            text: "Absigami"
+            text: qsTr("Absigami")
             level: 1
             Layout.alignment: Qt.AlignHCenter
         }
@@ -53,7 +53,7 @@ Kirigami.ScrollablePage {
 
         Kirigami.ActionTextField {
             id: urlField
-            placeholderText: "https://server.audiobookshelf.com"
+            placeholderText: qsTr("https://server.audiobookshelf.com")
             text: Settings.serverUrl || "https://demo.audiobookshelf.com"
             Layout.fillWidth: true
             enabled: !loggingIn
@@ -78,7 +78,7 @@ Kirigami.ScrollablePage {
 
         Kirigami.ActionTextField {
             id: userField
-            placeholderText: "Username"
+            placeholderText: qsTr("Username")
             text: Settings.username || ""
             Layout.fillWidth: true
             enabled: serverVerified && !loggingIn && localEnabled
@@ -94,7 +94,7 @@ Kirigami.ScrollablePage {
 
         Kirigami.PasswordField {
             id: passField
-            placeholderText: "Password"
+            placeholderText: qsTr("Password")
             Layout.fillWidth: true
             enabled: serverVerified && !loggingIn && localEnabled
             visible: localEnabled
@@ -123,9 +123,9 @@ Kirigami.ScrollablePage {
 
         Controls.Button {
             id: loginBtn
-            text: checkingServer ? "Connecting..."
-                  : loggingIn ? "Logging in..."
-                  : "Login"
+            text: checkingServer ? qsTr("Connecting...")
+                  : loggingIn ? qsTr("Logging in...")
+                  : qsTr("Login")
             enabled: {
                 if (checkingServer || loggingIn) return false
                 return serverVerified && userField.text !== ""
@@ -150,7 +150,7 @@ Kirigami.ScrollablePage {
 
         Controls.Button {
             id: ssoBtn
-            text: "Login with SSO"
+            text: qsTr("Login with SSO")
             icon.name: "network-connect"
             visible: oidcEnabled && serverVerified
             Layout.fillWidth: true
@@ -173,13 +173,13 @@ Kirigami.ScrollablePage {
         function onPingError(msg) {
             checkingServer = false
             spinner.running = false
-            errorLabel.text = "Server ping failed: " + msg
+            errorLabel.text = qsTr("Server ping failed: %1").arg(msg)
         }
         function onServerStatusFetched(statusData) {
             checkingServer = false
             spinner.running = false
             if (!statusData.isInit) {
-                errorLabel.text = "Server is not initialized"
+                errorLabel.text = qsTr("Server is not initialized")
                 return
             }
             serverVerified = true
@@ -192,7 +192,7 @@ Kirigami.ScrollablePage {
         function onServerStatusError(msg) {
             checkingServer = false
             spinner.running = false
-            errorLabel.text = "Server check failed: " + msg
+            errorLabel.text = qsTr("Server check failed: %1").arg(msg)
         }
         function onCredentialsRestored() {
             spinner.running = true

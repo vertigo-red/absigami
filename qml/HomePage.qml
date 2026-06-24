@@ -7,7 +7,7 @@ import "BookUtils.js" as U
 
 Kirigami.Page {
     id: page
-    title: "Absigami"
+    title: qsTr("Absigami")
 
     property var allItems: []
     property string currentLibraryId: ""
@@ -23,7 +23,7 @@ Kirigami.Page {
     actions: [
         Kirigami.Action {
             icon.name: "edit-find"
-            text: "Search"
+            text: qsTr("Search")
             checkable: true
             checked: searchVisible
             onTriggered: {
@@ -34,7 +34,7 @@ Kirigami.Page {
         },
         Kirigami.Action {
             icon.name: "view-refresh"
-            text: "Sync"
+            text: qsTr("Sync")
             onTriggered: forceSync()
         }
     ]
@@ -92,7 +92,7 @@ Kirigami.Page {
 
             Repeater {
                 model: libModel
-                StyledTabButton { text: model.name || "Library" }
+                StyledTabButton { text: model.name || qsTr("Library") }
             }
 
             onCurrentIndexChanged: {
@@ -138,7 +138,7 @@ Kirigami.Page {
                 Layout.leftMargin: Kirigami.Units.largeSpacing
                 Layout.rightMargin: Kirigami.Units.largeSpacing
                 Layout.topMargin: Kirigami.Units.smallSpacing
-                placeholderText: "Search books, authors, series, collections, playlists..."
+                placeholderText: qsTr("Search books, authors, series, collections, playlists...")
                 onTextChanged: doSearch(text)
             }
 
@@ -160,7 +160,7 @@ Kirigami.Page {
                     Controls.Label {
                         anchors.horizontalCenter: parent.horizontalCenter
                         visible: searchField.text.trim().length === 0
-                        text: "Start typing to search"
+                        text: qsTr("Start typing to search")
                         color: Kirigami.Theme.disabledTextColor
                         topPadding: Kirigami.Units.largeSpacing
                     }
@@ -173,13 +173,13 @@ Kirigami.Page {
                                  && searchAuthorsModel.count === 0
                                  && searchCollectionsModel.count === 0
                                  && searchPlaylistsModel.count === 0
-                        text: "No results found"
+                        text: qsTr("No results found")
                         color: Kirigami.Theme.disabledTextColor
                         topPadding: Kirigami.Units.largeSpacing
                     }
 
                     Kirigami.Heading {
-                        text: "Books"
+                        text: qsTr("Books")
                         level: 3
                         visible: searchBooksModel.count > 0
                         topPadding: Kirigami.Units.largeSpacing
@@ -194,7 +194,7 @@ Kirigami.Page {
                     }
 
                     Kirigami.Heading {
-                        text: "Series"
+                        text: qsTr("Series")
                         level: 3
                         visible: searchSeriesModel.count > 0
                         topPadding: Kirigami.Units.largeSpacing
@@ -211,13 +211,13 @@ Kirigami.Page {
                                 Layout.rightMargin: Kirigami.Units.largeSpacing
                                 spacing: Kirigami.Units.smallSpacing
                                 Controls.Label {
-                                    text: model.name || "(unnamed series)"
+                                    text: model.name || qsTr("(unnamed series)")
                                     font.weight: Font.Bold
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
                                 Controls.Label {
-                                    text: model.count === 1 ? "1 book" : model.count + " books"
+                                    text: qsTr("%n book(s)", "", model.count)
                                     color: Kirigami.Theme.disabledTextColor
                                     Layout.fillWidth: true
                                 }
@@ -240,7 +240,7 @@ Kirigami.Page {
                     }
 
                     Kirigami.Heading {
-                        text: "Playlists"
+                        text: qsTr("Playlists")
                         level: 3
                         visible: searchPlaylistsModel.count > 0
                         topPadding: Kirigami.Units.largeSpacing
@@ -257,13 +257,13 @@ Kirigami.Page {
                                 Layout.rightMargin: Kirigami.Units.largeSpacing
                                 spacing: Kirigami.Units.smallSpacing
                                 Controls.Label {
-                                    text: model.name || "(unnamed playlist)"
+                                    text: model.name || qsTr("(unnamed playlist)")
                                     font.weight: Font.Bold
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
                                 Controls.Label {
-                                    text: model.count === 1 ? "1 item" : model.count + " items"
+                                    text: qsTr("%n item(s)", "", model.count)
                                     color: Kirigami.Theme.disabledTextColor
                                     Layout.fillWidth: true
                                 }
@@ -307,7 +307,7 @@ Kirigami.Page {
                     Layout.fillHeight: true
 
                     Kirigami.Heading {
-                        text: "Started Books"
+                        text: qsTr("Started Books")
                         level: 2
                         topPadding: Kirigami.Units.largeSpacing
                         leftPadding: Kirigami.Units.largeSpacing
@@ -343,7 +343,7 @@ Kirigami.Page {
                     Item { height: Kirigami.Units.largeSpacing; width: parent.width }
 
                     Kirigami.Heading {
-                        text: "Series with Unstarted Books"
+                        text: qsTr("Series with Unstarted Books")
                         level: 2
                         leftPadding: Kirigami.Units.largeSpacing
                         rightPadding: Kirigami.Units.largeSpacing
@@ -361,13 +361,13 @@ Kirigami.Page {
                                 Layout.rightMargin: Kirigami.Units.largeSpacing
                                 spacing: Kirigami.Units.smallSpacing
                                 Controls.Label {
-                                    text: model.name || "(unnamed series)"
+                                    text: model.name || qsTr("(unnamed series)")
                                     font.weight: Font.Bold
                                     elide: Text.ElideRight
                                     Layout.fillWidth: true
                                 }
                                 Controls.Label {
-                                    text: model.startedCount + " / " + model.count + " books"
+                                    text: qsTr("%1 / %2 books").arg(model.startedCount).arg(model.count)
                                     color: Kirigami.Theme.disabledTextColor
                                     Layout.fillWidth: true
                                 }
@@ -400,7 +400,7 @@ Kirigami.Page {
                         Layout.fillWidth: true
                         Layout.alignment: Qt.AlignHCenter
                         visible: inProgressBooksModel.count === 0 && inProgressSeriesModel.count === 0
-                        text: "No in-progress books"
+                        text: qsTr("No in-progress books")
                     }
                 }
 
@@ -411,7 +411,7 @@ Kirigami.Page {
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
                     visible: bookModel.count === 0
-                    text: "No books in this library"
+                    text: qsTr("No books in this library")
                 }
             }
 
@@ -424,13 +424,13 @@ Kirigami.Page {
                         Layout.rightMargin: Kirigami.Units.largeSpacing
                         spacing: Kirigami.Units.smallSpacing
                         Controls.Label {
-                            text: model.name || "(unnamed series)"
+                            text: model.name || qsTr("(unnamed series)")
                             font.weight: Font.Bold
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                         Controls.Label {
-                            text: model.count === 1 ? "1 book" : model.count + " books"
+                            text: qsTr("%n book(s)", "", model.count)
                             color: Kirigami.Theme.disabledTextColor
                             Layout.fillWidth: true
                         }
@@ -459,7 +459,7 @@ Kirigami.Page {
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
                     visible: seriesModel.count === 0
-                    text: "No series"
+                    text: qsTr("No series")
                 }
             }
 
@@ -472,13 +472,13 @@ Kirigami.Page {
                         Layout.rightMargin: Kirigami.Units.largeSpacing
                         spacing: Kirigami.Units.smallSpacing
                         Controls.Label {
-                            text: model.name || "(unknown author)"
+                            text: model.name || qsTr("(unknown author)")
                             font.weight: Font.Bold
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                         Controls.Label {
-                            text: model.count === 1 ? "1 book" : model.count + " books"
+                            text: qsTr("%n book(s)", "", model.count)
                             color: Kirigami.Theme.disabledTextColor
                             Layout.fillWidth: true
                         }
@@ -507,7 +507,7 @@ Kirigami.Page {
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
                     visible: authorModel.count === 0
-                    text: "No authors"
+                    text: qsTr("No authors")
                 }
             }
 
@@ -520,13 +520,13 @@ Kirigami.Page {
                         Layout.rightMargin: Kirigami.Units.largeSpacing
                         spacing: Kirigami.Units.smallSpacing
                         Controls.Label {
-                            text: model.name || "(unnamed collection)"
+                            text: model.name || qsTr("(unnamed collection)")
                             font.weight: Font.Bold
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                         Controls.Label {
-                            text: model.bookCount === 1 ? "1 book" : model.bookCount + " books"
+                            text: qsTr("%n book(s)", "", model.bookCount)
                             color: Kirigami.Theme.disabledTextColor
                             Layout.fillWidth: true
                         }
@@ -549,7 +549,7 @@ Kirigami.Page {
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
                     visible: collectionsModel.count === 0
-                    text: "No collections"
+                    text: qsTr("No collections")
                 }
             }
 
@@ -562,13 +562,13 @@ Kirigami.Page {
                         Layout.rightMargin: Kirigami.Units.largeSpacing
                         spacing: Kirigami.Units.smallSpacing
                         Controls.Label {
-                            text: model.name || "(unnamed playlist)"
+                            text: model.name || qsTr("(unnamed playlist)")
                             font.weight: Font.Bold
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                         Controls.Label {
-                            text: model.count === 1 ? "1 item" : model.count + " items"
+                            text: qsTr("%n item(s)", "", model.count)
                             color: Kirigami.Theme.disabledTextColor
                             Layout.fillWidth: true
                         }
@@ -592,7 +592,7 @@ Kirigami.Page {
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
                     visible: playlistModel.count === 0
-                    text: "No playlists"
+                    text: qsTr("No playlists")
                 }
         }
             Kirigami.CardsListView {
@@ -604,13 +604,13 @@ Kirigami.Page {
                         Layout.rightMargin: Kirigami.Units.largeSpacing
                         spacing: Kirigami.Units.smallSpacing
                         Controls.Label {
-                            text: model.name || "(unknown narrator)"
+                            text: model.name || qsTr("(unknown narrator)")
                             font.weight: Font.Bold
                             elide: Text.ElideRight
                             Layout.fillWidth: true
                         }
                         Controls.Label {
-                            text: model.count === 1 ? "1 book" : model.count + " books"
+                            text: qsTr("%n book(s)", "", model.count)
                             color: Kirigami.Theme.disabledTextColor
                             Layout.fillWidth: true
                         }
@@ -635,7 +635,7 @@ Kirigami.Page {
                 Kirigami.PlaceholderMessage {
                     anchors.centerIn: parent
                     visible: narratorModel.count === 0
-                    text: "No narrators"
+                    text: qsTr("No narrators")
                 }
             }
             }
@@ -871,14 +871,14 @@ Kirigami.Page {
     function rebuildContentTabModel() {
         var prevIndex = contentTabs.currentIndex
         contentTabModel.clear()
-        contentTabModel.append({ text: "In Progress", iconName: "media-playback-start" })
-        contentTabModel.append({ text: "All", iconName: "view-list-details" })
-        contentTabModel.append({ text: "Series", iconName: "view-list-tree" })
-        contentTabModel.append({ text: "Authors", iconName: "user-properties" })
-        contentTabModel.append({ text: "Collections", iconName: "folder" })
+        contentTabModel.append({ text: qsTr("In Progress"), iconName: "media-playback-start" })
+        contentTabModel.append({ text: qsTr("All"), iconName: "view-list-details" })
+        contentTabModel.append({ text: qsTr("Series"), iconName: "view-list-tree" })
+        contentTabModel.append({ text: qsTr("Authors"), iconName: "user-properties" })
+        contentTabModel.append({ text: qsTr("Collections"), iconName: "folder" })
         if (isAudiobookLibrary) {
-            contentTabModel.append({ text: "Playlists", iconName: "media-playlist-shuffle" })
-            contentTabModel.append({ text: "Narrators", iconName: "view-media-artist" })
+            contentTabModel.append({ text: qsTr("Playlists"), iconName: "media-playlist-shuffle" })
+            contentTabModel.append({ text: qsTr("Narrators"), iconName: "view-media-artist" })
         }
         if (prevIndex >= 0 && prevIndex < contentTabModel.count)
             contentTabs.currentIndex = prevIndex

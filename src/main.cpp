@@ -9,6 +9,8 @@
 
 #include <QApplication>
 #include <QIcon>
+#include <QLocale>
+#include <QTranslator>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QQmlApplicationEngine>
@@ -90,6 +92,17 @@ int main(int argc, char *argv[]) {
     app.setOrganizationName(QStringLiteral("absigami"));
     app.setApplicationName(QStringLiteral("absigami"));
     app.setWindowIcon(QIcon(QStringLiteral(":/absigami.svg")));
+
+    QTranslator translator;
+    const QStringList uiLanguages = QLocale::system().uiLanguages();
+    for (const QString &locale : uiLanguages) {
+        const QString path =
+            QStringLiteral(":/translations/absigami_%1.qm").arg(locale);
+        if (translator.load(path)) {
+            app.installTranslator(&translator);
+            break;
+        }
+    }
 
     SingleInstance instance;
     if (!instance.isPrimary())

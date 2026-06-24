@@ -6,7 +6,7 @@ import abs 1.0
 
 Kirigami.ApplicationWindow {
     id: root
-    title: "Absigami"
+        title: qsTr("Absigami")
     width: 480; height: 720; minimumWidth: 360; minimumHeight: 480
     visible: true
 
@@ -32,7 +32,7 @@ Kirigami.ApplicationWindow {
 
     globalDrawer: Kirigami.GlobalDrawer {
         id: drawer
-        title: "Absigami"
+    title: qsTr("Absigami")
         width: Kirigami.Units.gridUnit * 18
 
         ColumnLayout {
@@ -42,7 +42,7 @@ Kirigami.ApplicationWindow {
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
             Kirigami.Heading {
-                text: "Absigami"
+                text: qsTr("Absigami")
                 level: 2
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
@@ -53,7 +53,7 @@ Kirigami.ApplicationWindow {
             Controls.Label {
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
-                text: "User: " + Api.username
+                text: qsTr("User: %1").arg(Api.username)
                 font.weight: Font.Bold
                 elide: Text.ElideRight
                 visible: Api.loggedIn
@@ -62,7 +62,7 @@ Kirigami.ApplicationWindow {
             Controls.Label {
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
-                text: "Server: " + Api.serverUrl
+                text: qsTr("Server: %1").arg(Api.serverUrl)
                 elide: Text.ElideRight
                 color: Kirigami.Theme.disabledTextColor
                 visible: Api.loggedIn
@@ -77,7 +77,7 @@ Kirigami.ApplicationWindow {
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
             Kirigami.Heading {
-                text: "Settings"
+                text: qsTr("Settings")
                 level: 3
                 leftPadding: Kirigami.Units.largeSpacing
                 topPadding: Kirigami.Units.largeSpacing
@@ -101,7 +101,7 @@ Kirigami.ApplicationWindow {
                 spacing: Kirigami.Units.smallSpacing
 
                 Controls.Label {
-                    text: "Sync interval:"
+                    text: qsTr("Sync interval:")
                 }
 
                 Controls.SpinBox {
@@ -118,7 +118,7 @@ Kirigami.ApplicationWindow {
                 }
 
                 Controls.Label {
-                    text: "sec"
+                    text: qsTr("sec")
                     font.bold: settingsState.intervalDirty
                 }
             }
@@ -130,7 +130,7 @@ Kirigami.ApplicationWindow {
                 spacing: Kirigami.Units.smallSpacing
 
                 Controls.Label {
-                    text: "Progress interval:"
+                    text: qsTr("Progress interval:")
                 }
 
                 Controls.SpinBox {
@@ -147,7 +147,7 @@ Kirigami.ApplicationWindow {
                 }
 
                 Controls.Label {
-                    text: "sec"
+                    text: qsTr("sec")
                     font.bold: settingsState.progressIntervalDirty
                 }
             }
@@ -157,7 +157,7 @@ Kirigami.ApplicationWindow {
             Kirigami.Separator { Layout.fillWidth: true }
 
             Kirigami.Heading {
-                text: "Player"
+                text: qsTr("Player")
                 level: 3
                 leftPadding: Kirigami.Units.largeSpacing
                 topPadding: Kirigami.Units.largeSpacing
@@ -166,7 +166,7 @@ Kirigami.ApplicationWindow {
 
             Controls.CheckBox {
                 id: playerLockCheck
-                text: "Lock player controls (except play/pause)"
+                text: qsTr("Lock player controls (except play/pause)")
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
                 Layout.fillWidth: true
@@ -182,7 +182,7 @@ Kirigami.ApplicationWindow {
                 spacing: Kirigami.Units.smallSpacing
 
                 Controls.Button {
-                    text: "Save"
+                    text: qsTr("Save")
                     enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty
                     Layout.fillWidth: true
                     onClicked: {
@@ -203,7 +203,7 @@ Kirigami.ApplicationWindow {
                 }
 
                 Controls.Button {
-                    text: "Reset"
+                    text: qsTr("Reset")
                     onClicked: {
                         intervalSpin.value = 60
                         Api.resetSyncInterval()
@@ -223,7 +223,7 @@ Kirigami.ApplicationWindow {
             Kirigami.Separator { Layout.fillWidth: true }
 
             Kirigami.Heading {
-                text: "Media Cache"
+                text: qsTr("Media Cache")
                 level: 3
                 leftPadding: Kirigami.Units.largeSpacing
                 topPadding: Kirigami.Units.largeSpacing
@@ -231,7 +231,7 @@ Kirigami.ApplicationWindow {
             }
 
             Controls.Label {
-                text: "Cached: " + formatBytes(Api.mediaCacheSize)
+                text: qsTr("Cached: %1").arg(formatBytes(Api.mediaCacheSize))
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
                 color: Kirigami.Theme.disabledTextColor
@@ -245,7 +245,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     icon.name: "edit-delete"
-                    text: "Clear Cache"
+                    text: qsTr("Clear Cache")
                     Layout.fillWidth: true
                     onClicked: {
                         Api.clearMediaCache()
@@ -261,7 +261,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     icon.name: "media-playback-stop"
-                    text: "Clear Finished Cache"
+                    text: qsTr("Clear Finished Cache")
                     Layout.fillWidth: true
                     onClicked: {
                         Api.clearFinishedMediaCache()
@@ -274,7 +274,7 @@ Kirigami.ApplicationWindow {
             Kirigami.Separator { Layout.fillWidth: true }
 
             Kirigami.Heading {
-                text: "Account"
+                text: qsTr("Account")
                 level: 3
                 leftPadding: Kirigami.Units.largeSpacing
                 topPadding: Kirigami.Units.largeSpacing
@@ -289,7 +289,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     icon.name: "system-log-out"
-                    text: "Logout"
+                    text: qsTr("Logout")
                     Layout.fillWidth: true
                     onClicked: {
                         drawer.close()
@@ -315,7 +315,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     icon.name: "help-about"
-                    text: "About"
+                    text: qsTr("About")
                     Layout.fillWidth: true
                     onClicked: {
                         drawer.close()

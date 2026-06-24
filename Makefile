@@ -1,7 +1,7 @@
 PREFIX = $(or $(patsubst %,/usr,$(RPM_BUILD_ROOT)),/usr/local)
 DATADIR = $(PREFIX)/share
 
-.PHONY: all clean build install run lint release check-ci
+.PHONY: all clean build install run lint release check-ci update-translations
 
 all: clean build
 
@@ -25,6 +25,9 @@ lint:
 
 check-ci:
 	gcil -p
+
+update-translations:
+	cmake --build build --target absigami_lupdate
 
 release:
 	@echo "Previous version: $$(git tag | sort --version-sort | tail -n 1)"; \

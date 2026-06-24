@@ -41,7 +41,7 @@ Kirigami.Page {
     actions: [
         Kirigami.Action {
             icon.name: "document-save"
-            text: "Update progress"
+            text: qsTr("Update progress")
             onTriggered: syncProgress()
         }
     ]
@@ -58,7 +58,7 @@ Kirigami.Page {
             Repeater {
                 model: ebookFileUrls
                 Controls.TabButton {
-                    text: "File " + (index + 1)
+                    text: qsTr("File %1").arg(index + 1)
                     width: implicitWidth
                 }
             }
@@ -85,7 +85,7 @@ Kirigami.Page {
             visible: totalPages > 0
 
             Controls.Button {
-                text: "<"
+                text: qsTr("<")
                 onClicked: {
                     if (currentPage > 1) {
                         currentPage--
@@ -116,7 +116,7 @@ Kirigami.Page {
             }
 
             Controls.Button {
-                text: ">"
+                text: qsTr(">")
                 onClicked: {
                     if (currentPage < totalPages) {
                         currentPage++
@@ -128,7 +128,7 @@ Kirigami.Page {
             Item { Layout.fillWidth: true }
 
             Controls.Button {
-                text: "Mark finished"
+                text: qsTr("Mark finished")
                 onClicked: {
                     currentPage = totalPages
                     Api.updateProgress(bookId, 0, 0, 1, currentPage, totalPages)

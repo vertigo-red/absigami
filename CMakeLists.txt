@@ -24,6 +24,8 @@ find_package(Qt6WebEngineQuick REQUIRED)
 find_package(KF6Kirigami REQUIRED)
 find_package(KF6Config REQUIRED)
 
+find_package(Qt6LinguistTools)
+
 qt_standard_project_setup()
 
 set(ABOUT_DEPS "")
@@ -100,6 +102,13 @@ qt_add_qml_module(absigami
         qml/AboutPage.qml
         qml/EpubReaderPage.qml
         qml/OidcAuthPage.qml
+)
+
+qt_add_translations(absigami
+    TS_FILES
+        ${CMAKE_SOURCE_DIR}/locale/absigami_ru.ts
+    RESOURCE_PREFIX /translations
+    LUPDATE_FLAGS -exclude */3rdparty/**
 )
 
 target_link_libraries(absigami
