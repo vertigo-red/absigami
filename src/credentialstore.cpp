@@ -1,6 +1,6 @@
 // Copyright 2026 Markov Dmitry Mikhailovich
 
-#include "wallet.h"
+#include "credentialstore.h"
 
 #include <qt6keychain/keychain.h>
 
@@ -10,7 +10,7 @@
 static const char *SERVICE = "absigami";
 static const char *KEY_DATA = "credentials";
 
-void Wallet::save(const QString &serverUrl,
+void CredentialStore::save(const QString &serverUrl,
                   const QString &username,
                   const QString &token,
                   const QString &refreshToken) {
@@ -39,7 +39,7 @@ void Wallet::save(const QString &serverUrl,
     job->start();
 }
 
-void Wallet::load() {
+void CredentialStore::load() {
     auto *job = new QKeychain::ReadPasswordJob(
         QString::fromLatin1(SERVICE));
     job->setKey(QString::fromLatin1(KEY_DATA));
@@ -82,7 +82,7 @@ void Wallet::load() {
     job->start();
 }
 
-void Wallet::clear() {
+void CredentialStore::clear() {
     auto *job = new QKeychain::DeletePasswordJob(
         QString::fromLatin1(SERVICE));
     job->setKey(QString::fromLatin1(KEY_DATA));

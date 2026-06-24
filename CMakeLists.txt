@@ -80,7 +80,7 @@ qt_add_executable(absigami
     src/jsoncache.cpp
     src/mediacache.cpp
     src/mprisplayer.cpp
-    src/wallet.cpp
+    src/credentialstore.cpp
 )
 target_include_directories(absigami PRIVATE ${CMAKE_BINARY_DIR})
 

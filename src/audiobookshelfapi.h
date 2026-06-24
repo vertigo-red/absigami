@@ -14,7 +14,7 @@ class BookServer;
 class JsonCache;
 class MediaCache;
 class QTimer;
-class Wallet;
+class CredentialStore;
 
 class AudiobookshelfApi : public QObject {
     Q_OBJECT
@@ -235,7 +235,7 @@ class AudiobookshelfApi : public QObject {
     QMap<QString, QStringList> m_ebookInos;
     QVariantList m_userProgress;
     QVariantList m_currentLibraryItems;
-    Wallet *m_wallet;
+    CredentialStore *m_credentialStore;
     BookServer *m_bookServer = nullptr;
     bool m_oidcAvailable = false;
     QString m_sessionId;

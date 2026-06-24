@@ -13,7 +13,7 @@ struct Credentials {
     bool valid = false;
 };
 
-class Wallet : public QObject {
+class CredentialStore : public QObject {
     Q_OBJECT
 
  public:

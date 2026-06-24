@@ -24,7 +24,7 @@
 
 #include "jsoncache.h"
 #include "mediacache.h"
-#include "wallet.h"
+#include "credentialstore.h"
 
 AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     : QObject(parent)
@@ -32,7 +32,7 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     , m_cache(new JsonCache(this))
     , m_mediaCache(new MediaCache(this))
     , m_syncTimer(new QTimer(this))
-    , m_wallet(new Wallet(this))
+    , m_credentialStore(new CredentialStore(this))
     , m_syncInterval(60)
     , m_progressInterval(30)
     , m_playerLocked(false) {
@@ -560,7 +560,7 @@ void AudiobookshelfApi::refreshToken() {
             m_refreshToken = user[
                 QStringLiteral("refreshToken")].toString();
             if (!m_token.isEmpty()) {
-                m_wallet->save(
+                m_credentialStore->save(
                     m_serverUrl, m_username,
                     m_token, m_refreshToken);
                 emit loggedInChanged();
@@ -596,13 +596,14 @@ void AudiobookshelfApi::authorize() {
 }
 
 void AudiobookshelfApi::persistCredentials() {
-    m_wallet->save(
+    m_credentialStore->save(
         m_serverUrl, m_username, m_token, m_refreshToken);
 }
 
 void AudiobookshelfApi::restoreCredentials() {
     auto conn = std::make_shared<QMetaObject::Connection>();
-    *conn = connect(m_wallet, &Wallet::credentialsLoaded, this,
+    *conn = connect(m_credentialStore,
+        &CredentialStore::credentialsLoaded, this,
         [this, conn](const Credentials &c) {
             disconnect(*conn);
             if (!c.valid)
@@ -614,11 +615,11 @@ void AudiobookshelfApi::restoreCredentials() {
             emit loggedInChanged();
             emit credentialsRestored();
         });
-    m_wallet->load();
+    m_credentialStore->load();
 }
 
 void AudiobookshelfApi::clearPersistedCredentials() {
-    m_wallet->clear();
+    m_credentialStore->clear();
 }
 
 void AudiobookshelfApi::startOidcLogin() {
