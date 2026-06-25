@@ -15,29 +15,22 @@ class JsonCache;
 class MediaCache;
 class QTimer;
 class CredentialStore;
+class Settings;
 
 class AudiobookshelfApi : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool loggedIn READ isLoggedIn NOTIFY loggedInChanged)
-    Q_PROPERTY(int progressInterval READ progressInterval
-               WRITE setProgressInterval NOTIFY progressIntervalChanged)
-    Q_PROPERTY(bool playerLocked READ playerLocked
-               WRITE setPlayerLocked NOTIFY playerLockedChanged)
-    Q_PROPERTY(QString serverUrl READ serverUrl NOTIFY serverUrlChanged)
-    Q_PROPERTY(QString webPath READ webPath NOTIFY webPathChanged)
     Q_PROPERTY(QString username READ username NOTIFY loggedInChanged)
     Q_PROPERTY(bool oidcAvailable READ oidcAvailable
                NOTIFY oidcAvailableChanged)
 
  public:
-    explicit AudiobookshelfApi(QObject *parent = nullptr);
+    explicit AudiobookshelfApi(Settings *settings,
+                              QObject *parent = nullptr);
 
     bool isLoggedIn() const;
     bool oidcAvailable() const { return m_oidcAvailable; }
     QString username() const { return m_username; }
-
-    QString serverUrl() const { return m_serverUrl; }
-    QString webPath() const { return m_webPath; }
 
     Q_INVOKABLE void setServerUrl(const QString &url);
     Q_INVOKABLE void setWebPath(const QString &path);
@@ -115,23 +108,9 @@ class AudiobookshelfApi : public QObject {
     Q_PROPERTY(int mediaCacheSize READ mediaCacheSize
                NOTIFY mediaCacheSizeChanged)
     int mediaCacheSize() const;
-    Q_INVOKABLE int savedSyncInterval() const;
-    int progressInterval() const;
-    Q_INVOKABLE int savedProgressInterval() const;
 
     Q_INVOKABLE void setCurrentLibraryId(
         const QString &id);
-    Q_INVOKABLE void setSyncInterval(int seconds);
-    Q_INVOKABLE void saveSyncInterval();
-    Q_INVOKABLE void resetSyncInterval();
-    Q_INVOKABLE void setProgressInterval(int seconds);
-    Q_INVOKABLE void saveProgressInterval();
-    Q_INVOKABLE void resetProgressInterval();
-    Q_INVOKABLE void setPlayerLocked(bool locked);
-    bool playerLocked() const;
-    Q_INVOKABLE bool savedPlayerLocked() const;
-    Q_INVOKABLE void savePlayerLocked();
-    Q_INVOKABLE void resetPlayerLocked();
     Q_INVOKABLE void startAutoSync();
     Q_INVOKABLE void stopAutoSync();
     Q_INVOKABLE void refreshUserProgress();
@@ -175,11 +154,7 @@ class AudiobookshelfApi : public QObject {
     void userProgressData(const QVariantList &progressData);
     void requestError(const QString &message);
     void loggedInChanged();
-    void progressIntervalChanged();
     void playerEngineChanged();
-    void playerLockedChanged();
-    void serverUrlChanged();
-    void webPathChanged();
     void credentialsRestored();
     void oidcAvailableChanged();
     void sessionStarted(const QString &sessionId);
@@ -213,10 +188,10 @@ class AudiobookshelfApi : public QObject {
     QVariantList jsonArrayToVariantList(
         const QJsonArray &arr) const;
     void setUserProgress(const QJsonArray &arr);
-    QString deviceId() const;
 
     QString cacheKey(const QString &path) const;
 
+    Settings *m_settings;
     QNetworkAccessManager *m_nam;
     JsonCache *m_cache;
     MediaCache *m_mediaCache;
@@ -228,9 +203,6 @@ class AudiobookshelfApi : public QObject {
     QString m_refreshToken;
     QString m_username;
     QString m_currentLibraryId;
-    int m_syncInterval;
-    int m_progressInterval;
-    bool m_playerLocked;
     QMap<QString, QStringList> m_trackInos;
     QMap<QString, QStringList> m_ebookInos;
     QVariantList m_userProgress;

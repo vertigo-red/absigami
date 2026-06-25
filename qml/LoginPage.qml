@@ -54,11 +54,11 @@ Kirigami.ScrollablePage {
         Kirigami.ActionTextField {
             id: urlField
             placeholderText: qsTr("https://server.audiobookshelf.com")
-            text: Settings.serverUrl || "https://demo.audiobookshelf.com"
+            text: AppSettings.serverUrl || "https://demo.audiobookshelf.com"
             Layout.fillWidth: true
             enabled: !loggingIn
             onTextChanged: {
-                Settings.serverUrl = text
+                AppSettings.serverUrl = text
                 serverVerified = false
                 debounceTimer.restart()
             }
@@ -79,11 +79,11 @@ Kirigami.ScrollablePage {
         Kirigami.ActionTextField {
             id: userField
             placeholderText: qsTr("Username")
-            text: Settings.username || ""
+            text: AppSettings.username || ""
             Layout.fillWidth: true
             enabled: serverVerified && !loggingIn && localEnabled
             visible: localEnabled
-            onTextChanged: Settings.username = text
+            onTextChanged: AppSettings.username = text
 
             rightActions: Kirigami.Action {
                 icon.name: "edit-clear"
@@ -158,8 +158,8 @@ Kirigami.ScrollablePage {
             onClicked: {
                 errorLabel.text = ""
                 pageStack.push(Qt.resolvedUrl("OidcAuthPage.qml"), {
-                    serverUrl: Api.serverUrl,
-                    webPath: Api.webPath
+                    serverUrl: AppSettings.serverUrl,
+                    webPath: AppSettings.webPath
                 })
             }
         }

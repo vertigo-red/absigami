@@ -22,7 +22,6 @@ project(absigami VERSION "${GIT_VERSION}")
 find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus WebChannel WebChannelQuick)
 find_package(Qt6WebEngineQuick REQUIRED)
 find_package(KF6Kirigami REQUIRED)
-find_package(KF6Config REQUIRED)
 
 find_package(Qt6LinguistTools)
 
@@ -41,7 +40,6 @@ add_about_dep("Qt Network" "${Qt6Network_VERSION}")
 add_about_dep("Qt Multimedia" "${Qt6Multimedia_VERSION}")
 add_about_dep("Qt DBus" "${Qt6DBus_VERSION}")
 add_about_dep("KF6 Kirigami" "${KF6Kirigami_VERSION}")
-add_about_dep("KF6 Config" "${KF6Config_VERSION}")
 add_about_dep("Qt6 WebEngine Quick" "${Qt6WebEngineQuick_VERSION}")
 
 find_package(Qt6Keychain REQUIRED)
@@ -81,6 +79,7 @@ qt_add_executable(absigami
     src/mediacache.cpp
     src/mprisplayer.cpp
     src/credentialstore.cpp
+    src/settings.cpp
 )
 target_include_directories(absigami PRIVATE ${CMAKE_BINARY_DIR})
 
@@ -97,7 +96,6 @@ qt_add_qml_module(absigami
         qml/LoginPage.qml
         qml/main.qml
         qml/PlayerBar.qml
-        qml/Settings.qml
         qml/BookCard.qml
         qml/AboutPage.qml
         qml/EpubReaderPage.qml
@@ -123,8 +121,6 @@ target_link_libraries(absigami
     Qt6::Multimedia
     Qt6::DBus
     KF6::Kirigami
-    KF6::ConfigCore
-    KF6::ConfigQml
     Qt6Keychain::Qt6Keychain
     Qt6::WebEngineQuick
     Qt6::WebChannel

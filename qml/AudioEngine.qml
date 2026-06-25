@@ -127,7 +127,7 @@ Item {
 
     Timer {
         id: sessionSyncTimer
-        interval: Math.max(5000, Api.progressInterval * 1000)
+        interval: Math.max(5000, AppSettings.progressInterval * 1000)
         repeat: true
         running: player.playing && root.currentBookId !== ""
         onTriggered: {
@@ -137,9 +137,9 @@ Item {
     }
 
     Connections {
-        target: Api
+        target: AppSettings
         function onProgressIntervalChanged() {
-            sessionSyncTimer.interval = Math.max(5000, Api.progressInterval * 1000)
+            sessionSyncTimer.interval = Math.max(5000, AppSettings.progressInterval * 1000)
         }
     }
 

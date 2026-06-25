@@ -4,6 +4,7 @@
 #include "audiobookshelfapi.h"
 #include "bookserver.h"
 #include "mprisplayer.h"
+#include "settings.h"
 
 #include <QtWebEngineQuick>
 
@@ -125,7 +126,8 @@ int main(int argc, char *argv[]) {
     if (!instance.isPrimary())
         return 0;
 
-    auto *api = new AudiobookshelfApi(&app);
+    auto *settings = new Settings(&app);
+    auto *api = new AudiobookshelfApi(settings, &app);
     auto *bookServer = new BookServer(&app);
     api->setBookServer(bookServer);
 
@@ -135,7 +137,10 @@ int main(int argc, char *argv[]) {
     auto *readerChannel = new QQmlWebChannel(&app);
     readerChannel->registerObject(QStringLiteral("readerBridge"), readerBridge);
 
-    qmlRegisterSingletonInstance<AudiobookshelfApi>("abs", 1, 0, "Api", api);
+    qmlRegisterSingletonInstance<Settings>(
+        "abs", 1, 0, "AppSettings", settings);
+    qmlRegisterSingletonInstance<AudiobookshelfApi>(
+        "abs", 1, 0, "Api", api);
     qmlRegisterSingletonInstance<MprisPlayer>("abs", 1, 0, "Mpris",
         new MprisPlayer(&app));
     qmlRegisterSingletonInstance<BookServer>("abs", 1, 0, "BookServer",

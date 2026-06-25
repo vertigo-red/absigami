@@ -13,8 +13,6 @@
 #include <QHostInfo>
 #include <QJsonObject>
 #include <QNetworkDiskCache>
-#include <QUuid>
-#include <QSettings>
 #include <QStandardPaths>
 #include <QSslError>
 #include <QTimer>
@@ -25,34 +23,24 @@
 #include "jsoncache.h"
 #include "mediacache.h"
 #include "credentialstore.h"
+#include "settings.h"
 
-AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
+AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     : QObject(parent)
+    , m_settings(settings)
     , m_nam(new QNetworkAccessManager(this))
     , m_cache(new JsonCache(this))
     , m_mediaCache(new MediaCache(this))
     , m_syncTimer(new QTimer(this))
-    , m_credentialStore(new CredentialStore(this))
-    , m_syncInterval(60)
-    , m_progressInterval(30)
-    , m_playerLocked(false) {
+    , m_credentialStore(new CredentialStore(this)) {
     auto *diskCache = new QNetworkDiskCache(this);
     diskCache->setCacheDirectory(
         QStandardPaths::writableLocation(
             QStandardPaths::CacheLocation) + QStringLiteral("/http"));
     m_nam->setCache(diskCache);
-    QSettings settings;
-    m_syncInterval = settings.value(
-        QStringLiteral("syncInterval"), 60).toInt();
-    if (m_syncInterval < 10) m_syncInterval = 10;
-    m_progressInterval = settings.value(
-        QStringLiteral("progressInterval"), 30).toInt();
-    if (m_progressInterval < 5) m_progressInterval = 5;
-    m_playerLocked = settings.value(
-        QStringLiteral("playerLocked"), false).toBool();
-    m_webPath = settings.value(
-        QStringLiteral("webPath"), QString()).toString();
-    m_syncTimer->setInterval(m_syncInterval * 1000);
+    m_serverUrl = m_settings->serverUrl();
+    m_webPath = m_settings->webPath();
+    m_syncTimer->setInterval(m_settings->syncInterval() * 1000);
     connect(m_syncTimer, &QTimer::timeout,
         this, &AudiobookshelfApi::fetchLibraries);
     connect(m_syncTimer, &QTimer::timeout, this, [this]() {
@@ -64,6 +52,10 @@ AudiobookshelfApi::AudiobookshelfApi(QObject *parent)
     });
     connect(m_syncTimer, &QTimer::timeout,
         this, &AudiobookshelfApi::refreshUserProgress);
+
+    connect(m_settings, &Settings::syncIntervalChanged, this, [this]() {
+        m_syncTimer->setInterval(m_settings->syncInterval() * 1000);
+    });
 
     m_mediaCache->setNetworkAccessManager(m_nam);
 
@@ -106,7 +98,6 @@ void AudiobookshelfApi::setServerUrl(const QString &url) {
         clean.chop(1);
     if (m_serverUrl != clean) {
         m_serverUrl = clean;
-        emit serverUrlChanged();
     }
 }
 
@@ -116,7 +107,6 @@ void AudiobookshelfApi::setWebPath(const QString &path) {
         clean.prepend(QLatin1Char('/'));
     if (m_webPath != clean) {
         m_webPath = clean;
-        emit webPathChanged();
     }
 }
 
@@ -203,17 +193,6 @@ void AudiobookshelfApi::handleReply(
     });
 }
 
-QString AudiobookshelfApi::deviceId() const {
-    QSettings settings;
-    const QString key = QStringLiteral("deviceId");
-    QString id = settings.value(key).toString();
-    if (id.isEmpty()) {
-        id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-        settings.setValue(key, id);
-    }
-    return id;
-}
-
 QString AudiobookshelfApi::cacheKey(const QString &path) const {
     QString key = m_serverUrl + path;
     int idx = key.indexOf(QLatin1Char('?'));
@@ -225,64 +204,6 @@ QString AudiobookshelfApi::cacheKey(const QString &path) const {
 void AudiobookshelfApi::setCurrentLibraryId(
     const QString &id) {
     m_currentLibraryId = id;
-}
-
-int AudiobookshelfApi::savedSyncInterval() const {
-    QSettings settings;
-    return settings.value(
-        QStringLiteral("syncInterval"), 60).toInt();
-}
-
-void AudiobookshelfApi::setSyncInterval(int seconds) {
-    if (seconds < 10) seconds = 10;
-    if (m_syncInterval != seconds) {
-        m_syncInterval = seconds;
-        m_syncTimer->setInterval(seconds * 1000);
-        if (m_syncTimer->isActive())
-            m_syncTimer->start();
-    }
-}
-
-void AudiobookshelfApi::saveSyncInterval() {
-    QSettings settings;
-    settings.setValue(
-        QStringLiteral("syncInterval"), m_syncInterval);
-}
-
-void AudiobookshelfApi::resetSyncInterval() {
-    setSyncInterval(60);
-    QSettings settings;
-    settings.remove(QStringLiteral("syncInterval"));
-}
-
-int AudiobookshelfApi::progressInterval() const {
-    return m_progressInterval;
-}
-
-int AudiobookshelfApi::savedProgressInterval() const {
-    QSettings settings;
-    return settings.value(
-        QStringLiteral("progressInterval"), 30).toInt();
-}
-
-void AudiobookshelfApi::setProgressInterval(int seconds) {
-    if (seconds < 5) seconds = 5;
-    if (m_progressInterval != seconds) {
-        m_progressInterval = seconds;
-        emit progressIntervalChanged();
-    }
-}
-
-void AudiobookshelfApi::saveProgressInterval() {
-    QSettings settings;
-    settings.setValue(
-        QStringLiteral("progressInterval"), m_progressInterval);
-}
-
-void AudiobookshelfApi::resetProgressInterval() {
-    setProgressInterval(30);
-    QSettings settings;
-    settings.remove(QStringLiteral("progressInterval"));
 }
 
 void AudiobookshelfApi::startAutoSync() {
@@ -940,7 +861,7 @@ void AudiobookshelfApi::startSession(
         closeSession();
 
     QJsonObject deviceInfo;
-    deviceInfo[QStringLiteral("deviceId")] = deviceId();
+    deviceInfo[QStringLiteral("deviceId")] = m_settings->deviceId();
     deviceInfo[QStringLiteral("clientName")] =
         QStringLiteral("Absigami");
     deviceInfo[QStringLiteral("manufacturer")] =
@@ -1109,35 +1030,6 @@ void AudiobookshelfApi::clearFinishedMediaCache() {
             }
         }
     }
-}
-
-bool AudiobookshelfApi::playerLocked() const {
-    return m_playerLocked;
-}
-
-void AudiobookshelfApi::setPlayerLocked(bool locked) {
-    if (m_playerLocked != locked) {
-        m_playerLocked = locked;
-        emit playerLockedChanged();
-    }
-}
-
-bool AudiobookshelfApi::savedPlayerLocked() const {
-    QSettings settings;
-    return settings.value(
-        QStringLiteral("playerLocked"), false).toBool();
-}
-
-void AudiobookshelfApi::savePlayerLocked() {
-    QSettings settings;
-    settings.setValue(
-        QStringLiteral("playerLocked"), m_playerLocked);
-}
-
-void AudiobookshelfApi::resetPlayerLocked() {
-    setPlayerLocked(false);
-    QSettings settings;
-    settings.remove(QStringLiteral("playerLocked"));
 }
 
 void AudiobookshelfApi::setPlayerEngine(QObject *engine) {

@@ -1,0 +1,74 @@
+// Copyright 2026 Markov Dmitry Mikhailovich
+
+#pragma once
+
+#include <QObject>
+#include <QString>
+
+class Settings : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(QString serverUrl READ serverUrl
+               WRITE setServerUrl NOTIFY serverUrlChanged)
+    Q_PROPERTY(QString username READ username
+               WRITE setUsername NOTIFY usernameChanged)
+    Q_PROPERTY(QString webPath READ webPath
+               WRITE setWebPath NOTIFY webPathChanged)
+    Q_PROPERTY(int syncInterval READ syncInterval
+               WRITE setSyncInterval NOTIFY syncIntervalChanged)
+    Q_PROPERTY(int progressInterval READ progressInterval
+               WRITE setProgressInterval NOTIFY progressIntervalChanged)
+    Q_PROPERTY(bool playerLocked READ playerLocked
+               WRITE setPlayerLocked NOTIFY playerLockedChanged)
+    Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
+
+ public:
+    explicit Settings(QObject *parent = nullptr);
+
+    // Account — auto-save
+    QString serverUrl() const;
+    void setServerUrl(const QString &url);
+    QString username() const;
+    void setUsername(const QString &username);
+    QString webPath() const;
+    void setWebPath(const QString &path);
+
+    // General & Player — manual save
+    int syncInterval() const;
+    void setSyncInterval(int sec);
+    int progressInterval() const;
+    void setProgressInterval(int sec);
+    bool playerLocked() const;
+    void setPlayerLocked(bool locked);
+
+    // Device ID — auto-generated, read-only
+    QString deviceId() const;
+
+    // Persist / reset manual-save values
+    Q_INVOKABLE int savedSyncInterval() const;
+    Q_INVOKABLE void saveSyncInterval();
+    Q_INVOKABLE void resetSyncInterval();
+
+    Q_INVOKABLE int savedProgressInterval() const;
+    Q_INVOKABLE void saveProgressInterval();
+    Q_INVOKABLE void resetProgressInterval();
+
+    Q_INVOKABLE bool savedPlayerLocked() const;
+    Q_INVOKABLE void savePlayerLocked();
+    Q_INVOKABLE void resetPlayerLocked();
+
+ signals:
+    void serverUrlChanged();
+    void usernameChanged();
+    void webPathChanged();
+    void syncIntervalChanged();
+    void progressIntervalChanged();
+    void playerLockedChanged();
+
+ private:
+    QString m_serverUrl;
+    QString m_username;
+    QString m_webPath;
+    int m_syncInterval = 60;
+    int m_progressInterval = 30;
+    bool m_playerLocked = false;
+};

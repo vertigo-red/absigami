@@ -62,7 +62,7 @@ Kirigami.ApplicationWindow {
             Controls.Label {
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
-                text: qsTr("Server: %1").arg(Api.serverUrl)
+                text: qsTr("Server: %1").arg(AppSettings.serverUrl)
                 elide: Text.ElideRight
                 color: Kirigami.Theme.disabledTextColor
                 visible: Api.loggedIn
@@ -86,9 +86,9 @@ Kirigami.ApplicationWindow {
 
             QtObject {
                 id: settingsState
-                property int saved: Api.savedSyncInterval()
-                property int savedProgress: Api.savedProgressInterval()
-                property bool savedPlayerLock: Api.savedPlayerLocked()
+                property int saved: AppSettings.savedSyncInterval()
+                property int savedProgress: AppSettings.savedProgressInterval()
+                property bool savedPlayerLock: AppSettings.savedPlayerLocked()
                 property bool intervalDirty: intervalSpin.value !== saved
                 property bool progressIntervalDirty: progressIntervalSpin.value !== savedProgress
                 property bool playerLockDirty: playerLockCheck.checked !== savedPlayerLock
@@ -114,7 +114,7 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     font.bold: settingsState.intervalDirty
 
-                    onValueModified: Api.setSyncInterval(value)
+                    onValueModified: AppSettings.syncInterval = value
                 }
 
                 Controls.Label {
@@ -143,7 +143,7 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     font.bold: settingsState.progressIntervalDirty
 
-                    onValueModified: Api.setProgressInterval(value)
+                    onValueModified: AppSettings.progressInterval = value
                 }
 
                 Controls.Label {
@@ -188,16 +188,16 @@ Kirigami.ApplicationWindow {
                     onClicked: {
                         if (settingsState.intervalDirty) {
                             settingsState.saved = intervalSpin.value
-                            Api.saveSyncInterval()
+                            AppSettings.saveSyncInterval()
                         }
                         if (settingsState.progressIntervalDirty) {
                             settingsState.savedProgress = progressIntervalSpin.value
-                            Api.saveProgressInterval()
+                            AppSettings.saveProgressInterval()
                         }
                         if (settingsState.playerLockDirty) {
                             settingsState.savedPlayerLock = playerLockCheck.checked
-                            Api.setPlayerLocked(playerLockCheck.checked)
-                            Api.savePlayerLocked()
+                            AppSettings.playerLocked = playerLockCheck.checked
+                            AppSettings.savePlayerLocked()
                         }
                     }
                 }
@@ -206,13 +206,13 @@ Kirigami.ApplicationWindow {
                     text: qsTr("Reset")
                     onClicked: {
                         intervalSpin.value = 60
-                        Api.resetSyncInterval()
+                        AppSettings.resetSyncInterval()
                         settingsState.saved = 60
                         progressIntervalSpin.value = 30
-                        Api.resetProgressInterval()
+                        AppSettings.resetProgressInterval()
                         settingsState.savedProgress = 30
                         playerLockCheck.checked = false
-                        Api.resetPlayerLocked()
+                        AppSettings.resetPlayerLocked()
                         settingsState.savedPlayerLock = false
                     }
                 }
@@ -335,7 +335,7 @@ Kirigami.ApplicationWindow {
 
     readonly property QtObject playerBar: PlayerBar {
         player: root.player
-        playerLocked: Api.playerLocked
+        playerLocked: AppSettings.playerLocked
     }
 
     property bool refreshAttempted: false

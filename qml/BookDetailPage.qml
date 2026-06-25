@@ -264,7 +264,7 @@ Kirigami.ScrollablePage {
                             text: qsTr("Open in Web")
                             icon.name: "globe"
                             Layout.fillWidth: true
-                            onClicked: Qt.openUrlExternally(Api.serverUrl + Api.webPath + "/item/" + bookId)
+                            onClicked: Qt.openUrlExternally(AppSettings.serverUrl + AppSettings.webPath + "/item/" + bookId)
                         }
                     }
                 }
@@ -346,7 +346,7 @@ Kirigami.ScrollablePage {
                             && Api.playerEngine.currentTrackIndex === index
                         icon.name: isCurrentTrack && Api.playerEngine.playing
                             ? "media-playback-pause" : "media-playback-start"
-                        enabled: !Api.playerLocked
+                        enabled: !AppSettings.playerLocked
                         onClicked: {
                             var eng = Api.playerEngine
                             if (!eng) return
@@ -385,7 +385,7 @@ Kirigami.ScrollablePage {
 
     Timer {
         id: progressTimer
-        interval: Math.max(1000, Api.progressInterval * 1000)
+        interval: Math.max(1000, AppSettings.progressInterval * 1000)
         repeat: true
         running: bookId !== ""
         onTriggered: {
@@ -401,9 +401,9 @@ Kirigami.ScrollablePage {
     }
 
     Connections {
-        target: Api
+        target: AppSettings
         function onProgressIntervalChanged() {
-            progressTimer.interval = Math.max(1000, Api.progressInterval * 1000)
+            progressTimer.interval = Math.max(1000, AppSettings.progressInterval * 1000)
         }
     }
 
