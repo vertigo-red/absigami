@@ -47,7 +47,10 @@ test_job:
   image: $DOCKER_IMAGE
   before_script:
     - zypper --gpg-auto-import-keys refresh
-    - zypper install -y make python314-cpplint
+    - zypper install -y
+      findutils
+      make
+      python314-cpplint
   script:
     - make lint
   only:
