@@ -27,6 +27,13 @@ Settings::Settings(QObject *parent)
     s.beginGroup(QStringLiteral("Player"));
     m_playerLocked = s.value(QStringLiteral("playerLocked"), false).toBool();
     s.endGroup();
+
+    QSettings sd;
+    m_deviceId = sd.value(QStringLiteral("deviceId")).toString();
+    if (m_deviceId.isEmpty()) {
+        m_deviceId = QUuid::createUuid().toString(QUuid::WithoutBraces);
+        sd.setValue(QStringLiteral("deviceId"), m_deviceId);
+    }
 }
 
 // Account — auto-save
@@ -112,13 +119,7 @@ void Settings::setPlayerLocked(bool locked) {
 // Device ID
 
 QString Settings::deviceId() const {
-    QSettings s;
-    QString id = s.value(QStringLiteral("deviceId")).toString();
-    if (id.isEmpty()) {
-        id = QUuid::createUuid().toString(QUuid::WithoutBraces);
-        s.setValue(QStringLiteral("deviceId"), id);
-    }
-    return id;
+    return m_deviceId;
 }
 
 // Persist / reset — manual-save values

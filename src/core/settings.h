@@ -71,4 +71,5 @@ class Settings : public QObject {
     int m_syncInterval = 60;
     int m_progressInterval = 30;
     bool m_playerLocked = false;
+    QString m_deviceId;
 };

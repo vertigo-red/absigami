@@ -82,6 +82,7 @@ qt_add_executable(absigami
     src/player/mprisplayer.cpp
     src/core/credentialstore.cpp
     src/core/settings.cpp
+    src/core/singleinstance.cpp
 )
 target_include_directories(absigami PRIVATE ${CMAKE_BINARY_DIR})
 target_include_directories(absigami PRIVATE
@@ -104,12 +105,12 @@ qt_add_qml_module(absigami
         qml/pages/HomePage.qml
         qml/pages/LoginPage.qml
         qml/pages/OidcAuthPage.qml
-        qml/pages/TextBookReader.qml
         qml/components/BookCard.qml
         qml/components/PlayerBar.qml
         qml/components/StyledTabButton.qml
         qml/services/AudioEngine.qml
         qml/js/BookUtils.js
+        qml/js/HomePageModels.js
 )
 
 qt_add_translations(absigami

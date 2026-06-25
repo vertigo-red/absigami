@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../components"
 import "../js/BookUtils.js" as U
+import "../js/HomePageModels.js" as Models
 
 Kirigami.Page {
     id: page
@@ -796,76 +797,39 @@ Kirigami.Page {
     }
 
     function doSearch(query) {
-        var q = query.toLowerCase().trim()
-
         searchBooksModel.clear()
         searchSeriesModel.clear()
         searchAuthorsModel.clear()
         searchCollectionsModel.clear()
         searchPlaylistsModel.clear()
 
-        if (q.length === 0) return
+        if (query.trim().length === 0) return
 
-        for (var i = 0; i < allItems.length; ++i) {
-            var item = allItems[i]
-            var media = item.media || {}
-            var metadata = media.metadata || {}
-            var title = (metadata.title || "").toLowerCase()
-            var author = ""
-            if (metadata.authorName)
-                author = metadata.authorName.toLowerCase()
-            else {
-                var authors = metadata.authors || []
-                author = authors.length > 0 ? (authors[0].name || "").toLowerCase() : ""
-            }
-            if (title.indexOf(q) >= 0 || author.indexOf(q) >= 0) {
-                searchBooksModel.append({
-                    id: item.id,
-                    name: metadata.title || item.id,
-                    author: metadata.authorName
-                            || (metadata.authors && metadata.authors.length > 0
-                                ? metadata.authors[0].name || "" : ""),
-                    isEbook: U.isEbook(item),
-                    seriesName: U.extractSeriesName(item),
-                    progressText: "",
-                    progressDuration: 0,
-                    progressPages: 0
-                })
-            }
-        }
+        var seriesList = []
+        for (var si = 0; si < seriesModel.count; ++si)
+            seriesList.push(seriesModel.get(si))
+        var authorList = []
+        for (var ai = 0; ai < authorModel.count; ++ai)
+            authorList.push(authorModel.get(ai))
+        var collectionsList = []
+        for (var ci = 0; ci < collectionsModel.count; ++ci)
+            collectionsList.push(collectionsModel.get(ci))
+        var playlistList = []
+        for (var pi = 0; pi < playlistModel.count; ++pi)
+            playlistList.push(playlistModel.get(pi))
 
-        for (var si = 0; si < seriesModel.count; ++si) {
-            var s = seriesModel.get(si)
-            if (s.name.toLowerCase().indexOf(q) >= 0)
-                searchSeriesModel.append({ name: s.name, count: s.count })
-        }
+        var result = Models.doSearchData(query, allItems, seriesList, authorList, collectionsList, playlistList)
 
-        for (var ai = 0; ai < authorModel.count; ++ai) {
-            var a = authorModel.get(ai)
-            if (a.name.toLowerCase().indexOf(q) >= 0)
-                searchAuthorsModel.append({ name: a.name, count: a.count })
-        }
-
-        for (var ci = 0; ci < collectionsModel.count; ++ci) {
-            var c = collectionsModel.get(ci)
-            if (c.name.toLowerCase().indexOf(q) >= 0)
-                searchCollectionsModel.append({
-                    name: c.name,
-                    bookCount: c.bookCount,
-                    bookIds: c.bookIds
-                })
-        }
-
-        for (var pi = 0; pi < playlistModel.count; ++pi) {
-            var p = playlistModel.get(pi)
-            if (p.name.toLowerCase().indexOf(q) >= 0)
-                searchPlaylistsModel.append({
-                    name: p.name,
-                    count: p.count,
-                    itemIds: p.itemIds,
-                    id: p.id
-                })
-        }
+        for (var bi = 0; bi < result.books.length; ++bi)
+            searchBooksModel.append(result.books[bi])
+        for (var si2 = 0; si2 < result.series.length; ++si2)
+            searchSeriesModel.append(result.series[si2])
+        for (var ai2 = 0; ai2 < result.authors.length; ++ai2)
+            searchAuthorsModel.append(result.authors[ai2])
+        for (var ci2 = 0; ci2 < result.collections.length; ++ci2)
+            searchCollectionsModel.append(result.collections[ci2])
+        for (var pi2 = 0; pi2 < result.playlists.length; ++pi2)
+            searchPlaylistsModel.append(result.playlists[pi2])
     }
 
     function rebuildContentTabModel() {
@@ -888,219 +852,35 @@ Kirigami.Page {
 
     function rebuildModels() {
         var storedProgress = Api.userProgress()
-        if (storedProgress && storedProgress.length > 0) {
-            var pm = ({})
-            for (var pi = 0; pi < storedProgress.length; ++pi) {
-                var pp = storedProgress[pi]
-                if (pp.libraryItemId)
-                    pm[pp.libraryItemId] = pp
-            }
-            progressMap = pm
-        }
+        if (storedProgress && storedProgress.length > 0)
+            progressMap = Models.buildProgressMap(storedProgress)
+
+        var data = Models.rebuildModelsData(allItems, progressMap, personalizedEntities)
+
         bookModel.clear()
-        inProgressBooksModel.clear()
-        var bookEntries = []
-        var seriesMap = ({})
-        var authorMap = ({})
-        var narratorMap = ({})
-        var inProgressSeriesMap = ({})
+        for (var bi = 0; bi < data.bookEntries.length; ++bi)
+            bookModel.append(data.bookEntries[bi])
 
-        function isBookStarted(item) {
-            var p = progressMap[item.id]
-            if (!p)
-                p = item.userMediaProgress
-            if (!p)
-                p = ((item.media || {}).progress || {})
-            if (U.isEbook(item))
-                return ((p.currentPage || 0) > 0 || (p.currentTime || 0) > 0 || (p.ebookProgress || 0) > 0 || (p.progress || 0) > 0) && p.isFinished !== true
-            return (p.currentTime || 0) > 0 && p.isFinished !== true
-        }
-
-        var hasAudiobooks = false
-        for (var i = 0; i < allItems.length; ++i) {
-            var item = allItems[i]
-            var media = item.media || {}
-            var metadata = media.metadata || {}
-
-            if (!hasAudiobooks && Array.isArray(media.audioFiles) && media.audioFiles.length > 0)
-                hasAudiobooks = true
-
-            var isEbook = U.isEbook(item)
-            var sn = U.extractSeriesName(item)
-            var p = progressMap[item.id]
-            if (!p)
-                p = item.userMediaProgress
-            if (!p)
-                p = ((item.media || {}).progress || {})
-
-            var progressCurrent = 0
-            var progressDuration = 0
-            var progressText = ""
-            var progressCurrentPage = 0
-            var progressTotalPages = 0
-
-            if (isEbook) {
-                var fraction
-                if (p.currentPage !== undefined && p.totalPages)
-                    fraction = p.currentPage / p.totalPages
-                else if (p.ebookProgress > 0)
-                    fraction = p.ebookProgress
-                else if (p.progress > 0)
-                    fraction = p.progress
-                else
-                    fraction = p.currentTime || 0
-                progressCurrent = fraction
-                progressDuration = 1
-                progressText = Math.round(fraction * 100) + "%"
-            } else {
-                progressCurrent = p.currentTime || 0
-                progressDuration = p.duration || media.duration || 0
-                progressText = U.formatDuration(progressCurrent) + " / " + U.formatDuration(progressDuration)
-            }
-
-            bookEntries.push({
-                id: item.id,
-                name: metadata.title || item.id,
-                author: U.extractAuthorName(item),
-                seriesName: sn,
-                isEbook: isEbook,
-                progressCurrent: progressCurrent,
-                progressDuration: progressDuration,
-                progressCurrentPage: progressCurrentPage,
-                progressTotalPages: progressTotalPages,
-                progressPages: progressTotalPages || 0,
-                progressText: progressText
-            })
-
-            if (sn) {
-                if (!seriesMap[sn])
-                    seriesMap[sn] = { name: sn, count: 0 }
-                seriesMap[sn].count++
-            }
-
-            var an = U.extractAuthorName(item)
-            if (an) {
-                if (!authorMap[an])
-                    authorMap[an] = { name: an, count: 0 }
-                authorMap[an].count++
-            }
-
-            var nn = metadata.narratorName || ""
-            if (nn) {
-                if (!narratorMap[nn])
-                    narratorMap[nn] = { name: nn, count: 0 }
-                narratorMap[nn].count++
-            }
-
-            if (isBookStarted(item)) {
-                inProgressBooksModel.append({
-                    id: item.id,
-                    name: metadata.title || item.id,
-                    author: an,
-                    seriesName: sn,
-                    isEbook: isEbook,
-                    progressCurrent: progressCurrent,
-                    progressDuration: progressDuration,
-                    progressCurrentPage: progressCurrentPage,
-                    progressTotalPages: progressTotalPages,
-                    progressPages: progressTotalPages || 0,
-                    progressText: progressText
-                })
-            }
-
-            if (sn) {
-                if (!inProgressSeriesMap[sn])
-                    inProgressSeriesMap[sn] = { name: sn, count: 0, startedCount: 0, inProgressCount: 0 }
-                var hasStarted = isEbook ? ((p.currentPage || 0) > 0 || (p.currentTime || 0) > 0 || (p.ebookProgress || 0) > 0 || (p.progress || 0) > 0) : (p.currentTime || 0) > 0
-                if (hasStarted)
-                    inProgressSeriesMap[sn].startedCount++
-                if (isBookStarted(item))
-                    inProgressSeriesMap[sn].inProgressCount++
-                inProgressSeriesMap[sn].count++
-            }
-        }
-
-        bookEntries.sort(function(a, b) { return a.name.localeCompare(b.name) })
-        for (var bi = 0; bi < bookEntries.length; ++bi)
-            bookModel.append(bookEntries[bi])
-
-        var seriesEntries = []
-        for (var sk in seriesMap)
-            seriesEntries.push(seriesMap[sk])
-        seriesEntries.sort(function(a, b) { return a.name.localeCompare(b.name) })
         seriesModel.clear()
-        for (var si = 0; si < seriesEntries.length; ++si)
-            seriesModel.append(seriesEntries[si])
+        for (var si = 0; si < data.seriesEntries.length; ++si)
+            seriesModel.append(data.seriesEntries[si])
 
-        var authorEntries = []
-        for (var ak in authorMap)
-            authorEntries.push(authorMap[ak])
-        authorEntries.sort(function(a, b) { return a.name.localeCompare(b.name) })
         authorModel.clear()
-        for (var ai = 0; ai < authorEntries.length; ++ai)
-            authorModel.append(authorEntries[ai])
+        for (var ai = 0; ai < data.authorEntries.length; ++ai)
+            authorModel.append(data.authorEntries[ai])
 
-        var narratorEntries = []
-        for (var nk in narratorMap)
-            narratorEntries.push(narratorMap[nk])
-        narratorEntries.sort(function(a, b) { return a.name.localeCompare(b.name) })
         narratorModel.clear()
-        for (var ni = 0; ni < narratorEntries.length; ++ni)
-            narratorModel.append(narratorEntries[ni])
+        for (var ni = 0; ni < data.narratorEntries.length; ++ni)
+            narratorModel.append(data.narratorEntries[ni])
 
         inProgressSeriesModel.clear()
-        for (var psk in inProgressSeriesMap) {
-            var ps = inProgressSeriesMap[psk]
-            if (ps.inProgressCount > 0 || (ps.startedCount > 0 && ps.startedCount < ps.count))
-                inProgressSeriesModel.append({ name: ps.name, count: ps.count, startedCount: ps.startedCount })
-        }
+        for (var psi = 0; psi < data.inProgressSeriesEntries.length; ++psi)
+            inProgressSeriesModel.append(data.inProgressSeriesEntries[psi])
 
-        if (personalizedEntities && personalizedEntities.length > 0) {
-            var existingIds = {}
-            for (var ei2 = 0; ei2 < inProgressBooksModel.count; ++ei2)
-                existingIds[inProgressBooksModel.get(ei2).id] = true
-            for (var pi4 = 0; pi4 < personalizedEntities.length; ++pi4) {
-                var pe = personalizedEntities[pi4]
-                if (existingIds[pe.id]) continue
-                var ent = pe.item
-                var prog = progressMap[pe.id] || ent.userMediaProgress || ent.mediaProgress
-                if (!prog) continue
-                var ie2 = U.isEbook(ent)
-                var isStarted = ie2
-                    ? ((prog.currentPage || 0) > 0 || (prog.currentTime || 0) > 0 || (prog.ebookProgress || 0) > 0 || (prog.progress || 0) > 0) && prog.isFinished !== true
-                    : (prog.currentTime || 0) > 0 && prog.isFinished !== true
-                if (!isStarted) continue
-                var media2 = ent.media || {}
-                var meta2 = media2.metadata || {}
-                var frac2 = 0
-                if (ie2) {
-                    if (prog.currentPage !== undefined && prog.totalPages)
-                        frac2 = prog.currentPage / prog.totalPages
-                    else if (prog.ebookProgress > 0)
-                        frac2 = prog.ebookProgress
-                    else if (prog.progress > 0)
-                        frac2 = prog.progress
-                    else
-                        frac2 = prog.currentTime || 0
-                } else {
-                    frac2 = prog.progress || (prog.currentTime / (prog.duration || 1)) || 0
-                }
-                inProgressBooksModel.append({
-                    id: pe.id,
-                    name: meta2.title || pe.id,
-                    author: U.extractAuthorName(ent),
-                    seriesName: U.extractSeriesName(ent),
-                    isEbook: ie2,
-                    progressCurrent: frac2,
-                    progressDuration: 1,
-                    progressCurrentPage: prog.currentPage || 0,
-                    progressTotalPages: prog.totalPages || 0,
-                    progressPages: prog.totalPages || 0,
-                    progressText: Math.round(frac2 * 100) + "%"
-                })
-            }
-        }
+        inProgressBooksModel.clear()
+        for (var ipi = 0; ipi < data.inProgressBooks.length; ++ipi)
+            inProgressBooksModel.append(data.inProgressBooks[ipi])
 
-        isAudiobookLibrary = hasAudiobooks || narratorModel.count > 0
+        isAudiobookLibrary = data.hasAudiobooks
     }
 }

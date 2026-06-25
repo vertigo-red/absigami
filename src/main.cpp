@@ -5,6 +5,7 @@
 #include "bookserver.h"
 #include "mprisplayer.h"
 #include "settings.h"
+#include "singleinstance.h"
 
 #include <QtWebEngineQuick>
 
@@ -12,17 +13,11 @@
 #include <QIcon>
 #include <QLocale>
 #include <QTranslator>
-#include <QLocalServer>
-#include <QLocalSocket>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
-#include <QSharedMemory>
 #include <QVariantList>
 #include <QVariantMap>
 #include <QtWebChannelQuick/QQmlWebChannel>
-
-static const char *SHM_KEY = "absigami-single-instance";
-static const char *SOCKET_NAME = "absigami-single-instance";
 
 class ReaderBridge : public QObject {
     Q_OBJECT
@@ -33,58 +28,6 @@ class ReaderBridge : public QObject {
     }
  signals:
     void messageReceived(const QString &json);
-};
-
-class SingleInstance : public QObject {
-    Q_OBJECT
-    Q_PROPERTY(bool isPrimary READ isPrimary CONSTANT)
-
- public:
-    explicit SingleInstance(QObject *parent = nullptr)
-        : QObject(parent)
-        , m_sharedMemory(
-              new QSharedMemory(QString::fromLatin1(SHM_KEY), this)) {
-        if (!m_sharedMemory->create(1)) {
-            m_sharedMemory->attach();
-            m_isPrimary = false;
-        }
-        if (!m_isPrimary) {
-            auto *socket = new QLocalSocket(this);
-            socket->connectToServer(QString::fromLatin1(SOCKET_NAME));
-            if (socket->waitForConnected(1000)) {
-                socket->write("raise");
-                socket->waitForBytesWritten(1000);
-            }
-        } else {
-            auto *server = new QLocalServer(this);
-            server->removeServer(QString::fromLatin1(SOCKET_NAME));
-            server->listen(QString::fromLatin1(SOCKET_NAME));
-            QObject::connect(
-                server, &QLocalServer::newConnection, this,
-                [this, server]() {
-                    while (auto *socket =
-                               server->nextPendingConnection()) {
-                        QObject::connect(
-                            socket, &QLocalSocket::readyRead, this,
-                            [this, socket]() {
-                                if (socket->readAll().trimmed()
-                                    == "raise")
-                                    emit raiseRequested();
-                                socket->deleteLater();
-                            });
-                    }
-                });
-        }
-    }
-
-    bool isPrimary() const { return m_isPrimary; }
-
- signals:
-    void raiseRequested();
-
- private:
-    QSharedMemory *m_sharedMemory;
-    bool m_isPrimary = true;
 };
 
 int main(int argc, char *argv[]) {
