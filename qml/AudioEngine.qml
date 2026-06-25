@@ -1,6 +1,5 @@
 import QtQuick
 import QtMultimedia
-import abs 1.0
 
 Item {
     id: root

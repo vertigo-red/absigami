@@ -26,6 +26,8 @@ find_package(KF6Kirigami REQUIRED)
 find_package(Qt6LinguistTools)
 
 qt_standard_project_setup()
+qt_policy(SET QTP0001 NEW)
+qt_policy(SET QTP0004 NEW)
 
 set(ABOUT_DEPS "")
 macro(add_about_dep name version)
@@ -87,19 +89,20 @@ qt_add_qml_module(absigami
     URI abs
     VERSION 1.0
     QML_FILES
+        qml/AboutPage.qml
+        qml/App.qml
         qml/AudioEngine.qml
+        qml/BookCard.qml
         qml/BookDetailPage.qml
         qml/BookUtils.js
+        qml/EpubReaderPage.qml
         qml/FilteredBooksPage.qml
         qml/HomePage.qml
-        qml/StyledTabButton.qml
         qml/LoginPage.qml
-        qml/main.qml
-        qml/PlayerBar.qml
-        qml/BookCard.qml
-        qml/AboutPage.qml
-        qml/EpubReaderPage.qml
         qml/OidcAuthPage.qml
+        qml/PlayerBar.qml
+        qml/StyledTabButton.qml
+        qml/TextBookReader.qml
 )
 
 qt_add_translations(absigami

@@ -166,7 +166,7 @@ int main(int argc, char *argv[]) {
         api->closeSession();
     });
 
-    engine.load(QStringLiteral("qrc:/abs/qml/main.qml"));
+    engine.loadFromModule(QStringLiteral("abs"), QStringLiteral("App"));
 
     return app.exec();
 }

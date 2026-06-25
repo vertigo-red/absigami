@@ -3,7 +3,6 @@ import QtQuick.Controls 2.15 as Controls
 import QtQuick.Layouts
 import QtWebEngine
 import org.kde.kirigami as Kirigami
-import abs 1.0
 
 Kirigami.Page {
     id: root

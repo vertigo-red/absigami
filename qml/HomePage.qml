@@ -2,7 +2,6 @@ import QtQuick
 import QtQuick.Controls 2.15 as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import abs 1.0
 import "BookUtils.js" as U
 
 Kirigami.Page {
