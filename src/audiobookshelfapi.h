@@ -21,19 +21,15 @@ class AudiobookshelfApi : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool loggedIn READ isLoggedIn NOTIFY loggedInChanged)
     Q_PROPERTY(QString username READ username NOTIFY loggedInChanged)
-    Q_PROPERTY(bool oidcAvailable READ oidcAvailable
-               NOTIFY oidcAvailableChanged)
 
  public:
     explicit AudiobookshelfApi(Settings *settings,
                               QObject *parent = nullptr);
 
     bool isLoggedIn() const;
-    bool oidcAvailable() const { return m_oidcAvailable; }
     QString username() const { return m_username; }
 
     Q_INVOKABLE void setServerUrl(const QString &url);
-    Q_INVOKABLE void setWebPath(const QString &path);
     Q_INVOKABLE void setToken(const QString &token);
     Q_INVOKABLE void setRefreshToken(const QString &token);
 
@@ -50,7 +46,6 @@ class AudiobookshelfApi : public QObject {
         const QString &serverUrl);
     Q_INVOKABLE void refreshToken();
     Q_INVOKABLE void logout();
-    Q_INVOKABLE void startOidcLogin();
     Q_INVOKABLE void completeOidcLogin(
         const QString &accessToken,
         const QString &refreshToken = QString());
@@ -87,8 +82,6 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId, int trackIndex) const;
     Q_INVOKABLE QString ebookFileUrl(
         const QString &itemId, int fileIndex) const;
-    Q_INVOKABLE int ebookFileCount(
-        const QString &itemId) const;
 
     // Media cache support
     Q_INVOKABLE void cacheItem(
@@ -156,9 +149,6 @@ class AudiobookshelfApi : public QObject {
     void loggedInChanged();
     void playerEngineChanged();
     void credentialsRestored();
-    void oidcAvailableChanged();
-    void sessionStarted(const QString &sessionId);
-    void sessionClosed();
 
     // Media cache signals
     void mediaCacheTrackCached(
@@ -209,7 +199,6 @@ class AudiobookshelfApi : public QObject {
     QVariantList m_currentLibraryItems;
     CredentialStore *m_credentialStore;
     BookServer *m_bookServer = nullptr;
-    bool m_oidcAvailable = false;
     QString m_sessionId;
     QString m_sessionItemId;
     qint64 m_lastSyncTimeMs = 0;

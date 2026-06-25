@@ -101,15 +101,6 @@ void AudiobookshelfApi::setServerUrl(const QString &url) {
     }
 }
 
-void AudiobookshelfApi::setWebPath(const QString &path) {
-    QString clean = path;
-    if (!clean.isEmpty() && !clean.startsWith(QLatin1Char('/')))
-        clean.prepend(QLatin1Char('/'));
-    if (m_webPath != clean) {
-        m_webPath = clean;
-    }
-}
-
 void AudiobookshelfApi::setToken(const QString &token) {
     if (m_token != token) {
         m_token = token;
@@ -431,20 +422,6 @@ void AudiobookshelfApi::fetchServerStatus(
                 = obj.value(
                     QStringLiteral("authMethods"));
 
-            QJsonArray authMethods = obj.value(
-                QStringLiteral("authMethods")).toArray();
-            bool hasOidc = false;
-            for (const QJsonValue &v : authMethods) {
-                if (v.toString() == QStringLiteral("openid")) {
-                    hasOidc = true;
-                    break;
-                }
-            }
-            if (m_oidcAvailable != hasOidc) {
-                m_oidcAvailable = hasOidc;
-                emit oidcAvailableChanged();
-            }
-
             emit serverStatusFetched(
                 statusData.toVariantMap());
         },
@@ -541,14 +518,6 @@ void AudiobookshelfApi::restoreCredentials() {
 
 void AudiobookshelfApi::clearPersistedCredentials() {
     m_credentialStore->clear();
-}
-
-void AudiobookshelfApi::startOidcLogin() {
-    if (m_serverUrl.isEmpty()) {
-        emit loginError(QStringLiteral(
-            "Server URL is not set"));
-        return;
-    }
 }
 
 void AudiobookshelfApi::completeOidcLogin(
@@ -897,7 +866,6 @@ void AudiobookshelfApi::startSession(
             if (m_sessionId.isEmpty())
                 m_sessionId = obj[
                     QStringLiteral("id")].toString();
-            emit sessionStarted(m_sessionId);
         },
         [this](const QString &) {
             m_sessionId.clear();
@@ -944,12 +912,8 @@ void AudiobookshelfApi::closeSession() {
     m_sessionItemId.clear();
 
     handleReply(reply,
-        [this](const QJsonDocument &) {
-            emit sessionClosed();
-        },
-        [this](const QString &) {
-            emit sessionClosed();
-        });
+        [](const QJsonDocument &) {},
+        [](const QString &) {});
 }
 
 bool AudiobookshelfApi::hasActiveSession() const {
@@ -1053,11 +1017,6 @@ QString AudiobookshelfApi::ebookFileUrl(
     return m_serverUrl + QStringLiteral(
         "/api/items/%1/file/%2?token=%3")
         .arg(itemId, inos.at(fileIndex), m_token);
-}
-
-int AudiobookshelfApi::ebookFileCount(
-    const QString &itemId) const {
-    return m_ebookInos.value(itemId).size();
 }
 
 QString AudiobookshelfApi::coverUrl(

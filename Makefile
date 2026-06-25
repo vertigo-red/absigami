@@ -3,7 +3,7 @@ DATADIR = $(PREFIX)/share
 
 .PHONY: all clean build install run lint release check-ci update-translations
 
-all: clean build
+all: label clean lint build
 
 clean:
 	rm -rf build
@@ -35,3 +35,16 @@ release:
 	git tag -a "$$v" -m "Release $$v" && \
 	git push origin "$$v" && \
 	echo "Created and pushed tag $$v"
+
+label:
+	@echo ' ▄▄▄       ▄▄▄▄     ██████  ██▓  ▄████  ▄▄▄       ███▄ ▄███▓ ██▓'
+	@echo '▒████▄    ▓█████▄ ▒██    ▒ ▓██▒ ██▒ ▀█▒▒████▄    ▓██▒▀█▀ ██▒▓██▒'
+	@echo '▒██  ▀█▄  ▒██▒ ▄██░ ▓██▄   ▒██▒▒██░▄▄▄░▒██  ▀█▄  ▓██    ▓██░▒██▒'
+	@echo '░██▄▄▄▄██ ▒██░█▀    ▒   ██▒░██░░▓█  ██▓░██▄▄▄▄██ ▒██    ▒██ ░██░'
+	@echo ' ▓█   ▓██▒░▓█  ▀█▓▒██████▒▒░██░░▒▓███▀▒ ▓█   ▓██▒▒██▒   ░██▒░██░'
+	@echo ' ▒▒   ▓▒█░░▒▓███▀▒▒ ▒▓▒ ▒ ░░▓   ░▒   ▒  ▒▒   ▓▒█░░ ▒░   ░  ░░▓  '
+	@echo '  ▒   ▒▒ ░▒░▒   ░ ░ ░▒  ░ ░ ▒ ░  ░   ░   ▒   ▒▒ ░░  ░      ░ ▒ ░'
+	@echo '  ░   ▒    ░    ░ ░  ░  ░   ▒ ░░ ░   ░   ░   ▒   ░      ░    ▒ ░'
+	@echo '      ░  ░ ░            ░   ░        ░       ░  ░       ░    ░  '
+	@echo '                ░                                               '
+
