@@ -3,7 +3,7 @@ DATADIR = $(PREFIX)/share
 
 .PHONY: all clean build install run lint release check-ci update-translations
 
-all: label clean lint build
+all: label lint build
 
 clean:
 	rm -rf build
