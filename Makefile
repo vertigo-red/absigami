@@ -21,7 +21,7 @@ run:
 	./build/absigami
 
 lint:
-	cpplint --filter=-build/include_subdir,-build/include_order ./src/*.{cpp,h}
+	find ./src -name '*.cpp' -o -name '*.h' | xargs cpplint --filter=-build/include_subdir,-build/include_order
 
 check-ci: clean
 	gcil -p

@@ -75,15 +75,22 @@ configure_file(src/about.h.in ${CMAKE_BINARY_DIR}/about.h @ONLY)
 
 qt_add_executable(absigami
     src/main.cpp
-    src/audiobookshelfapi.cpp
-    src/bookserver.cpp
-    src/jsoncache.cpp
-    src/mediacache.cpp
-    src/mprisplayer.cpp
-    src/credentialstore.cpp
-    src/settings.cpp
+    src/api/audiobookshelfapi.cpp
+    src/server/bookserver.cpp
+    src/cache/jsoncache.cpp
+    src/cache/mediacache.cpp
+    src/player/mprisplayer.cpp
+    src/core/credentialstore.cpp
+    src/core/settings.cpp
 )
 target_include_directories(absigami PRIVATE ${CMAKE_BINARY_DIR})
+target_include_directories(absigami PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/api
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/server
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/cache
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/player
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core
+)
 
 qt_add_qml_module(absigami
     URI abs
