@@ -2,7 +2,8 @@ import QtQuick
 import QtQuick.Controls 2.15 as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
-import "BookUtils.js" as U
+import "../components"
+import "../js/BookUtils.js" as U
 
 Kirigami.ScrollablePage {
     id: root

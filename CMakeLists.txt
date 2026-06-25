@@ -89,20 +89,20 @@ qt_add_qml_module(absigami
     URI abs
     VERSION 1.0
     QML_FILES
-        qml/AboutPage.qml
         qml/App.qml
-        qml/AudioEngine.qml
-        qml/BookCard.qml
-        qml/BookDetailPage.qml
-        qml/BookUtils.js
-        qml/EpubReaderPage.qml
-        qml/FilteredBooksPage.qml
-        qml/HomePage.qml
-        qml/LoginPage.qml
-        qml/OidcAuthPage.qml
-        qml/PlayerBar.qml
-        qml/StyledTabButton.qml
-        qml/TextBookReader.qml
+        qml/pages/AboutPage.qml
+        qml/pages/BookDetailPage.qml
+        qml/pages/EpubReaderPage.qml
+        qml/pages/FilteredBooksPage.qml
+        qml/pages/HomePage.qml
+        qml/pages/LoginPage.qml
+        qml/pages/OidcAuthPage.qml
+        qml/pages/TextBookReader.qml
+        qml/components/BookCard.qml
+        qml/components/PlayerBar.qml
+        qml/components/StyledTabButton.qml
+        qml/services/AudioEngine.qml
+        qml/js/BookUtils.js
 )
 
 qt_add_translations(absigami

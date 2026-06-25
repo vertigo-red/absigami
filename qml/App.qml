@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Controls 2.15 as Controls
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
+import "components"
+import "services"
 
 Kirigami.ApplicationWindow {
     id: root
@@ -27,7 +29,7 @@ Kirigami.ApplicationWindow {
         return (bytes / Math.pow(1024, i)).toFixed(i > 0 ? 1 : 0) + " " + units[i]
     }
 
-    pageStack.initialPage: Qt.resolvedUrl("LoginPage.qml")
+    pageStack.initialPage: Qt.resolvedUrl("pages/LoginPage.qml")
 
     globalDrawer: Kirigami.GlobalDrawer {
         id: drawer
@@ -297,7 +299,7 @@ Kirigami.ApplicationWindow {
                         Api.clearPersistedCredentials()
                         Api.logout()
                         pageStack.clear()
-                        pageStack.push(Qt.resolvedUrl("LoginPage.qml"))
+                        pageStack.push(Qt.resolvedUrl("pages/LoginPage.qml"))
                     }
                 }
             }
@@ -318,7 +320,7 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     onClicked: {
                         drawer.close()
-                        pageStack.push(Qt.resolvedUrl("AboutPage.qml"))
+                        pageStack.push(Qt.resolvedUrl("pages/AboutPage.qml"))
                     }
                 }
             }
@@ -346,19 +348,19 @@ Kirigami.ApplicationWindow {
             Api.persistCredentials()
             Api.startAutoSync()
             pageStack.clear()
-            pageStack.push(Qt.resolvedUrl("HomePage.qml"))
+            pageStack.push(Qt.resolvedUrl("pages/HomePage.qml"))
         }
         function onAuthorizeSuccess() {
             refreshAttempted = false
             Api.startAutoSync()
             pageStack.clear()
-            pageStack.push(Qt.resolvedUrl("HomePage.qml"))
+            pageStack.push(Qt.resolvedUrl("pages/HomePage.qml"))
         }
         function onAuthorizeError(msg) {
             if (refreshAttempted) {
                 refreshAttempted = false
                 pageStack.clear()
-                pageStack.push(Qt.resolvedUrl("LoginPage.qml"), { errorMessage: msg })
+                pageStack.push(Qt.resolvedUrl("pages/LoginPage.qml"), { errorMessage: msg })
             } else {
                 refreshAttempted = true
                 Api.refreshToken()
