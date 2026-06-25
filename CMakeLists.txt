@@ -130,10 +130,13 @@ target_link_libraries(absigami
     Qt6::WebChannelQuick
 )
 
+set_source_files_properties(
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/absigami.svg" PROPERTIES QT_RESOURCE_ALIAS "absigami.svg"
+)
 qt_add_resources(absigami "app_resources"
     PREFIX "/"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}"
-    FILES absigami.svg
+    FILES resources/absigami.svg
 )
 
 set(_reader_dir "${CMAKE_CURRENT_SOURCE_DIR}/resources/reader")
