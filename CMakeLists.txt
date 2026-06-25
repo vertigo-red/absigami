@@ -136,7 +136,7 @@ qt_add_resources(absigami "app_resources"
     FILES absigami.svg
 )
 
-set(_reader_dir "${CMAKE_CURRENT_SOURCE_DIR}/qml/reader")
+set(_reader_dir "${CMAKE_CURRENT_SOURCE_DIR}/resources/reader")
 set_source_files_properties(
     "${_reader_dir}/index.html" PROPERTIES QT_RESOURCE_ALIAS "index.html"
 )
