@@ -6,7 +6,7 @@
     <message>
         <location filename="../qml/AboutPage.qml" line="7"/>
         <source>About</source>
-        <translation>Пра праграму</translation>
+        <translation>Аб праграме</translation>
     </message>
     <message>
         <location filename="../qml/AboutPage.qml" line="18"/>
@@ -62,7 +62,7 @@
     <message>
         <location filename="../qml/BookDetailPage.qml" line="129"/>
         <source>Narrated by %1</source>
-        <translation>Агучвае %1</translation>
+        <translation>Агучана %1</translation>
     </message>
     <message>
         <location filename="../qml/BookDetailPage.qml" line="155"/>
@@ -88,7 +88,7 @@
         <location filename="../qml/BookDetailPage.qml" line="192"/>
         <location filename="../qml/BookDetailPage.qml" line="195"/>
         <source>Play</source>
-        <translation>Узнавіць</translation>
+        <translation>Прайграць</translation>
     </message>
     <message>
         <location filename="../qml/BookDetailPage.qml" line="193"/>
@@ -238,7 +238,7 @@
     <message>
         <location filename="../qml/HomePage.qml" line="141"/>
         <source>Search books, authors, series, collections, playlists...</source>
-        <translation>Пошук кніг, аўтараў, серый, калекцый, плэйлістаў...</translation>
+        <translation>Пошук кніг, аўтараў, серый, калекцый, плэйлістоў...</translation>
     </message>
     <message>
         <location filename="../qml/HomePage.qml" line="163"/>
@@ -356,7 +356,7 @@
     <message>
         <location filename="../qml/HomePage.qml" line="595"/>
         <source>No playlists</source>
-        <translation>Няма плэйлістаў</translation>
+        <translation>Няма плэйлістоў</translation>
     </message>
     <message>
         <location filename="../qml/HomePage.qml" line="607"/>
@@ -532,7 +532,7 @@
     <message>
         <location filename="../qml/main.qml" line="169"/>
         <source>Lock player controls (except play/pause)</source>
-        <translation>Блакаваць кіраванне прайгравальнікам (акрамя ўзнаўл./паўзы)</translation>
+        <translation>Блакаваць кіраванне прайгравальнікам (акрамя прайгр./паўзы)</translation>
     </message>
     <message>
         <location filename="../qml/main.qml" line="185"/>
@@ -577,7 +577,7 @@
     <message>
         <location filename="../qml/main.qml" line="318"/>
         <source>About</source>
-        <translation>Пра праграму</translation>
+        <translation>Аб праграме</translation>
     </message>
 </context>
 </TS>
