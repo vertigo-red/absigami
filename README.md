@@ -4,6 +4,7 @@
 ![OBS openSUSE Tumbleweed aarch64](https://img.shields.io/obs/home%3AWerwolf2517/absigami/openSUSE_Tumbleweed/aarch64?label=Tumbleweed-aarch64)
 ![OBS openSUSE Leap 16.0 x86_64](https://img.shields.io/obs/home%3AWerwolf2517/absigami/16.0/x86_64?label=Leap16.0-x86_64)
 ![OBS openSUSE Leap 16.0 aarch64](https://img.shields.io/obs/home%3AWerwolf2517/absigami/16.0/aarch64?label=Leap16.0-aarch64)
+[![build result](https://build.opensuse.org/projects/home:Werwolf2517/packages/absigami/badge.svg?type=default)](https://build.opensuse.org/package/show/home:Werwolf2517/absigami)
 
 [KDE Kirigami](https://develop.kde.org/frameworks/kirigami/) client for [Audiobookshelf](https://www.audiobookshelf.org/) — a self-hosted ebooks, audiobook and podcast server.
 
