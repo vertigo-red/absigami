@@ -36,6 +36,7 @@ Kirigami.Page {
         Kirigami.Action {
             icon.name: "view-refresh"
             text: qsTr("Sync")
+            enabled: pendingRequests === 0
             onTriggered: forceSync()
         }
     ]
