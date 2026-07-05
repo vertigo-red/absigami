@@ -101,6 +101,8 @@ void AudiobookshelfApi::setServerUrl(const QString &url) {
     if (m_serverUrl != clean) {
         m_serverUrl = clean;
     }
+    m_mediaCache->setServerUrl(m_serverUrl);
+    m_mediaCache->resumePendingDownloads();
 }
 
 void AudiobookshelfApi::setToken(const QString &token) {
@@ -108,6 +110,8 @@ void AudiobookshelfApi::setToken(const QString &token) {
         m_token = token;
         emit loggedInChanged();
     }
+    m_mediaCache->setToken(m_token);
+    m_mediaCache->resumePendingDownloads();
 }
 
 void AudiobookshelfApi::setRefreshToken(const QString &token) {
@@ -359,6 +363,9 @@ void AudiobookshelfApi::login(
                 QStringLiteral("mediaProgress")].toArray());
             emit loggedInChanged();
             emit loginSuccess(m_token);
+            m_mediaCache->setServerUrl(m_serverUrl);
+            m_mediaCache->setToken(m_token);
+            m_mediaCache->resumePendingDownloads();
         },
         [this](const QString &msg) {
             emit loginError(msg);
@@ -465,6 +472,9 @@ void AudiobookshelfApi::refreshToken() {
                     m_token, m_refreshToken);
                 emit loggedInChanged();
                 emit tokenRefreshed();
+                m_mediaCache->setServerUrl(m_serverUrl);
+                m_mediaCache->setToken(m_token);
+                m_mediaCache->resumePendingDownloads();
             }
         },
         [this](const QString &msg) {
@@ -514,6 +524,8 @@ void AudiobookshelfApi::restoreCredentials() {
             m_refreshToken = c.refreshToken;
             emit loggedInChanged();
             emit credentialsRestored();
+            m_mediaCache->setToken(m_token);
+            m_mediaCache->resumePendingDownloads();
         });
     m_credentialStore->load();
 }
@@ -535,6 +547,9 @@ void AudiobookshelfApi::completeOidcLogin(
         m_refreshToken = refreshToken;
     m_username.clear();
     emit loggedInChanged();
+    m_mediaCache->setServerUrl(m_serverUrl);
+    m_mediaCache->setToken(m_token);
+    m_mediaCache->resumePendingDownloads();
 
     QNetworkReply *reply = m_nam->get(
         makeRequest(QStringLiteral("/api/me")));

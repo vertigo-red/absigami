@@ -93,6 +93,25 @@ void MediaCache::loadManifest() {
             }
         }
 
+        QJsonArray trackInosArr = entry.value(
+            QStringLiteral("trackInos")).toArray();
+        QStringList inos;
+        for (const QJsonValue &v : trackInosArr)
+            inos.append(v.toString());
+        if (!inos.isEmpty())
+            m_trackInos[itemId] = inos;
+
+        if (state.cachedTracks.size() < state.totalTracks) {
+            for (int i = 0; i < state.totalTracks; ++i) {
+                if (!state.cachedTracks.contains(i)) {
+                    QString ino;
+                    if (i < inos.size())
+                        ino = inos.at(i);
+                    m_downloadQueue.append({itemId, i, ino});
+                }
+            }
+        }
+
         m_manifest.insert(itemId, state);
     }
 }
@@ -117,6 +136,12 @@ void MediaCache::saveManifest() {
         }
         entry[QStringLiteral("cachedTracks")] = cached;
         entry[QStringLiteral("trackSizes")] = sizes;
+
+        QStringList inos = m_trackInos.value(it.key());
+        QJsonArray trackInosArr;
+        for (const QString &ino : inos)
+            trackInosArr.append(ino);
+        entry[QStringLiteral("trackInos")] = trackInosArr;
 
         root[it.key()] = entry;
     }
@@ -209,6 +234,8 @@ void MediaCache::removeItem(const QString &itemId) {
     if (dir.exists())
         dir.removeRecursively();
 
+    m_trackInos.remove(itemId);
+
     auto it = m_manifest.find(itemId);
     if (it != m_manifest.end()) {
         for (auto sizeIt = it.value().trackSizes.begin();
@@ -227,6 +254,7 @@ void MediaCache::clearCache() {
         cancelDownload(ad.itemId);
 
     m_downloadQueue.clear();
+    m_trackInos.clear();
 
     QDir dir(cacheBasePath());
     if (dir.exists())
@@ -240,6 +268,12 @@ void MediaCache::clearCache() {
     saveManifest();
     emit cacheCleared();
     emit totalSizeChanged();
+}
+
+void MediaCache::resumePendingDownloads() {
+    if (m_serverUrl.isEmpty() || m_token.isEmpty())
+        return;
+    downloadNextTrack();
 }
 
 void MediaCache::cancelDownload(const QString &itemId) {

@@ -32,6 +32,7 @@ class MediaCache : public QObject {
     Q_INVOKABLE QStringList cachedItems() const;
     Q_INVOKABLE void removeItem(const QString &itemId);
     Q_INVOKABLE void clearCache();
+    Q_INVOKABLE void resumePendingDownloads();
     qint64 totalSize() const;
 
  signals:
