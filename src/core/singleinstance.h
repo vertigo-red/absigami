@@ -3,7 +3,8 @@
 #pragma once
 
 #include <QObject>
-#include <QSharedMemory>
+#include <QLockFile>
+#include <QStandardPaths>
 
 class SingleInstance : public QObject {
     Q_OBJECT
@@ -11,6 +12,7 @@ class SingleInstance : public QObject {
 
  public:
     explicit SingleInstance(QObject *parent = nullptr);
+    ~SingleInstance() override { delete m_lockFile; }
 
     bool isPrimary() const { return m_isPrimary; }
 
@@ -18,6 +20,6 @@ class SingleInstance : public QObject {
     void raiseRequested();
 
  private:
-    QSharedMemory *m_sharedMemory;
+    QLockFile *m_lockFile;
     bool m_isPrimary = true;
 };

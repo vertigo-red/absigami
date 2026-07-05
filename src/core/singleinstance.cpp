@@ -5,28 +5,24 @@
 #include <QLocalServer>
 #include <QLocalSocket>
 
-static const char *SHM_KEY = "absigami-single-instance";
-static const char *SOCKET_NAME = "absigami-single-instance";
-
 SingleInstance::SingleInstance(QObject *parent)
     : QObject(parent)
-    , m_sharedMemory(
-          new QSharedMemory(QString::fromLatin1(SHM_KEY), this)) {
-    if (!m_sharedMemory->create(1)) {
-        m_sharedMemory->attach();
-        m_isPrimary = false;
-    }
+    , m_lockFile(new QLockFile(
+          QStandardPaths::writableLocation(QStandardPaths::TempLocation)
+          + QStringLiteral("/absigami.lock"))) {
+    m_isPrimary = m_lockFile->tryLock(100);
+
     if (!m_isPrimary) {
         auto *socket = new QLocalSocket(this);
-        socket->connectToServer(QString::fromLatin1(SOCKET_NAME));
+        socket->connectToServer(QStringLiteral("absigami-single-instance"));
         if (socket->waitForConnected(1000)) {
             socket->write("raise");
             socket->waitForBytesWritten(1000);
         }
     } else {
         auto *server = new QLocalServer(this);
-        server->removeServer(QString::fromLatin1(SOCKET_NAME));
-        server->listen(QString::fromLatin1(SOCKET_NAME));
+        server->removeServer(QStringLiteral("absigami-single-instance"));
+        server->listen(QStringLiteral("absigami-single-instance"));
         QObject::connect(
             server, &QLocalServer::newConnection, this,
             [this, server]() {
