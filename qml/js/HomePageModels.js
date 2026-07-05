@@ -1,5 +1,15 @@
 .pragma library
 
+function _fmtDur(secs) {
+    if (!secs || secs <= 0) return "0:00"
+    var h = Math.floor(secs / 3600)
+    var m = Math.floor((secs % 3600) / 60)
+    var s = Math.floor(secs % 60)
+    if (h > 0)
+        return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
+    return m + ":" + (s < 10 ? "0" : "") + s
+}
+
 function isBookStarted(item, progressMap) {
     var p = progressMap[item.id]
     if (!p)
@@ -85,7 +95,7 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
         } else {
             progressCurrent = p.currentTime || 0
             progressDuration = p.duration || media.duration || 0
-            progressText = formatDuration(progressCurrent) + " / " + formatDuration(progressDuration)
+            progressText = _fmtDur(progressCurrent) + " / " + _fmtDur(progressDuration)
         }
 
         var an = ""
@@ -343,12 +353,3 @@ function doSearchData(query, allItems, seriesList, authorList, collectionsList, 
     return { books: books, series: series, authors: authors, collections: collections, playlists: playlists }
 }
 
-function formatDuration(secs) {
-    if (!secs || secs <= 0) return "0:00"
-    var h = Math.floor(secs / 3600)
-    var m = Math.floor((secs % 3600) / 60)
-    var s = Math.floor(secs % 60)
-    if (h > 0)
-        return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
-    return m + ":" + (s < 10 ? "0" : "") + s
-}

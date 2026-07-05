@@ -847,7 +847,7 @@ Kirigami.Page {
         }
         if (prevIndex >= 0 && prevIndex < contentTabModel.count)
             contentTabs.currentIndex = prevIndex
-        else if (contentTabs.currentIndex >= contentTabModel.count)
+        if (contentTabs.currentIndex >= contentTabModel.count)
             contentTabs.currentIndex = Math.max(0, contentTabModel.count - 1)
     }
 

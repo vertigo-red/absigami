@@ -267,8 +267,8 @@ void MediaCache::cancelDownload(const QString &itemId) {
     }
 }
 
-int MediaCache::totalSize() const {
-    return static_cast<int>(m_totalSize);
+qint64 MediaCache::totalSize() const {
+    return m_totalSize;
 }
 
 void MediaCache::downloadNextTrack() {

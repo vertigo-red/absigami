@@ -7,7 +7,7 @@ import "services"
 
 Kirigami.ApplicationWindow {
     id: root
-        title: qsTr("Absigami")
+    title: qsTr("Absigami")
     width: 480; height: 720; minimumWidth: 360; minimumHeight: 480
     visible: true
 

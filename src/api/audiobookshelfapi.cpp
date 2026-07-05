@@ -17,6 +17,7 @@
 #include <QSslError>
 #include <QTimer>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -38,6 +39,7 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
         QStandardPaths::writableLocation(
             QStandardPaths::CacheLocation) + QStringLiteral("/http"));
     m_nam->setCache(diskCache);
+    m_nam->setTransferTimeout(30000);
     m_serverUrl = m_settings->serverUrl();
     m_webPath = m_settings->webPath();
     m_syncTimer->setInterval(m_settings->syncInterval() * 1000);
@@ -908,12 +910,23 @@ void AudiobookshelfApi::closeSession() {
     QNetworkReply *reply = m_nam->post(
         makeRequest(path), QByteArray("{}"));
 
+    QString sid = m_sessionId;
     m_sessionId.clear();
     m_sessionItemId.clear();
 
     handleReply(reply,
-        [](const QJsonDocument &) {},
-        [](const QString &) {});
+        [this, sid](const QJsonDocument &) {
+            if (m_sessionId == sid) {
+                m_sessionId.clear();
+                m_sessionItemId.clear();
+            }
+        },
+        [this, sid](const QString &) {
+            if (m_sessionId == sid) {
+                m_sessionId.clear();
+                m_sessionItemId.clear();
+            }
+        });
 }
 
 bool AudiobookshelfApi::hasActiveSession() const {
@@ -1007,6 +1020,15 @@ QObject* AudiobookshelfApi::playerEngine() const {
     return m_playerEngine;
 }
 
+static QString addTokenParam(const QString &baseUrl,
+                             const QString &token) {
+    QUrl url(baseUrl);
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("token"), token);
+    url.setQuery(q);
+    return url.toString();
+}
+
 QString AudiobookshelfApi::ebookFileUrl(
     const QString &itemId, int fileIndex) const {
     if (m_serverUrl.isEmpty() || itemId.isEmpty())
@@ -1014,18 +1036,18 @@ QString AudiobookshelfApi::ebookFileUrl(
     QStringList inos = m_ebookInos.value(itemId);
     if (fileIndex < 0 || fileIndex >= inos.size())
         return {};
-    return m_serverUrl + QStringLiteral(
-        "/api/items/%1/file/%2?token=%3")
-        .arg(itemId, inos.at(fileIndex), m_token);
+    return addTokenParam(m_serverUrl + QStringLiteral(
+        "/api/items/%1/file/%2").arg(itemId, inos.at(fileIndex)),
+        m_token);
 }
 
 QString AudiobookshelfApi::coverUrl(
     const QString &itemId) const {
     if (m_serverUrl.isEmpty() || itemId.isEmpty())
         return {};
-    return m_serverUrl + QStringLiteral(
-        "/api/items/%1/cover?token=%2")
-        .arg(itemId, m_token);
+    return addTokenParam(m_serverUrl + QStringLiteral(
+        "/api/items/%1/cover").arg(itemId),
+        m_token);
 }
 
 QString AudiobookshelfApi::streamUrl(
@@ -1035,9 +1057,9 @@ QString AudiobookshelfApi::streamUrl(
     QStringList inos = m_trackInos.value(itemId);
     if (trackIndex < 0 || trackIndex >= inos.size())
         return {};
-    return m_serverUrl + QStringLiteral(
-        "/api/items/%1/file/%2?token=%3")
-        .arg(itemId, inos.at(trackIndex), m_token);
+    return addTokenParam(m_serverUrl + QStringLiteral(
+        "/api/items/%1/file/%2").arg(itemId, inos.at(trackIndex)),
+        m_token);
 }
 
 void AudiobookshelfApi::setBookServer(BookServer *server) {

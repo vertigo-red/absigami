@@ -98,7 +98,8 @@ Kirigami.Page {
         }
 
         onJavaScriptConsoleMessage: function(level, message, line, source) {
-            // Suppress console messages from the loaded page
+            if (level !== WebEngineView.InfoMessageLevel)
+                console.log("OIDC page:", message)
         }
     }
 

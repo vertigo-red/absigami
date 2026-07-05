@@ -11,7 +11,7 @@
 
 class MediaCache : public QObject {
     Q_OBJECT
-    Q_PROPERTY(int totalSize READ totalSize NOTIFY totalSizeChanged)
+    Q_PROPERTY(qint64 totalSize READ totalSize NOTIFY totalSizeChanged)
 
  public:
     explicit MediaCache(QObject *parent = nullptr);
@@ -32,7 +32,7 @@ class MediaCache : public QObject {
     Q_INVOKABLE QStringList cachedItems() const;
     Q_INVOKABLE void removeItem(const QString &itemId);
     Q_INVOKABLE void clearCache();
-    int totalSize() const;
+    qint64 totalSize() const;
 
  signals:
     void trackCached(const QString &itemId, int trackIndex);

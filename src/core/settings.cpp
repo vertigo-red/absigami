@@ -16,23 +16,19 @@ Settings::Settings(QObject *parent)
     m_webPath = s.value(QStringLiteral("webPath"), QString()).toString();
     s.endGroup();
 
-    s.beginGroup(QStringLiteral("General"));
     m_syncInterval = s.value(QStringLiteral("syncInterval"), 60).toInt();
     if (m_syncInterval < 10) m_syncInterval = 10;
     m_progressInterval = s.value(
         QStringLiteral("progressInterval"), 30).toInt();
     if (m_progressInterval < 5) m_progressInterval = 5;
-    s.endGroup();
 
-    s.beginGroup(QStringLiteral("Player"));
     m_playerLocked = s.value(QStringLiteral("playerLocked"), false).toBool();
-    s.endGroup();
 
-    QSettings sd;
-    m_deviceId = sd.value(QStringLiteral("deviceId")).toString();
+    QSettings deviceIdSettings;
+    m_deviceId = deviceIdSettings.value(QStringLiteral("deviceId")).toString();
     if (m_deviceId.isEmpty()) {
         m_deviceId = QUuid::createUuid().toString(QUuid::WithoutBraces);
-        sd.setValue(QStringLiteral("deviceId"), m_deviceId);
+        deviceIdSettings.setValue(QStringLiteral("deviceId"), m_deviceId);
     }
 }
 
