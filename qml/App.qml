@@ -63,12 +63,12 @@ Kirigami.ApplicationWindow {
             Controls.Label {
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
-                text: qsTr("Server: %1").arg(AppSettings.serverUrl)
+                text: qsTr("Server: <a href='%1'>%2</a>").arg(AppSettings.serverUrl).arg(AppSettings.serverUrl.replace(/^https?:\/\//, ''))
+                textFormat: Text.RichText
+                onLinkActivated: Qt.openUrlExternally(link)
+                font.weight: Font.Bold
                 elide: Text.ElideRight
-                color: Kirigami.Theme.disabledTextColor
                 visible: Api.loggedIn
-                wrapMode: Text.Wrap
-                maximumLineCount: 2
             }
 
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
