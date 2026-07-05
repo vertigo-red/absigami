@@ -20,6 +20,12 @@ MediaCache::MediaCache(QObject *parent) : QObject(parent) {
         dir.mkpath(QStringLiteral("."));
 
     loadManifest();
+
+    m_speedTimer = new QTimer(this);
+    m_speedTimer->setInterval(2000);
+    connect(m_speedTimer, &QTimer::timeout,
+        this, &MediaCache::updateDownloadSpeed);
+    m_speedTimer->start();
 }
 
 void MediaCache::setNetworkAccessManager(
@@ -266,6 +272,10 @@ void MediaCache::clearCache() {
     m_trackInos.clear();
     m_activeDownloadItems.clear();
 
+    m_totalBytesDownloaded = 0;
+    m_lastSpeedSample = 0;
+    m_downloadSpeed = 0.0;
+
     QDir dir(cacheBasePath());
     if (dir.exists())
         dir.removeRecursively();
@@ -352,6 +362,17 @@ bool MediaCache::downloadQueueActive() const {
     return !m_activeDownloadItems.isEmpty();
 }
 
+double MediaCache::downloadSpeed() const {
+    return m_downloadSpeed;
+}
+
+void MediaCache::updateDownloadSpeed() {
+    qint64 now = m_totalBytesDownloaded;
+    m_downloadSpeed = static_cast<double>(now - m_lastSpeedSample) / 2.0;
+    m_lastSpeedSample = now;
+    emit downloadSpeedChanged();
+}
+
 void MediaCache::downloadNextTrack() {
     while (m_activeDownloads.size() < MAX_CONCURRENT_DOWNLOADS
            && !m_downloadQueue.isEmpty()) {
@@ -399,8 +420,11 @@ void MediaCache::downloadNextTrack() {
 
         connect(reply, &QNetworkReply::readyRead, this,
             [this, reply, file]() {
-                if (file && reply)
-                    file->write(reply->readAll());
+                if (file && reply) {
+                    QByteArray data = reply->readAll();
+                    m_totalBytesDownloaded += data.size();
+                    file->write(data);
+                }
             });
 
         connect(reply, &QNetworkReply::finished, this,

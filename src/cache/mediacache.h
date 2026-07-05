@@ -8,6 +8,7 @@
 #include <QNetworkReply>
 #include <QObject>
 #include <QSet>
+#include <QTimer>
 
 class MediaCache : public QObject {
     Q_OBJECT
@@ -39,6 +40,7 @@ class MediaCache : public QObject {
     int downloadQueueTotal() const;
     int downloadQueueCompleted() const;
     bool downloadQueueActive() const;
+    double downloadSpeed() const;
 
  signals:
     void trackCached(const QString &itemId, int trackIndex);
@@ -51,6 +53,7 @@ class MediaCache : public QObject {
         const QString &error);
     void downloadQueueProgressChanged();
     void downloadQueueFinished();
+    void downloadSpeedChanged();
 
  private:
     void cancelDownload(const QString &itemId);
@@ -61,6 +64,7 @@ class MediaCache : public QObject {
     QString trackFilePath(
         const QString &itemId, int trackIndex) const;
     void downloadNextTrack();
+    void updateDownloadSpeed();
     QString cacheBasePath() const;
 
     QNetworkAccessManager *m_nam = nullptr;
@@ -93,4 +97,9 @@ class MediaCache : public QObject {
     };
     QList<ActiveDownload> m_activeDownloads;
     static constexpr int MAX_CONCURRENT_DOWNLOADS = 2;
+
+    qint64 m_totalBytesDownloaded = 0;
+    qint64 m_lastSpeedSample = 0;
+    double m_downloadSpeed = 0.0;
+    QTimer *m_speedTimer = nullptr;
 };

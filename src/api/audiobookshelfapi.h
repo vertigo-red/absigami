@@ -110,8 +110,11 @@ class AudiobookshelfApi : public QObject {
                NOTIFY downloadQueueProgressChanged)
     Q_PROPERTY(bool downloadQueueActive READ downloadQueueActive
                NOTIFY downloadQueueProgressChanged)
+    Q_PROPERTY(double downloadSpeed READ downloadSpeed
+               NOTIFY downloadSpeedChanged)
     double downloadQueueProgress() const;
     int downloadQueueTotal() const;
+    double downloadSpeed() const;
     int downloadQueueCompleted() const;
     bool downloadQueueActive() const;
 
@@ -176,6 +179,7 @@ class AudiobookshelfApi : public QObject {
         const QString &error);
     void downloadQueueProgressChanged();
     void downloadQueueFinished();
+    void downloadSpeedChanged();
 
     // Ebook reader signals
     void ebookReaderReady(

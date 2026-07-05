@@ -96,6 +96,10 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
         [this]() {
             emit downloadQueueFinished();
         });
+    connect(m_mediaCache, &MediaCache::downloadSpeedChanged, this,
+        [this]() {
+            emit downloadSpeedChanged();
+        });
 
     if (m_mediaCache->downloadQueueActive())
         emit downloadQueueProgressChanged();
@@ -995,6 +999,10 @@ int AudiobookshelfApi::downloadQueueCompleted() const {
 
 bool AudiobookshelfApi::downloadQueueActive() const {
     return m_mediaCache->downloadQueueActive();
+}
+
+double AudiobookshelfApi::downloadSpeed() const {
+    return m_mediaCache->downloadSpeed();
 }
 
 void AudiobookshelfApi::cacheItem(
