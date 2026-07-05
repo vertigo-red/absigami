@@ -88,6 +88,17 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
             emit mediaCacheDownloadError(
                 itemId, trackIndex, error);
         });
+    connect(m_mediaCache, &MediaCache::downloadQueueProgressChanged, this,
+        [this]() {
+            emit downloadQueueProgressChanged();
+        });
+    connect(m_mediaCache, &MediaCache::downloadQueueFinished, this,
+        [this]() {
+            emit downloadQueueFinished();
+        });
+
+    if (m_mediaCache->downloadQueueActive())
+        emit downloadQueueProgressChanged();
 }
 
 bool AudiobookshelfApi::isLoggedIn() const {
@@ -968,6 +979,22 @@ QVariantList AudiobookshelfApi::currentLibraryItems() const {
 
 int AudiobookshelfApi::mediaCacheSize() const {
     return m_mediaCache->totalSize();
+}
+
+double AudiobookshelfApi::downloadQueueProgress() const {
+    return m_mediaCache->downloadQueueProgress();
+}
+
+int AudiobookshelfApi::downloadQueueTotal() const {
+    return m_mediaCache->downloadQueueTotal();
+}
+
+int AudiobookshelfApi::downloadQueueCompleted() const {
+    return m_mediaCache->downloadQueueCompleted();
+}
+
+bool AudiobookshelfApi::downloadQueueActive() const {
+    return m_mediaCache->downloadQueueActive();
 }
 
 void AudiobookshelfApi::cacheItem(

@@ -332,11 +332,27 @@ Kirigami.ApplicationWindow {
         Api.restoreCredentials()
     }
 
-    footer: Api.loggedIn && root.player.bookDuration > 0 ? playerBar : null
+    footer: Api.loggedIn && (root.player.bookDuration > 0 || Api.downloadQueueActive)
+        ? downloadFooter : null
 
     readonly property QtObject playerBar: PlayerBar {
         player: root.player
         playerLocked: AppSettings.playerLocked
+    }
+
+    readonly property QtObject downloadFooter: ColumnLayout {
+        spacing: 0
+        PlayerBar {
+            player: root.player
+            playerLocked: AppSettings.playerLocked
+            visible: root.player.bookDuration > 0
+            Layout.fillWidth: true
+        }
+        DownloadQueueBar {
+            api: Api
+            visible: Api.downloadQueueActive
+            Layout.fillWidth: true
+        }
     }
 
     property bool refreshAttempted: false

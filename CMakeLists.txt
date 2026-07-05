@@ -107,6 +107,7 @@ qt_add_qml_module(absigami
         qml/pages/OidcAuthPage.qml
         qml/components/BookCard.qml
         qml/components/PlayerBar.qml
+        qml/components/DownloadQueueBar.qml
         qml/components/StyledTabButton.qml
         qml/services/AudioEngine.qml
         qml/js/BookUtils.js

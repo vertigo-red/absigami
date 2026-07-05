@@ -35,6 +35,11 @@ class MediaCache : public QObject {
     Q_INVOKABLE void resumePendingDownloads();
     qint64 totalSize() const;
 
+    double downloadQueueProgress() const;
+    int downloadQueueTotal() const;
+    int downloadQueueCompleted() const;
+    bool downloadQueueActive() const;
+
  signals:
     void trackCached(const QString &itemId, int trackIndex);
     void itemCached(const QString &itemId);
@@ -44,6 +49,8 @@ class MediaCache : public QObject {
     void downloadError(
         const QString &itemId, int trackIndex,
         const QString &error);
+    void downloadQueueProgressChanged();
+    void downloadQueueFinished();
 
  private:
     void cancelDownload(const QString &itemId);
@@ -60,6 +67,7 @@ class MediaCache : public QObject {
     QString m_serverUrl;
     QString m_token;
     QHash<QString, QStringList> m_trackInos;
+    QSet<QString> m_activeDownloadItems;
 
     struct ItemCacheState {
         int totalTracks = 0;

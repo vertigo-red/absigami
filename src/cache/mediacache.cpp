@@ -102,6 +102,7 @@ void MediaCache::loadManifest() {
             m_trackInos[itemId] = inos;
 
         if (state.cachedTracks.size() < state.totalTracks) {
+            m_activeDownloadItems.insert(itemId);
             for (int i = 0; i < state.totalTracks; ++i) {
                 if (!state.cachedTracks.contains(i)) {
                     QString ino;
@@ -114,6 +115,8 @@ void MediaCache::loadManifest() {
 
         m_manifest.insert(itemId, state);
     }
+
+    emit downloadQueueProgressChanged();
 }
 
 void MediaCache::saveManifest() {
@@ -165,6 +168,7 @@ void MediaCache::cacheItem(
     if (!trackInos.isEmpty())
         m_trackInos[itemId] = trackInos;
 
+    m_activeDownloadItems.insert(itemId);
     ItemCacheState &state = m_manifest[itemId];
     state.totalTracks = trackCount;
 
@@ -189,6 +193,7 @@ void MediaCache::cacheItem(
 
     saveManifest();
     emit itemCacheProgress(itemId, itemProgress(itemId));
+    emit downloadQueueProgressChanged();
 
     downloadNextTrack();
 }
@@ -235,6 +240,7 @@ void MediaCache::removeItem(const QString &itemId) {
         dir.removeRecursively();
 
     m_trackInos.remove(itemId);
+    m_activeDownloadItems.remove(itemId);
 
     auto it = m_manifest.find(itemId);
     if (it != m_manifest.end()) {
@@ -247,6 +253,9 @@ void MediaCache::removeItem(const QString &itemId) {
 
     saveManifest();
     emit totalSizeChanged();
+    emit downloadQueueProgressChanged();
+    if (m_activeDownloadItems.isEmpty())
+        emit downloadQueueFinished();
 }
 
 void MediaCache::clearCache() {
@@ -255,6 +264,7 @@ void MediaCache::clearCache() {
 
     m_downloadQueue.clear();
     m_trackInos.clear();
+    m_activeDownloadItems.clear();
 
     QDir dir(cacheBasePath());
     if (dir.exists())
@@ -268,6 +278,7 @@ void MediaCache::clearCache() {
     saveManifest();
     emit cacheCleared();
     emit totalSizeChanged();
+    emit downloadQueueProgressChanged();
 }
 
 void MediaCache::resumePendingDownloads() {
@@ -303,6 +314,42 @@ void MediaCache::cancelDownload(const QString &itemId) {
 
 qint64 MediaCache::totalSize() const {
     return m_totalSize;
+}
+
+double MediaCache::downloadQueueProgress() const {
+    int total = 0, completed = 0;
+    for (const QString &id : m_activeDownloadItems) {
+        auto it = m_manifest.find(id);
+        if (it != m_manifest.end()) {
+            total += it.value().totalTracks;
+            completed += it.value().cachedTracks.size();
+        }
+    }
+    return total > 0 ? static_cast<double>(completed) / total : 1.0;
+}
+
+int MediaCache::downloadQueueTotal() const {
+    int total = 0;
+    for (const QString &id : m_activeDownloadItems) {
+        auto it = m_manifest.find(id);
+        if (it != m_manifest.end())
+            total += it.value().totalTracks;
+    }
+    return total;
+}
+
+int MediaCache::downloadQueueCompleted() const {
+    int completed = 0;
+    for (const QString &id : m_activeDownloadItems) {
+        auto it = m_manifest.find(id);
+        if (it != m_manifest.end())
+            completed += it.value().cachedTracks.size();
+    }
+    return completed;
+}
+
+bool MediaCache::downloadQueueActive() const {
+    return !m_activeDownloadItems.isEmpty();
 }
 
 void MediaCache::downloadNextTrack() {
@@ -394,13 +441,19 @@ void MediaCache::downloadNextTrack() {
                         next.itemId, itemProgress(next.itemId));
                     emit totalSizeChanged();
 
-                    if (itemProgress(next.itemId) >= 1.0)
+                    if (itemProgress(next.itemId) >= 1.0) {
+                        m_activeDownloadItems.remove(next.itemId);
                         emit itemCached(next.itemId);
+                    }
                 } else {
                     emit downloadError(
                         next.itemId, next.trackIndex,
                         reply->errorString());
                 }
+
+                emit downloadQueueProgressChanged();
+                if (m_activeDownloadItems.isEmpty())
+                    emit downloadQueueFinished();
 
                 downloadNextTrack();
             });

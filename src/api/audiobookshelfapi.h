@@ -102,6 +102,19 @@ class AudiobookshelfApi : public QObject {
                NOTIFY mediaCacheSizeChanged)
     int mediaCacheSize() const;
 
+    Q_PROPERTY(double downloadQueueProgress READ downloadQueueProgress
+               NOTIFY downloadQueueProgressChanged)
+    Q_PROPERTY(int downloadQueueTotal READ downloadQueueTotal
+               NOTIFY downloadQueueProgressChanged)
+    Q_PROPERTY(int downloadQueueCompleted READ downloadQueueCompleted
+               NOTIFY downloadQueueProgressChanged)
+    Q_PROPERTY(bool downloadQueueActive READ downloadQueueActive
+               NOTIFY downloadQueueProgressChanged)
+    double downloadQueueProgress() const;
+    int downloadQueueTotal() const;
+    int downloadQueueCompleted() const;
+    bool downloadQueueActive() const;
+
     Q_INVOKABLE void setCurrentLibraryId(
         const QString &id);
     Q_INVOKABLE void startAutoSync();
@@ -161,6 +174,8 @@ class AudiobookshelfApi : public QObject {
     void mediaCacheDownloadError(
         const QString &itemId, int trackIndex,
         const QString &error);
+    void downloadQueueProgressChanged();
+    void downloadQueueFinished();
 
     // Ebook reader signals
     void ebookReaderReady(
