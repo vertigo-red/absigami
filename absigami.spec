@@ -26,6 +26,7 @@ Source:         %{name}-%{version}.tar.zst
 BuildRequires:  zstd
 BuildRequires:  cmake
 BuildRequires:  make
+BuildRequires:  cmake(KF6IdleTime)
 BuildRequires:  cmake(KF6Kirigami)
 BuildRequires:  cmake(KF6Wallet)
 BuildRequires:  cmake(Qt6Core)
