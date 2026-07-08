@@ -230,7 +230,7 @@ Kirigami.ApplicationWindow {
             Controls.CheckBox {
                 id: sleepTimerTrackCheck
                 visible: sleepTimerCheck.checked
-                text: qsTr("Учитывать активность пользователя")
+                text: qsTr("Track user activity")
                 leftPadding: Kirigami.Units.largeSpacing
                 rightPadding: Kirigami.Units.largeSpacing
                 Layout.fillWidth: true
