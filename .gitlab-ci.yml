@@ -17,6 +17,7 @@ build_job:
       make
       zstd
       'cmake(KF6Kirigami)'
+      'cmake(KF6IdleTime)'
       'cmake(KF6Wallet)'
       'cmake(Qt6Core)'
       'cmake(Qt6DBus)'

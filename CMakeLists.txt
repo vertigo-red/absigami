@@ -22,6 +22,7 @@ project(absigami VERSION "${GIT_VERSION}")
 find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus WebChannel WebChannelQuick)
 find_package(Qt6WebEngineQuick REQUIRED)
 find_package(KF6Kirigami REQUIRED)
+find_package(KF6IdleTime REQUIRED)
 
 find_package(Qt6LinguistTools)
 
@@ -42,6 +43,7 @@ add_about_dep("Qt Network" "${Qt6Network_VERSION}")
 add_about_dep("Qt Multimedia" "${Qt6Multimedia_VERSION}")
 add_about_dep("Qt DBus" "${Qt6DBus_VERSION}")
 add_about_dep("KF6 Kirigami" "${KF6Kirigami_VERSION}")
+add_about_dep("KF6 IdleTime" "${KF6IdleTime_VERSION}")
 add_about_dep("Qt6 WebEngine Quick" "${Qt6WebEngineQuick_VERSION}")
 
 find_package(Qt6Keychain REQUIRED)
@@ -83,6 +85,7 @@ qt_add_executable(absigami
     src/core/credentialstore.cpp
     src/core/settings.cpp
     src/core/singleinstance.cpp
+    src/core/idledetector.cpp
 )
 target_include_directories(absigami PRIVATE ${CMAKE_BINARY_DIR})
 target_include_directories(absigami PRIVATE
@@ -133,6 +136,7 @@ target_link_libraries(absigami
     Qt6::Multimedia
     Qt6::DBus
     KF6::Kirigami
+    KF6::IdleTime
     Qt6Keychain::Qt6Keychain
     Qt6::WebEngineQuick
     Qt6::WebChannel

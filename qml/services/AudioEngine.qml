@@ -23,13 +23,25 @@ Item {
     property bool sleepTimerEnabled: AppSettings.sleepTimerEnabled
     property int sleepTimerMinutes: AppSettings.sleepTimerMinutes
     property double sleepTimerRemaining: 0
-    property double _lastActivityTimestamp: 0
     property bool _pausedByIdle: false
 
+    function _updateIdleDetector() {
+        if (player.playing && sleepTimerEnabled && sleepTimerMinutes > 0) {
+            IdleDetector.setTimeout(sleepTimerMinutes * 60 * 1000)
+        } else {
+            IdleDetector.clearTimeout()
+        }
+    }
+
+    function getIdleMs() {
+        var ms = IdleDetector.systemIdleTimeMs
+        return ms >= 0 ? ms : 0
+    }
+
     function resetActivityTimer() {
-        _lastActivityTimestamp = Date.now()
         _pausedByIdle = false
         pauseStopTimer.stop()
+        IdleDetector.resetIdleTimer()
     }
 
     function play() {
@@ -112,10 +124,8 @@ Item {
 
         onPlayingChanged: {
             root.updateMprisMetadata()
-            if (player.playing && root.sleepTimerEnabled && root.sleepTimerMinutes > 0) {
-                root.resetActivityTimer()
-                pauseStopTimer.stop()
-            } else if (!player.playing && root._pausedByIdle) {
+            root._updateIdleDetector()
+            if (!player.playing && root._pausedByIdle) {
                 pauseStopTimer.restart()
             }
         }
@@ -143,8 +153,8 @@ Item {
                 cum += (root.trackDurations[i] || 0)
             root.bookPosition = cum + player.position
             root.updateMprisMetadata()
-            if (root.sleepTimerEnabled && root.sleepTimerMinutes > 0 && root._lastActivityTimestamp > 0)
-                root.sleepTimerRemaining = Math.max(0, root.sleepTimerMinutes * 60 * 1000 - (Date.now() - root._lastActivityTimestamp))
+            if (root.sleepTimerEnabled && root.sleepTimerMinutes > 0)
+                root.sleepTimerRemaining = Math.max(0, root.sleepTimerMinutes * 60 * 1000 - root.getIdleMs())
             else
                 root.sleepTimerRemaining = 0
         }
@@ -169,19 +179,6 @@ Item {
     }
 
     Timer {
-        id: idleCheckTimer
-        interval: 5000
-        repeat: true
-        running: player.playing && root.sleepTimerEnabled && root.sleepTimerMinutes > 0
-        onTriggered: {
-            if (Date.now() - root._lastActivityTimestamp >= root.sleepTimerMinutes * 60 * 1000) {
-                root._pausedByIdle = true
-                root.pause()
-            }
-        }
-    }
-
-    Timer {
         id: pauseStopTimer
         interval: 60000
         repeat: false
@@ -200,6 +197,17 @@ Item {
         function onSeekRequested(offsetUs) {
             root.resetActivityTimer()
             player.position = Math.max(0, Math.min(player.duration, player.position + offsetUs / 1000))
+        }
+    }
+
+    Connections {
+        target: IdleDetector
+        function onTimeoutReached() {
+            root._pausedByIdle = true
+            root.pause()
+        }
+        function onResumingFromIdle() {
+            root.resetActivityTimer()
         }
     }
 }

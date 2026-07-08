@@ -6,6 +6,7 @@
 #include "mprisplayer.h"
 #include "settings.h"
 #include "singleinstance.h"
+#include "idledetector.h"
 
 #include <QtWebEngineQuick>
 
@@ -86,6 +87,8 @@ int main(int argc, char *argv[]) {
         "abs", 1, 0, "Api", api);
     qmlRegisterSingletonInstance<MprisPlayer>("abs", 1, 0, "Mpris",
         new MprisPlayer(&app));
+    qmlRegisterSingletonInstance<IdleDetector>("abs", 1, 0, "IdleDetector",
+        new IdleDetector(&app));
     qmlRegisterSingletonInstance<BookServer>("abs", 1, 0, "BookServer",
         bookServer);
 

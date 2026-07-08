@@ -461,4 +461,13 @@ Kirigami.ApplicationWindow {
     AudioEngine {
         id: playerItem
     }
+
+    MouseArea {
+        anchors.fill: parent
+        z: -1
+        propagateComposedEvents: true
+        onPressed: playerItem.resetActivityTimer()
+        onPositionChanged: playerItem.resetActivityTimer()
+        onWheel: playerItem.resetActivityTimer()
+    }
 }
