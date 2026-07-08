@@ -1,7 +1,7 @@
 PREFIX = $(or $(patsubst %,/usr,$(RPM_BUILD_ROOT)),/usr/local)
 DATADIR = $(PREFIX)/share
 
-.PHONY: all clean build install run lint release check-ci update-translations
+.PHONY: all clean build install run lint release check-ci update-translations compdb
 
 all: label lint build
 
@@ -11,6 +11,10 @@ clean:
 build:
 	cmake -B build -DCMAKE_INSTALL_PREFIX=$(PREFIX) -DCMAKE_SKIP_INSTALL_RPATH=ON -DPROJECT_VERSION_OVERRIDE=$(VERSION)
 	cmake --build build
+
+compdb:
+	cmake -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
+	ln -sf ./build/compile_commands.json ./compile_commands.json
 
 install:
 	cmake --install build
