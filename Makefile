@@ -37,7 +37,7 @@ release:
 	@echo "Previous version: $$(git tag | sort --version-sort | tail -n 1)"; \
 	read -p "New version: " v; \
 	git tag -a "$$v" -m "Release $$v" && \
-	git push origin "$$v" && \
+	git push --follow-tags origin HEAD && \
 	echo "Created and pushed tag $$v"
 
 label:
