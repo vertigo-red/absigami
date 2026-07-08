@@ -99,21 +99,30 @@ Controls.Control {
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
                 enabled: !root.playerLocked
-                onClicked: player.seek(Math.max(0, player.position - 10000))
+                onClicked: {
+                    player.resetActivityTimer()
+                    player.seek(Math.max(0, player.position - 10000))
+                }
             }
 
             Controls.ToolButton {
                 icon.name: player.playing ? "media-playback-pause" : "media-playback-start"
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
-                onClicked: player.playing ? player.pause() : player.play()
+                onClicked: {
+                    player.resetActivityTimer()
+                    player.playing ? player.pause() : player.play()
+                }
             }
 
             Controls.ToolButton {
                 icon.name: "media-playback-stop"
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
-                onClicked: player.stopPlayback()
+                onClicked: {
+                    player.resetActivityTimer()
+                    player.stopPlayback()
+                }
             }
 
             Controls.ToolButton {
@@ -121,7 +130,10 @@ Controls.Control {
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
                 enabled: !root.playerLocked
-                onClicked: player.seek(Math.min(player.duration, player.position + 10000))
+                onClicked: {
+                    player.resetActivityTimer()
+                    player.seek(Math.min(player.duration, player.position + 10000))
+                }
             }
 
             Item { Layout.fillWidth: true }
@@ -132,6 +144,14 @@ Controls.Control {
             color: Kirigami.Theme.textColor
             font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
             Layout.alignment: Qt.AlignHCenter
+        }
+
+        Controls.Label {
+            text: qsTr("Sleep: %1").arg(formatTime(player.sleepTimerRemaining))
+            color: Kirigami.Theme.neutralTextColor
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
+            Layout.alignment: Qt.AlignHCenter
+            visible: player.sleepTimerEnabled && player.sleepTimerMinutes > 0 && player.playing && player.sleepTimerRemaining > 0
         }
     }
 

@@ -23,6 +23,10 @@ Settings::Settings(QObject *parent)
     if (m_progressInterval < 5) m_progressInterval = 5;
 
     m_playerLocked = s.value(QStringLiteral("playerLocked"), false).toBool();
+    m_sleepTimerEnabled = s.value(
+        QStringLiteral("sleepTimerEnabled"), false).toBool();
+    m_sleepTimerMinutes = s.value(
+        QStringLiteral("sleepTimerMinutes"), 30).toInt();
 
     QSettings deviceIdSettings;
     m_deviceId = deviceIdSettings.value(QStringLiteral("deviceId")).toString();
@@ -110,6 +114,61 @@ void Settings::setPlayerLocked(bool locked) {
         m_playerLocked = locked;
         emit playerLockedChanged();
     }
+}
+
+// Sleep Timer — manual save
+
+bool Settings::sleepTimerEnabled() const { return m_sleepTimerEnabled; }
+
+void Settings::setSleepTimerEnabled(bool enabled) {
+    if (m_sleepTimerEnabled != enabled) {
+        m_sleepTimerEnabled = enabled;
+        emit sleepTimerEnabledChanged();
+    }
+}
+
+int Settings::sleepTimerMinutes() const { return m_sleepTimerMinutes; }
+
+void Settings::setSleepTimerMinutes(int minutes) {
+    if (minutes < 1) minutes = 1;
+    if (m_sleepTimerMinutes != minutes) {
+        m_sleepTimerMinutes = minutes;
+        emit sleepTimerMinutesChanged();
+    }
+}
+
+bool Settings::savedSleepTimerEnabled() const {
+    QSettings s;
+    return s.value(QStringLiteral("sleepTimerEnabled"), false).toBool();
+}
+
+void Settings::saveSleepTimerEnabled() {
+    QSettings s;
+    s.setValue(QStringLiteral("sleepTimerEnabled"), m_sleepTimerEnabled);
+}
+
+void Settings::resetSleepTimerEnabled() {
+    QSettings s;
+    s.remove(QStringLiteral("sleepTimerEnabled"));
+    m_sleepTimerEnabled = false;
+    emit sleepTimerEnabledChanged();
+}
+
+int Settings::savedSleepTimerMinutes() const {
+    QSettings s;
+    return s.value(QStringLiteral("sleepTimerMinutes"), 30).toInt();
+}
+
+void Settings::saveSleepTimerMinutes() {
+    QSettings s;
+    s.setValue(QStringLiteral("sleepTimerMinutes"), m_sleepTimerMinutes);
+}
+
+void Settings::resetSleepTimerMinutes() {
+    QSettings s;
+    s.remove(QStringLiteral("sleepTimerMinutes"));
+    m_sleepTimerMinutes = 30;
+    emit sleepTimerMinutesChanged();
 }
 
 // Device ID

@@ -19,6 +19,10 @@ class Settings : public QObject {
                WRITE setProgressInterval NOTIFY progressIntervalChanged)
     Q_PROPERTY(bool playerLocked READ playerLocked
                WRITE setPlayerLocked NOTIFY playerLockedChanged)
+    Q_PROPERTY(bool sleepTimerEnabled READ sleepTimerEnabled
+               WRITE setSleepTimerEnabled NOTIFY sleepTimerEnabledChanged)
+    Q_PROPERTY(int sleepTimerMinutes READ sleepTimerMinutes
+               WRITE setSleepTimerMinutes NOTIFY sleepTimerMinutesChanged)
     Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
 
  public:
@@ -39,6 +43,10 @@ class Settings : public QObject {
     void setProgressInterval(int sec);
     bool playerLocked() const;
     void setPlayerLocked(bool locked);
+    bool sleepTimerEnabled() const;
+    void setSleepTimerEnabled(bool enabled);
+    int sleepTimerMinutes() const;
+    void setSleepTimerMinutes(int minutes);
 
     // Device ID — auto-generated, read-only
     QString deviceId() const;
@@ -56,6 +64,14 @@ class Settings : public QObject {
     Q_INVOKABLE void savePlayerLocked();
     Q_INVOKABLE void resetPlayerLocked();
 
+    Q_INVOKABLE bool savedSleepTimerEnabled() const;
+    Q_INVOKABLE void saveSleepTimerEnabled();
+    Q_INVOKABLE void resetSleepTimerEnabled();
+
+    Q_INVOKABLE int savedSleepTimerMinutes() const;
+    Q_INVOKABLE void saveSleepTimerMinutes();
+    Q_INVOKABLE void resetSleepTimerMinutes();
+
  signals:
     void serverUrlChanged();
     void usernameChanged();
@@ -63,6 +79,8 @@ class Settings : public QObject {
     void syncIntervalChanged();
     void progressIntervalChanged();
     void playerLockedChanged();
+    void sleepTimerEnabledChanged();
+    void sleepTimerMinutesChanged();
 
  private:
     QString m_serverUrl;
@@ -71,5 +89,7 @@ class Settings : public QObject {
     int m_syncInterval = 60;
     int m_progressInterval = 30;
     bool m_playerLocked = false;
+    bool m_sleepTimerEnabled = false;
+    int m_sleepTimerMinutes = 30;
     QString m_deviceId;
 };

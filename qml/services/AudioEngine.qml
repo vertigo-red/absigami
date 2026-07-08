@@ -20,9 +20,22 @@ Item {
     property double bookPosition: 0
     property var trackDurations: []
 
+    property bool sleepTimerEnabled: AppSettings.sleepTimerEnabled
+    property int sleepTimerMinutes: AppSettings.sleepTimerMinutes
+    property double sleepTimerRemaining: 0
+    property double _lastActivityTimestamp: 0
+    property bool _pausedByIdle: false
+
+    function resetActivityTimer() {
+        _lastActivityTimestamp = Date.now()
+        _pausedByIdle = false
+        pauseStopTimer.stop()
+    }
+
     function play() {
         if (currentBookId && !Api.hasActiveSession())
             Api.startSession(currentBookId)
+        resetActivityTimer()
         player.play()
     }
     function pause() {
@@ -54,7 +67,10 @@ Item {
         Mpris.setDuration(0)
         Mpris.setPosition(0)
     }
-    function seek(pos) { player.position = pos }
+    function seek(pos) {
+        resetActivityTimer()
+        player.position = pos
+    }
 
     function syncProgress() {
         if (currentBookId && bookDuration > 0)
@@ -96,6 +112,12 @@ Item {
 
         onPlayingChanged: {
             root.updateMprisMetadata()
+            if (player.playing && root.sleepTimerEnabled && root.sleepTimerMinutes > 0) {
+                root.resetActivityTimer()
+                pauseStopTimer.stop()
+            } else if (!player.playing && root._pausedByIdle) {
+                pauseStopTimer.restart()
+            }
         }
         onPlaybackStateChanged: {
             root.updateMprisMetadata()
@@ -121,6 +143,10 @@ Item {
                 cum += (root.trackDurations[i] || 0)
             root.bookPosition = cum + player.position
             root.updateMprisMetadata()
+            if (root.sleepTimerEnabled && root.sleepTimerMinutes > 0 && root._lastActivityTimestamp > 0)
+                root.sleepTimerRemaining = Math.max(0, root.sleepTimerMinutes * 60 * 1000 - (Date.now() - root._lastActivityTimestamp))
+            else
+                root.sleepTimerRemaining = 0
         }
     }
 
@@ -142,13 +168,37 @@ Item {
         }
     }
 
+    Timer {
+        id: idleCheckTimer
+        interval: 5000
+        repeat: true
+        running: player.playing && root.sleepTimerEnabled && root.sleepTimerMinutes > 0
+        onTriggered: {
+            if (Date.now() - root._lastActivityTimestamp >= root.sleepTimerMinutes * 60 * 1000) {
+                root._pausedByIdle = true
+                root.pause()
+            }
+        }
+    }
+
+    Timer {
+        id: pauseStopTimer
+        interval: 60000
+        repeat: false
+        running: false
+        onTriggered: {
+            root.stopPlayback()
+        }
+    }
+
     Connections {
         target: Mpris
-        function onPlayRequested() { player.play() }
-        function onPauseRequested() { player.pause() }
-        function onPlayPauseRequested() { player.playing ? player.pause() : player.play() }
-        function onStopRequested() { root.stopPlayback() }
+        function onPlayRequested() { root.resetActivityTimer(); player.play() }
+        function onPauseRequested() { root.resetActivityTimer(); player.pause() }
+        function onPlayPauseRequested() { root.resetActivityTimer(); player.playing ? player.pause() : player.play() }
+        function onStopRequested() { root.resetActivityTimer(); root.stopPlayback() }
         function onSeekRequested(offsetUs) {
+            root.resetActivityTimer()
             player.position = Math.max(0, Math.min(player.duration, player.position + offsetUs / 1000))
         }
     }

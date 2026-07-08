@@ -90,9 +90,13 @@ Kirigami.ApplicationWindow {
                 property int saved: AppSettings.savedSyncInterval()
                 property int savedProgress: AppSettings.savedProgressInterval()
                 property bool savedPlayerLock: AppSettings.savedPlayerLocked()
+                property bool savedSleepTimerEnabled: AppSettings.savedSleepTimerEnabled()
+                property int savedSleepTimerMinutes: AppSettings.savedSleepTimerMinutes()
                 property bool intervalDirty: intervalSpin.value !== saved
                 property bool progressIntervalDirty: progressIntervalSpin.value !== savedProgress
                 property bool playerLockDirty: playerLockCheck.checked !== savedPlayerLock
+                property bool sleepTimerEnabledDirty: sleepTimerCheck.checked !== savedSleepTimerEnabled
+                property bool sleepTimerDirty: sleepTimerSpin.value !== savedSleepTimerMinutes
             }
 
             RowLayout {
@@ -176,6 +180,53 @@ Kirigami.ApplicationWindow {
 
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            Kirigami.Heading {
+                text: qsTr("Sleep Timer")
+                level: 3
+                leftPadding: Kirigami.Units.largeSpacing
+                topPadding: Kirigami.Units.largeSpacing
+                bottomPadding: 0
+            }
+
+            Controls.CheckBox {
+                id: sleepTimerCheck
+                text: qsTr("Enable sleep timer")
+                leftPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing
+                Layout.fillWidth: true
+                Component.onCompleted: checked = settingsState.savedSleepTimerEnabled
+            }
+
+            RowLayout {
+                visible: sleepTimerCheck.checked
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.SpinBox {
+                    id: sleepTimerSpin
+                    from: 1
+                    to: 120
+                    stepSize: 5
+                    value: settingsState.savedSleepTimerMinutes
+                    editable: true
+                    Layout.fillWidth: true
+                    font.bold: settingsState.sleepTimerDirty
+
+                    onValueModified: AppSettings.sleepTimerMinutes = value
+                }
+
+                Controls.Label {
+                    text: qsTr("min")
+                    font.bold: settingsState.sleepTimerDirty
+                }
+            }
+
+            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
+
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.largeSpacing
@@ -184,7 +235,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     text: qsTr("Save")
-                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty
+                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty
                     Layout.fillWidth: true
                     onClicked: {
                         if (settingsState.intervalDirty) {
@@ -199,6 +250,16 @@ Kirigami.ApplicationWindow {
                             settingsState.savedPlayerLock = playerLockCheck.checked
                             AppSettings.playerLocked = playerLockCheck.checked
                             AppSettings.savePlayerLocked()
+                        }
+                        if (settingsState.sleepTimerEnabledDirty) {
+                            settingsState.savedSleepTimerEnabled = sleepTimerCheck.checked
+                            AppSettings.sleepTimerEnabled = sleepTimerCheck.checked
+                            AppSettings.saveSleepTimerEnabled()
+                        }
+                        if (settingsState.sleepTimerDirty) {
+                            settingsState.savedSleepTimerMinutes = sleepTimerSpin.value
+                            AppSettings.sleepTimerMinutes = sleepTimerSpin.value
+                            AppSettings.saveSleepTimerMinutes()
                         }
                     }
                 }
@@ -215,6 +276,12 @@ Kirigami.ApplicationWindow {
                         playerLockCheck.checked = false
                         AppSettings.resetPlayerLocked()
                         settingsState.savedPlayerLock = false
+                        sleepTimerCheck.checked = false
+                        AppSettings.resetSleepTimerEnabled()
+                        settingsState.savedSleepTimerEnabled = false
+                        sleepTimerSpin.value = 30
+                        AppSettings.resetSleepTimerMinutes()
+                        settingsState.savedSleepTimerMinutes = 30
                     }
                 }
             }
