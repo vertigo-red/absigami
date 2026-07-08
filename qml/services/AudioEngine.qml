@@ -22,8 +22,11 @@ Item {
 
     property bool sleepTimerEnabled: AppSettings.sleepTimerEnabled
     property int sleepTimerMinutes: AppSettings.sleepTimerMinutes
+    property bool sleepTimerTrackActivity: AppSettings.sleepTimerTrackActivity
     property double sleepTimerRemaining: 0
     property bool _pausedByIdle: false
+
+    Component.onCompleted: IdleDetector.trackActivity = sleepTimerTrackActivity
 
     function _updateIdleDetector() {
         if (player.playing && sleepTimerEnabled && sleepTimerMinutes > 0) {
@@ -41,7 +44,8 @@ Item {
     function resetActivityTimer() {
         _pausedByIdle = false
         pauseStopTimer.stop()
-        IdleDetector.resetIdleTimer()
+        if (IdleDetector.trackActivity)
+            IdleDetector.resetIdleTimer()
     }
 
     function play() {
@@ -175,6 +179,11 @@ Item {
         target: AppSettings
         function onProgressIntervalChanged() {
             sessionSyncTimer.interval = Math.max(5000, AppSettings.progressInterval * 1000)
+        }
+        function onSleepTimerTrackActivityChanged() {
+            root.sleepTimerTrackActivity = AppSettings.sleepTimerTrackActivity
+            IdleDetector.trackActivity = root.sleepTimerTrackActivity
+            root._updateIdleDetector()
         }
     }
 

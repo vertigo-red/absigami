@@ -27,6 +27,8 @@ Settings::Settings(QObject *parent)
         QStringLiteral("sleepTimerEnabled"), false).toBool();
     m_sleepTimerMinutes = s.value(
         QStringLiteral("sleepTimerMinutes"), 30).toInt();
+    m_sleepTimerTrackActivity = s.value(
+        QStringLiteral("sleepTimerTrackActivity"), true).toBool();
 
     QSettings deviceIdSettings;
     m_deviceId = deviceIdSettings.value(QStringLiteral("deviceId")).toString();
@@ -169,6 +171,35 @@ void Settings::resetSleepTimerMinutes() {
     s.remove(QStringLiteral("sleepTimerMinutes"));
     m_sleepTimerMinutes = 30;
     emit sleepTimerMinutesChanged();
+}
+
+bool Settings::sleepTimerTrackActivity() const {
+    return m_sleepTimerTrackActivity;
+}
+
+void Settings::setSleepTimerTrackActivity(bool track) {
+    if (m_sleepTimerTrackActivity != track) {
+        m_sleepTimerTrackActivity = track;
+        emit sleepTimerTrackActivityChanged();
+    }
+}
+
+bool Settings::savedSleepTimerTrackActivity() const {
+    QSettings s;
+    return s.value(QStringLiteral("sleepTimerTrackActivity"), true).toBool();
+}
+
+void Settings::saveSleepTimerTrackActivity() {
+    QSettings s;
+    s.setValue(QStringLiteral("sleepTimerTrackActivity"),
+               m_sleepTimerTrackActivity);
+}
+
+void Settings::resetSleepTimerTrackActivity() {
+    QSettings s;
+    s.remove(QStringLiteral("sleepTimerTrackActivity"));
+    m_sleepTimerTrackActivity = true;
+    emit sleepTimerTrackActivityChanged();
 }
 
 // Device ID

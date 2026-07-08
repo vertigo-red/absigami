@@ -92,11 +92,13 @@ Kirigami.ApplicationWindow {
                 property bool savedPlayerLock: AppSettings.savedPlayerLocked()
                 property bool savedSleepTimerEnabled: AppSettings.savedSleepTimerEnabled()
                 property int savedSleepTimerMinutes: AppSettings.savedSleepTimerMinutes()
+                property bool savedSleepTimerTrackActivity: AppSettings.savedSleepTimerTrackActivity()
                 property bool intervalDirty: intervalSpin.value !== saved
                 property bool progressIntervalDirty: progressIntervalSpin.value !== savedProgress
                 property bool playerLockDirty: playerLockCheck.checked !== savedPlayerLock
                 property bool sleepTimerEnabledDirty: sleepTimerCheck.checked !== savedSleepTimerEnabled
                 property bool sleepTimerDirty: sleepTimerSpin.value !== savedSleepTimerMinutes
+                property bool sleepTimerTrackDirty: sleepTimerTrackCheck.checked !== savedSleepTimerTrackActivity
             }
 
             RowLayout {
@@ -225,6 +227,16 @@ Kirigami.ApplicationWindow {
                 }
             }
 
+            Controls.CheckBox {
+                id: sleepTimerTrackCheck
+                visible: sleepTimerCheck.checked
+                text: qsTr("Учитывать активность пользователя")
+                leftPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing
+                Layout.fillWidth: true
+                Component.onCompleted: checked = settingsState.savedSleepTimerTrackActivity
+            }
+
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
             RowLayout {
@@ -235,7 +247,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     text: qsTr("Save")
-                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty
+                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty || settingsState.sleepTimerTrackDirty
                     Layout.fillWidth: true
                     onClicked: {
                         if (settingsState.intervalDirty) {
@@ -261,6 +273,11 @@ Kirigami.ApplicationWindow {
                             AppSettings.sleepTimerMinutes = sleepTimerSpin.value
                             AppSettings.saveSleepTimerMinutes()
                         }
+                        if (settingsState.sleepTimerTrackDirty) {
+                            settingsState.savedSleepTimerTrackActivity = sleepTimerTrackCheck.checked
+                            AppSettings.sleepTimerTrackActivity = sleepTimerTrackCheck.checked
+                            AppSettings.saveSleepTimerTrackActivity()
+                        }
                     }
                 }
 
@@ -282,6 +299,9 @@ Kirigami.ApplicationWindow {
                         sleepTimerSpin.value = 30
                         AppSettings.resetSleepTimerMinutes()
                         settingsState.savedSleepTimerMinutes = 30
+                        sleepTimerTrackCheck.checked = true
+                        AppSettings.resetSleepTimerTrackActivity()
+                        settingsState.savedSleepTimerTrackActivity = true
                     }
                 }
             }

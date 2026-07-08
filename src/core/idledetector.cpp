@@ -14,6 +14,17 @@ IdleDetector::IdleDetector(QObject *parent)
     connect(m_displayTimer, &QTimer::timeout, this, [this]() {
         int elapsed = static_cast<int>(m_elapsed.elapsed());
 
+        if (m_active && !m_trackActivity) {
+            if (elapsed >= m_timeoutMs) {
+                emit timeoutReached();
+                clearTimeout();
+                return;
+            }
+            m_systemIdleTimeMs = elapsed;
+            emit systemIdleTimeMsChanged();
+            return;
+        }
+
         if (m_canPoll) {
             m_systemIdleTimeMs = elapsed;
         } else {
@@ -36,13 +47,28 @@ int IdleDetector::systemIdleTimeMs() const {
     return m_systemIdleTimeMs;
 }
 
+bool IdleDetector::trackActivity() const {
+    return m_trackActivity;
+}
+
+void IdleDetector::setTrackActivity(bool v) {
+    if (m_trackActivity == v)
+        return;
+    m_trackActivity = v;
+    emit trackActivityChanged();
+}
+
 void IdleDetector::setTimeout(int msec) {
     clearTimeout();
+    m_active = true;
     m_timeoutMs = msec;
     m_elapsed.start();
     m_systemIdleTimeMs = 0;
     emit systemIdleTimeMsChanged();
     m_displayTimer->start();
+
+    if (!m_trackActivity)
+        return;
 
     m_kIdleTimeoutId = KIdleTime::instance()->addIdleTimeout(msec);
     scheduleWatchdog();
@@ -61,12 +87,17 @@ void IdleDetector::clearTimeout() {
     }
     KIdleTime::instance()->stopCatchingResumeEvent();
     m_displayTimer->stop();
+    m_active = false;
     m_timeoutMs = 0;
     m_systemIdleTimeMs = -1;
     emit systemIdleTimeMsChanged();
 }
 
 void IdleDetector::resetIdleTimer() {
+    if (!m_active)
+        return;
+    if (!m_trackActivity)
+        return;
     m_elapsed.start();
     m_lastWatchdogFire.start();
     m_systemIdleTimeMs = 0;

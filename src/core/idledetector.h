@@ -11,11 +11,15 @@ class IdleDetector : public QObject {
     Q_OBJECT
     Q_PROPERTY(int systemIdleTimeMs READ systemIdleTimeMs
                NOTIFY systemIdleTimeMsChanged)
+    Q_PROPERTY(bool trackActivity READ trackActivity
+               WRITE setTrackActivity NOTIFY trackActivityChanged)
 
  public:
     explicit IdleDetector(QObject *parent = nullptr);
 
     int systemIdleTimeMs() const;
+    bool trackActivity() const;
+    void setTrackActivity(bool v);
 
     Q_INVOKABLE void setTimeout(int msec);
     Q_INVOKABLE void clearTimeout();
@@ -23,6 +27,7 @@ class IdleDetector : public QObject {
 
  signals:
     void systemIdleTimeMsChanged();
+    void trackActivityChanged();
     void timeoutReached();
     void resumingFromIdle();
 
@@ -41,4 +46,6 @@ class IdleDetector : public QObject {
     int m_kIdleTimeoutId = -1;
     int m_watchdogId = -1;
     bool m_canPoll = false;
+    bool m_active = false;
+    bool m_trackActivity = true;
 };

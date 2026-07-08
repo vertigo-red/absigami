@@ -23,6 +23,9 @@ class Settings : public QObject {
                WRITE setSleepTimerEnabled NOTIFY sleepTimerEnabledChanged)
     Q_PROPERTY(int sleepTimerMinutes READ sleepTimerMinutes
                WRITE setSleepTimerMinutes NOTIFY sleepTimerMinutesChanged)
+    Q_PROPERTY(bool sleepTimerTrackActivity READ sleepTimerTrackActivity
+               WRITE setSleepTimerTrackActivity
+               NOTIFY sleepTimerTrackActivityChanged)
     Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
 
  public:
@@ -47,6 +50,8 @@ class Settings : public QObject {
     void setSleepTimerEnabled(bool enabled);
     int sleepTimerMinutes() const;
     void setSleepTimerMinutes(int minutes);
+    bool sleepTimerTrackActivity() const;
+    void setSleepTimerTrackActivity(bool track);
 
     // Device ID — auto-generated, read-only
     QString deviceId() const;
@@ -72,6 +77,10 @@ class Settings : public QObject {
     Q_INVOKABLE void saveSleepTimerMinutes();
     Q_INVOKABLE void resetSleepTimerMinutes();
 
+    Q_INVOKABLE bool savedSleepTimerTrackActivity() const;
+    Q_INVOKABLE void saveSleepTimerTrackActivity();
+    Q_INVOKABLE void resetSleepTimerTrackActivity();
+
  signals:
     void serverUrlChanged();
     void usernameChanged();
@@ -81,6 +90,7 @@ class Settings : public QObject {
     void playerLockedChanged();
     void sleepTimerEnabledChanged();
     void sleepTimerMinutesChanged();
+    void sleepTimerTrackActivityChanged();
 
  private:
     QString m_serverUrl;
@@ -91,5 +101,6 @@ class Settings : public QObject {
     bool m_playerLocked = false;
     bool m_sleepTimerEnabled = false;
     int m_sleepTimerMinutes = 30;
+    bool m_sleepTimerTrackActivity = true;
     QString m_deviceId;
 };
