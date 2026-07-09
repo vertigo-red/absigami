@@ -59,93 +59,99 @@
         <translation>Настройки</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="111"/>
+        <location filename="../qml/App.qml" line="113"/>
         <source>Sync interval:</source>
         <translation>Интервал синхронизации:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="128"/>
-        <location filename="../qml/App.qml" line="157"/>
+        <location filename="../qml/App.qml" line="130"/>
+        <location filename="../qml/App.qml" line="159"/>
+        <location filename="../qml/App.qml" line="209"/>
         <source>sec</source>
         <translation>с</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="140"/>
+        <location filename="../qml/App.qml" line="142"/>
         <source>Progress interval:</source>
         <translation>Интервал обновления прогресса:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="167"/>
+        <location filename="../qml/App.qml" line="169"/>
         <source>Player</source>
         <translation>Плеер</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="176"/>
+        <location filename="../qml/App.qml" line="178"/>
         <source>Lock player controls (except play/pause)</source>
         <translation>Блокировать управление плеером (кроме воспр./паузы)</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="188"/>
+        <location filename="../qml/App.qml" line="192"/>
+        <source>Seek step:</source>
+        <translation>Шаг перемотки:</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="219"/>
         <source>Sleep Timer</source>
         <translation>Таймер сна</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="197"/>
+        <location filename="../qml/App.qml" line="228"/>
         <source>Enable sleep timer</source>
         <translation>Включить таймер сна</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="225"/>
+        <location filename="../qml/App.qml" line="256"/>
         <source>min</source>
         <translation>мин</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="233"/>
+        <location filename="../qml/App.qml" line="264"/>
         <source>Track user activity</source>
         <translation>Учитывать активность пользователя</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="249"/>
+        <location filename="../qml/App.qml" line="280"/>
         <source>Save</source>
         <translation>Сохранить</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="285"/>
+        <location filename="../qml/App.qml" line="321"/>
         <source>Reset</source>
         <translation>Сбросить</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="314"/>
+        <location filename="../qml/App.qml" line="353"/>
         <source>Media Cache</source>
         <translation>Кэш медиа</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="322"/>
+        <location filename="../qml/App.qml" line="361"/>
         <source>Cached: %1</source>
         <translation>В кэше: %1</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="336"/>
+        <location filename="../qml/App.qml" line="375"/>
         <source>Clear Cache</source>
         <translation>Очистить кэш</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="352"/>
+        <location filename="../qml/App.qml" line="391"/>
         <source>Clear Finished Cache</source>
         <translation>Очистить кэш завершённых</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="365"/>
+        <location filename="../qml/App.qml" line="404"/>
         <source>Account</source>
         <translation>Аккаунт</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="380"/>
+        <location filename="../qml/App.qml" line="419"/>
         <source>Logout</source>
         <translation>Выйти</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="406"/>
+        <location filename="../qml/App.qml" line="445"/>
         <source>About</source>
         <translation>О приложении</translation>
     </message>
@@ -598,14 +604,22 @@
 <context>
     <name>PlayerBar</name>
     <message>
-        <location filename="../qml/components/PlayerBar.qml" line="98"/>
         <source>-10</source>
-        <translation>−10</translation>
+        <translation type="vanished">−10</translation>
+    </message>
+    <message>
+        <source>+10</source>
+        <translation type="vanished">+10</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/PlayerBar.qml" line="98"/>
+        <source>-%1</source>
+        <translation>-%1</translation>
     </message>
     <message>
         <location filename="../qml/components/PlayerBar.qml" line="129"/>
-        <source>+10</source>
-        <translation>+10</translation>
+        <source>+%1</source>
+        <translation>+%1</translation>
     </message>
     <message>
         <location filename="../qml/components/PlayerBar.qml" line="150"/>
