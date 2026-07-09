@@ -19,6 +19,8 @@ class Settings : public QObject {
                WRITE setProgressInterval NOTIFY progressIntervalChanged)
     Q_PROPERTY(bool playerLocked READ playerLocked
                WRITE setPlayerLocked NOTIFY playerLockedChanged)
+    Q_PROPERTY(int seekStepSeconds READ seekStepSeconds
+               WRITE setSeekStepSeconds NOTIFY seekStepSecondsChanged)
     Q_PROPERTY(bool sleepTimerEnabled READ sleepTimerEnabled
                WRITE setSleepTimerEnabled NOTIFY sleepTimerEnabledChanged)
     Q_PROPERTY(int sleepTimerMinutes READ sleepTimerMinutes
@@ -46,6 +48,8 @@ class Settings : public QObject {
     void setProgressInterval(int sec);
     bool playerLocked() const;
     void setPlayerLocked(bool locked);
+    int seekStepSeconds() const;
+    void setSeekStepSeconds(int seconds);
     bool sleepTimerEnabled() const;
     void setSleepTimerEnabled(bool enabled);
     int sleepTimerMinutes() const;
@@ -69,6 +73,10 @@ class Settings : public QObject {
     Q_INVOKABLE void savePlayerLocked();
     Q_INVOKABLE void resetPlayerLocked();
 
+    Q_INVOKABLE int savedSeekStepSeconds() const;
+    Q_INVOKABLE void saveSeekStepSeconds();
+    Q_INVOKABLE void resetSeekStepSeconds();
+
     Q_INVOKABLE bool savedSleepTimerEnabled() const;
     Q_INVOKABLE void saveSleepTimerEnabled();
     Q_INVOKABLE void resetSleepTimerEnabled();
@@ -88,6 +96,7 @@ class Settings : public QObject {
     void syncIntervalChanged();
     void progressIntervalChanged();
     void playerLockedChanged();
+    void seekStepSecondsChanged();
     void sleepTimerEnabledChanged();
     void sleepTimerMinutesChanged();
     void sleepTimerTrackActivityChanged();
@@ -99,6 +108,7 @@ class Settings : public QObject {
     int m_syncInterval = 60;
     int m_progressInterval = 30;
     bool m_playerLocked = false;
+    int m_seekStepSeconds = 10;
     bool m_sleepTimerEnabled = false;
     int m_sleepTimerMinutes = 30;
     bool m_sleepTimerTrackActivity = true;

@@ -23,6 +23,9 @@ Settings::Settings(QObject *parent)
     if (m_progressInterval < 5) m_progressInterval = 5;
 
     m_playerLocked = s.value(QStringLiteral("playerLocked"), false).toBool();
+    m_seekStepSeconds = s.value(
+        QStringLiteral("seekStepSeconds"), 10).toInt();
+
     m_sleepTimerEnabled = s.value(
         QStringLiteral("sleepTimerEnabled"), false).toBool();
     m_sleepTimerMinutes = s.value(
@@ -115,6 +118,16 @@ void Settings::setPlayerLocked(bool locked) {
     if (m_playerLocked != locked) {
         m_playerLocked = locked;
         emit playerLockedChanged();
+    }
+}
+
+int Settings::seekStepSeconds() const { return m_seekStepSeconds; }
+
+void Settings::setSeekStepSeconds(int seconds) {
+    if (seconds < 10) seconds = 10;
+    if (m_seekStepSeconds != seconds) {
+        m_seekStepSeconds = seconds;
+        emit seekStepSecondsChanged();
     }
 }
 
@@ -259,4 +272,21 @@ void Settings::resetPlayerLocked() {
     s.remove(QStringLiteral("playerLocked"));
     m_playerLocked = false;
     emit playerLockedChanged();
+}
+
+int Settings::savedSeekStepSeconds() const {
+    QSettings s;
+    return s.value(QStringLiteral("seekStepSeconds"), 10).toInt();
+}
+
+void Settings::saveSeekStepSeconds() {
+    QSettings s;
+    s.setValue(QStringLiteral("seekStepSeconds"), m_seekStepSeconds);
+}
+
+void Settings::resetSeekStepSeconds() {
+    QSettings s;
+    s.remove(QStringLiteral("seekStepSeconds"));
+    m_seekStepSeconds = 10;
+    emit seekStepSecondsChanged();
 }

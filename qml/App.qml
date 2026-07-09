@@ -90,12 +90,14 @@ Kirigami.ApplicationWindow {
                 property int saved: AppSettings.savedSyncInterval()
                 property int savedProgress: AppSettings.savedProgressInterval()
                 property bool savedPlayerLock: AppSettings.savedPlayerLocked()
+                property int savedSeekStep: AppSettings.savedSeekStepSeconds()
                 property bool savedSleepTimerEnabled: AppSettings.savedSleepTimerEnabled()
                 property int savedSleepTimerMinutes: AppSettings.savedSleepTimerMinutes()
                 property bool savedSleepTimerTrackActivity: AppSettings.savedSleepTimerTrackActivity()
                 property bool intervalDirty: intervalSpin.value !== saved
                 property bool progressIntervalDirty: progressIntervalSpin.value !== savedProgress
                 property bool playerLockDirty: playerLockCheck.checked !== savedPlayerLock
+                property bool seekStepDirty: seekStepSpin.value !== savedSeekStep
                 property bool sleepTimerEnabledDirty: sleepTimerCheck.checked !== savedSleepTimerEnabled
                 property bool sleepTimerDirty: sleepTimerSpin.value !== savedSleepTimerMinutes
                 property bool sleepTimerTrackDirty: sleepTimerTrackCheck.checked !== savedSleepTimerTrackActivity
@@ -180,6 +182,35 @@ Kirigami.ApplicationWindow {
                 Component.onCompleted: checked = settingsState.savedPlayerLock
             }
 
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Label {
+                    text: qsTr("Seek step:")
+                }
+
+                Controls.SpinBox {
+                    id: seekStepSpin
+                    from: 10
+                    to: 60
+                    stepSize: 5
+                    value: settingsState.savedSeekStep
+                    editable: true
+                    Layout.fillWidth: true
+                    font.bold: settingsState.seekStepDirty
+
+                    onValueModified: AppSettings.seekStepSeconds = value
+                }
+
+                Controls.Label {
+                    text: qsTr("sec")
+                    font.bold: settingsState.seekStepDirty
+                }
+            }
+
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
             Kirigami.Separator { Layout.fillWidth: true }
@@ -247,7 +278,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     text: qsTr("Save")
-                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty || settingsState.sleepTimerTrackDirty
+                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.seekStepDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty || settingsState.sleepTimerTrackDirty
                     Layout.fillWidth: true
                     onClicked: {
                         if (settingsState.intervalDirty) {
@@ -262,6 +293,11 @@ Kirigami.ApplicationWindow {
                             settingsState.savedPlayerLock = playerLockCheck.checked
                             AppSettings.playerLocked = playerLockCheck.checked
                             AppSettings.savePlayerLocked()
+                        }
+                        if (settingsState.seekStepDirty) {
+                            settingsState.savedSeekStep = seekStepSpin.value
+                            AppSettings.seekStepSeconds = seekStepSpin.value
+                            AppSettings.saveSeekStepSeconds()
                         }
                         if (settingsState.sleepTimerEnabledDirty) {
                             settingsState.savedSleepTimerEnabled = sleepTimerCheck.checked
@@ -293,6 +329,9 @@ Kirigami.ApplicationWindow {
                         playerLockCheck.checked = false
                         AppSettings.resetPlayerLocked()
                         settingsState.savedPlayerLock = false
+                        seekStepSpin.value = 10
+                        AppSettings.resetSeekStepSeconds()
+                        settingsState.savedSeekStep = 10
                         sleepTimerCheck.checked = false
                         AppSettings.resetSleepTimerEnabled()
                         settingsState.savedSleepTimerEnabled = false

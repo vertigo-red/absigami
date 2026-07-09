@@ -95,13 +95,13 @@ Controls.Control {
             Item { Layout.fillWidth: true }
 
             Controls.ToolButton {
-                text: qsTr("-10")
+                text: qsTr("-%1").arg(AppSettings.seekStepSeconds)
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
                 enabled: !root.playerLocked
                 onClicked: {
                     player.resetActivityTimer()
-                    player.seek(Math.max(0, player.position - 10000))
+                    player.seek(Math.max(0, player.position - AppSettings.seekStepSeconds * 1000))
                 }
             }
 
@@ -126,13 +126,13 @@ Controls.Control {
             }
 
             Controls.ToolButton {
-                text: qsTr("+10")
+                text: qsTr("+%1").arg(AppSettings.seekStepSeconds)
                 implicitWidth: Kirigami.Units.iconSizes.medium
                 implicitHeight: Kirigami.Units.iconSizes.medium
                 enabled: !root.playerLocked
                 onClicked: {
                     player.resetActivityTimer()
-                    player.seek(Math.min(player.duration, player.position + 10000))
+                    player.seek(Math.min(player.duration, player.position + AppSettings.seekStepSeconds * 1000))
                 }
             }
 
