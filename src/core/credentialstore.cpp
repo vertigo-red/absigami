@@ -4,6 +4,7 @@
 
 #include <qt6keychain/keychain.h>
 
+#include <QEventLoop>
 #include <QJsonDocument>
 #include <QJsonObject>
 
@@ -27,16 +28,15 @@ void CredentialStore::save(const QString &serverUrl,
     job->setKey(QString::fromLatin1(KEY_DATA));
     job->setTextData(QString::fromUtf8(data));
 
-    connect(job, &QKeychain::Job::finished, this,
-        [this, job]() {
-            bool ok = job->error() == QKeychain::NoError;
-            if (!ok)
-                qWarning("QtKeychain: save failed: %s",
-                    qPrintable(job->errorString()));
-            job->deleteLater();
-        });
-
+    QEventLoop loop;
+    connect(job, &QKeychain::Job::finished, &loop, &QEventLoop::quit);
     job->start();
+    loop.exec();
+
+    if (job->error() != QKeychain::NoError)
+        qWarning("QtKeychain: save failed: %s",
+            qPrintable(job->errorString()));
+    job->deleteLater();
 }
 
 void CredentialStore::load() {

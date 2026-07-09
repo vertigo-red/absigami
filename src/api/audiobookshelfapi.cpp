@@ -4,6 +4,8 @@
 #include "audiobookshelfapi.h"
 #include "bookserver.h"
 
+#include <utility>
+
 #include <memory>
 
 #include <QtMath>
@@ -60,6 +62,8 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     });
 
     m_mediaCache->setNetworkAccessManager(m_nam);
+    m_mediaCache->setSettings(m_settings);
+    m_mediaCache->addTrustedHost(QUrl(m_serverUrl).host());
 
     connect(m_mediaCache, &MediaCache::trackCached, this,
         [this](const QString &itemId, int trackIndex) {
@@ -101,6 +105,15 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
             emit downloadSpeedChanged();
         });
 
+    connect(this, &AudiobookshelfApi::tokenRefreshed, this, [this]() {
+        m_retryingAuth = false;
+        if (!m_pendingAuthRetry.path.isEmpty()) {
+            auto pr = m_pendingAuthRetry;
+            m_pendingAuthRetry = {};
+            makeGetRequest(pr.path, pr.onSuccess, pr.onError);
+        }
+    });
+
     if (m_mediaCache->downloadQueueActive())
         emit downloadQueueProgressChanged();
 }
@@ -117,6 +130,7 @@ void AudiobookshelfApi::setServerUrl(const QString &url) {
         m_serverUrl = clean;
     }
     m_mediaCache->setServerUrl(m_serverUrl);
+    m_mediaCache->addTrustedHost(QUrl(m_serverUrl).host());
     m_mediaCache->resumePendingDownloads();
 }
 
@@ -147,14 +161,105 @@ QNetworkRequest AudiobookshelfApi::makeRequest(
     return req;
 }
 
+static bool isRetryableError(QNetworkReply::NetworkError err) {
+    switch (err) {
+    case QNetworkReply::ConnectionRefusedError:
+    case QNetworkReply::HostNotFoundError:
+    case QNetworkReply::TimeoutError:
+    case QNetworkReply::OperationCanceledError:
+    case QNetworkReply::SslHandshakeFailedError:
+    case QNetworkReply::TemporaryNetworkFailureError:
+    case QNetworkReply::UnknownNetworkError:
+        return true;
+    default:
+        return false;
+    }
+}
+
+void AudiobookshelfApi::makeGetRequest(
+    const QString &path,
+    std::function<void(const QJsonDocument &)> onSuccess,
+    std::function<void(const QString &)> onError,
+    int retriesLeft) {
+    QNetworkReply *reply = m_nam->get(makeRequest(path));
+    connectSslErrorHandling(reply, QString(), -1, nullptr);
+
+    auto ctx = std::make_shared<QString>(path);
+    auto succ = std::make_shared<std::function<void(const QJsonDocument &)>>(
+        std::move(onSuccess));
+    auto err = std::make_shared<std::function<void(const QString &)>>(
+        std::move(onError));
+    auto retries = std::make_shared<int>(retriesLeft);
+
+    connect(reply, &QNetworkReply::finished, this,
+        [this, reply, ctx, succ, err, retries]() {
+        reply->deleteLater();
+        int httpStatus = reply->attribute(
+            QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        QByteArray body = reply->readAll();
+
+        // 401 — try token refresh
+        if (httpStatus == 401 && !m_refreshToken.isEmpty()
+            && !m_retryingAuth) {
+            m_retryingAuth = true;
+            m_pendingAuthRetry = {
+                *ctx, *succ, *err
+            };
+            refreshToken();
+            return;
+        }
+
+        if (reply->error() != QNetworkReply::NoError) {
+            QString msg = reply->errorString();
+
+            if (!body.isEmpty()) {
+                QJsonDocument doc =
+                    QJsonDocument::fromJson(body);
+                if (doc.isObject()) {
+                    QJsonObject obj = doc.object();
+                    QString e = obj.value(
+                        QStringLiteral("error")).toString();
+                    if (e.isEmpty())
+                        e = obj.value(
+                            QStringLiteral("message"))
+                            .toString();
+                    if (!e.isEmpty()) msg = e;
+                } else if (!body.trimmed().isEmpty()) {
+                    msg = QString::fromUtf8(
+                        body.trimmed());
+                }
+            }
+            if (httpStatus > 0)
+                msg = QStringLiteral("[HTTP %1] %2")
+                    .arg(httpStatus).arg(msg);
+
+            // Retry on network errors
+            if (*retries > 0 && isRetryableError(
+                    reply->error())) {
+                int delay = 1000 * (1 << (3 - *retries));
+                (*retries)--;
+                QTimer::singleShot(delay, this,
+                    [this, ctx, succ, err, retries]() {
+                        makeGetRequest(*ctx, *succ, *err, *retries);
+                    });
+                return;
+            }
+
+            if (*err) (*err)(msg);
+            else emit requestError(msg);
+            return;
+        }
+
+        QJsonDocument doc = QJsonDocument::fromJson(body);
+        if (*succ) (*succ)(doc);
+    });
+}
+
 void AudiobookshelfApi::handleReply(
     QNetworkReply *reply,
     std::function<void(const QJsonDocument &)> onSuccess,
     std::function<void(const QString &)> onError) {
-    connect(reply, &QNetworkReply::sslErrors, this,
-            [reply](const QList<QSslError> &) {
-                reply->ignoreSslErrors();
-            });
+    connectSslErrorHandling(reply, QString(), -1, nullptr);
 
     connect(reply, &QNetworkReply::finished, this,
             [this, reply, onSuccess, onError]() {
@@ -211,6 +316,101 @@ QString AudiobookshelfApi::cacheKey(const QString &path) const {
     if (idx >= 0)
         key = key.left(idx);
     return key;
+}
+
+void AudiobookshelfApi::connectSslErrorHandling(
+    QNetworkReply *reply,
+    const QString &itemId, int trackIndex,
+    std::function<void()> onTrusted) {
+    connect(reply, &QNetworkReply::sslErrors, this,
+        [this, reply, itemId, trackIndex, onTrusted](
+            const QList<QSslError> &errors) {
+        QString hostname = reply->url().host();
+
+        // Check session trust or pinned cert
+        bool canAutoTrust = false;
+        for (const auto &e : errors) {
+            QString fp = QString::fromLatin1(
+                e.certificate().digest(
+                    QCryptographicHash::Sha256).toHex());
+            if (m_sessionTrustedHosts.contains(hostname)
+                || m_settings->isSslPinned(hostname, fp)) {
+                canAutoTrust = true;
+                break;
+            }
+        }
+
+        if (canAutoTrust) {
+            reply->ignoreSslErrors();
+            if (onTrusted) onTrusted();
+            return;
+        }
+
+        // For MediaCache background downloads — fail silently
+        if (!itemId.isEmpty()) {
+            emit mediaCacheDownloadError(itemId, trackIndex,
+                QStringLiteral("SSL error: untrusted certificate"));
+            reply->abort();
+            reply->deleteLater();
+            return;
+        }
+
+        // For UI requests — ask user
+        QString errorMsg;
+        for (const auto &e : errors)
+            errorMsg += e.errorString() + QStringLiteral("\n");
+
+        int decisionId = m_nextDecisionId++;
+        m_pendingSslDecisions[decisionId] = {
+            reply, hostname, errors,
+            [this, reply, onTrusted]() {
+                Q_UNUSED(reply)
+                if (onTrusted) onTrusted();
+            }
+        };
+        emit sslErrorRequested(decisionId, hostname,
+            errorMsg.trimmed());
+    });
+}
+
+void AudiobookshelfApi::resolveSslDecision(
+    int decisionId, int decision) {
+    auto it = m_pendingSslDecisions.find(decisionId);
+    if (it == m_pendingSslDecisions.end())
+        return;
+
+    SslPendingDecision pd = it.value();
+    m_pendingSslDecisions.erase(it);
+
+    if (decision == 0) {
+        // Reject — abort the request
+        pd.reply->abort();
+        pd.reply->deleteLater();
+        return;
+    }
+
+    // Trust this session
+    m_sessionTrustedHosts.insert(pd.hostname);
+    m_mediaCache->addTrustedHost(pd.hostname);
+
+    if (decision == 2) {
+        // Trust always — pin certificate
+        for (const auto &e : pd.errors) {
+            QString fp = QString::fromLatin1(
+                e.certificate().digest(
+                    QCryptographicHash::Sha256).toHex());
+            m_settings->pinSslFingerprint(pd.hostname, fp);
+        }
+    }
+
+    pd.reply->ignoreSslErrors();
+
+    // If the reply already finished with error, replay
+    if (pd.reply->isFinished()
+        && pd.reply->error() != QNetworkReply::NoError) {
+        pd.reply->deleteLater();
+        if (pd.retry) pd.retry();
+    }
 }
 
 void AudiobookshelfApi::setCurrentLibraryId(
@@ -501,9 +701,7 @@ void AudiobookshelfApi::refreshToken() {
 }
 
 void AudiobookshelfApi::authorize() {
-    QNetworkReply *reply = m_nam->get(
-        makeRequest(QStringLiteral("/api/me")));
-    handleReply(reply,
+    makeGetRequest(QStringLiteral("/api/me"),
         [this](const QJsonDocument &doc) {
             QJsonObject obj = doc.object();
             m_username = obj[QStringLiteral("username")]
@@ -566,9 +764,7 @@ void AudiobookshelfApi::completeOidcLogin(
     m_mediaCache->setToken(m_token);
     m_mediaCache->resumePendingDownloads();
 
-    QNetworkReply *reply = m_nam->get(
-        makeRequest(QStringLiteral("/api/me")));
-    handleReply(reply,
+    makeGetRequest(QStringLiteral("/api/me"),
         [this](const QJsonDocument &doc) {
             QJsonObject obj = doc.object();
             m_username = obj[QStringLiteral("username")]
@@ -612,9 +808,7 @@ void AudiobookshelfApi::logout() {
 void AudiobookshelfApi::refreshUserProgress() {
     if (!isLoggedIn())
         return;
-    QNetworkReply *reply = m_nam->get(
-        makeRequest(QStringLiteral("/api/me")));
-    handleReply(reply,
+    makeGetRequest(QStringLiteral("/api/me"),
         [this](const QJsonDocument &doc) {
             QJsonObject obj = doc.object();
             setUserProgress(obj[
@@ -624,16 +818,15 @@ void AudiobookshelfApi::refreshUserProgress() {
 }
 
 void AudiobookshelfApi::fetchLibraries() {
-    QNetworkReply *reply = m_nam->get(
-        makeRequest(QStringLiteral("/api/libraries")));
-    handleReply(reply, [this](const QJsonDocument &doc) {
+    makeGetRequest(QStringLiteral("/api/libraries"),
+        [this](const QJsonDocument &doc) {
         m_cache->save(
             cacheKey(QStringLiteral("/api/libraries")),
             doc);
         QJsonArray arr = doc.object()[
             QStringLiteral("libraries")].toArray();
         emit librariesFetched(jsonArrayToVariantList(arr));
-    });
+    }, [](const QString &) {});
 }
 
 void AudiobookshelfApi::fetchLibraryItems(
@@ -641,8 +834,7 @@ void AudiobookshelfApi::fetchLibraryItems(
     QString path = QStringLiteral(
         "/api/libraries/%1/items?expanded=1&include=progress")
         .arg(libraryId);
-    QNetworkReply *reply = m_nam->get(makeRequest(path));
-    handleReply(reply,
+    makeGetRequest(path,
         [this, libraryId](const QJsonDocument &doc) {
         QString cachePath = QStringLiteral(
             "/api/libraries/%1/items").arg(libraryId);
@@ -651,15 +843,14 @@ void AudiobookshelfApi::fetchLibraryItems(
             QStringLiteral("results")].toArray();
         m_currentLibraryItems = jsonArrayToVariantList(arr);
         emit libraryItemsFetched(m_currentLibraryItems);
-    });
+    }, [](const QString &) {});
 }
 
 void AudiobookshelfApi::fetchItem(
     const QString &itemId) {
     QString path = QStringLiteral(
         "/api/items/%1?expanded=1&include=progress").arg(itemId);
-    QNetworkReply *reply = m_nam->get(makeRequest(path));
-    handleReply(reply,
+    makeGetRequest(path,
         [this, itemId](const QJsonDocument &doc) {
         QString cachePath = QStringLiteral(
             "/api/items/%1").arg(itemId);
@@ -700,7 +891,7 @@ void AudiobookshelfApi::fetchItem(
             m_ebookInos[itemId] = ebookInos;
 
         emit itemFetched(root.toVariantMap());
-    });
+    }, [](const QString &) {});
 }
 
 void AudiobookshelfApi::fetchPersonalized(
@@ -709,26 +900,24 @@ void AudiobookshelfApi::fetchPersonalized(
         "/api/libraries/%1/personalized?minified=1"
         "&include=rssfeed,numEpisodesIncomplete")
         .arg(libraryId);
-    QNetworkReply *reply = m_nam->get(makeRequest(path));
-    handleReply(reply,
+    makeGetRequest(path,
         [this](const QJsonDocument &doc) {
         QJsonArray arr = doc.array();
         emit personalizedFetched(
             jsonArrayToVariantList(arr));
-    });
+    }, [](const QString &) {});
 }
 
 void AudiobookshelfApi::fetchPlaylists() {
-    QNetworkReply *reply = m_nam->get(
-        makeRequest(QStringLiteral("/api/playlists")));
-    handleReply(reply, [this](const QJsonDocument &doc) {
+    makeGetRequest(QStringLiteral("/api/playlists"),
+        [this](const QJsonDocument &doc) {
         m_cache->save(
             cacheKey(QStringLiteral("/api/playlists")),
             doc);
         QJsonArray arr = doc.object().value(
             QStringLiteral("playlists")).toArray();
         emit playlistsFetched(jsonArrayToVariantList(arr));
-    });
+    }, [](const QString &) {});
 }
 
 void AudiobookshelfApi::fetchCollections(
@@ -737,8 +926,7 @@ void AudiobookshelfApi::fetchCollections(
         "/api/libraries/%1/collections"
         "?minified=0&expanded=1")
         .arg(libraryId);
-    QNetworkReply *reply = m_nam->get(makeRequest(path));
-    handleReply(reply,
+    makeGetRequest(path,
         [this, libraryId](const QJsonDocument &doc) {
         QString cachePath = QStringLiteral(
             "/api/libraries/%1/collections")
@@ -752,7 +940,7 @@ void AudiobookshelfApi::fetchCollections(
                 QStringLiteral("collections"))
                 .toArray();
         emit collectionsFetched(jsonArrayToVariantList(arr));
-    });
+    }, [](const QString &) {});
 }
 
 void AudiobookshelfApi::updateProgress(

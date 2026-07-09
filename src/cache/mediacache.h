@@ -8,7 +8,10 @@
 #include <QNetworkReply>
 #include <QObject>
 #include <QSet>
+#include <QSslError>
 #include <QTimer>
+
+class Settings;
 
 class MediaCache : public QObject {
     Q_OBJECT
@@ -20,6 +23,8 @@ class MediaCache : public QObject {
     void setNetworkAccessManager(QNetworkAccessManager *nam);
     void setServerUrl(const QString &url);
     void setToken(const QString &token);
+    void setSettings(Settings *settings);
+    void addTrustedHost(const QString &host);
 
     Q_INVOKABLE void cacheItem(
         const QString &itemId, int trackCount,
@@ -70,6 +75,8 @@ class MediaCache : public QObject {
     QNetworkAccessManager *m_nam = nullptr;
     QString m_serverUrl;
     QString m_token;
+    Settings *m_settings = nullptr;
+    QSet<QString> m_trustedHosts;
     QHash<QString, QStringList> m_trackInos;
     QSet<QString> m_activeDownloadItems;
 

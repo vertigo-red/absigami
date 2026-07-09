@@ -2,8 +2,11 @@
 
 #pragma once
 
+#include <QMap>
 #include <QObject>
 #include <QString>
+
+class QSettings;
 
 class Settings : public QObject {
     Q_OBJECT
@@ -89,6 +92,13 @@ class Settings : public QObject {
     Q_INVOKABLE void saveSleepTimerTrackActivity();
     Q_INVOKABLE void resetSleepTimerTrackActivity();
 
+    // SSL pinned certificates
+    Q_INVOKABLE void pinSslFingerprint(
+        const QString &host, const QString &fingerprint);
+    Q_INVOKABLE bool isSslPinned(
+        const QString &host, const QString &fingerprint) const;
+    Q_INVOKABLE void clearSslPins();
+
  signals:
     void serverUrlChanged();
     void usernameChanged();
@@ -102,6 +112,14 @@ class Settings : public QObject {
     void sleepTimerTrackActivityChanged();
 
  private:
+    void saveValue(const QString &key, const QVariant &value);
+    QVariant loadValue(const QString &key,
+                       const QVariant &defaultValue) const;
+    void removeValue(const QString &key);
+    void loadSslPins();
+    void saveSslPins();
+
+    QSettings *m_settings;
     QString m_serverUrl;
     QString m_username;
     QString m_webPath;
@@ -113,4 +131,5 @@ class Settings : public QObject {
     int m_sleepTimerMinutes = 30;
     bool m_sleepTimerTrackActivity = true;
     QString m_deviceId;
+    QMap<QString, QString> m_sslPins;
 };

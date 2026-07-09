@@ -130,6 +130,8 @@ void MprisPlayerInterface::Seek(qint64 Offset) {
 void MprisPlayerInterface::SetPosition(
     const QDBusObjectPath &TrackId, qint64 Position) {
     Q_UNUSED(TrackId)
+    if (m_p->m_positionUs == Position)
+        return;
     m_p->m_positionUs = Position;
     emit Seeked(Position);
 }

@@ -6,42 +6,56 @@
 #include <QUuid>
 
 Settings::Settings(QObject *parent)
-    : QObject(parent) {
-    QSettings s;
-    s.beginGroup(QStringLiteral("Account"));
-    m_serverUrl = s.value(
-        QStringLiteral("serverUrl"),
+    : QObject(parent)
+    , m_settings(new QSettings(this)) {
+    m_settings->beginGroup(QStringLiteral("Account"));
+    m_serverUrl = loadValue(QStringLiteral("serverUrl"),
         QStringLiteral("https://demo.audiobookshelf.com")).toString();
-    m_username = s.value(QStringLiteral("username"), QString()).toString();
-    m_webPath = s.value(QStringLiteral("webPath"), QString()).toString();
-    s.endGroup();
+    m_username = loadValue(QStringLiteral("username"), QString()).toString();
+    m_webPath = loadValue(QStringLiteral("webPath"), QString()).toString();
+    m_settings->endGroup();
 
-    m_syncInterval = s.value(QStringLiteral("syncInterval"), 60).toInt();
-    if (m_syncInterval < 10) m_syncInterval = 10;
-    m_progressInterval = s.value(
-        QStringLiteral("progressInterval"), 30).toInt();
-    if (m_progressInterval < 5) m_progressInterval = 5;
-
-    m_playerLocked = s.value(QStringLiteral("playerLocked"), false).toBool();
-    m_seekStepSeconds = s.value(
-        QStringLiteral("seekStepSeconds"), 10).toInt();
-
-    m_sleepTimerEnabled = s.value(
+    m_syncInterval = qMax(10,
+        loadValue(QStringLiteral("syncInterval"), 60).toInt());
+    m_progressInterval = qMax(5,
+        loadValue(QStringLiteral("progressInterval"), 30).toInt());
+    m_playerLocked = loadValue(
+        QStringLiteral("playerLocked"), false).toBool();
+    m_seekStepSeconds = qMax(10,
+        loadValue(QStringLiteral("seekStepSeconds"), 10).toInt());
+    m_sleepTimerEnabled = loadValue(
         QStringLiteral("sleepTimerEnabled"), false).toBool();
-    m_sleepTimerMinutes = s.value(
-        QStringLiteral("sleepTimerMinutes"), 30).toInt();
-    m_sleepTimerTrackActivity = s.value(
+    m_sleepTimerMinutes = qMax(1,
+        loadValue(QStringLiteral("sleepTimerMinutes"), 30).toInt());
+    m_sleepTimerTrackActivity = loadValue(
         QStringLiteral("sleepTimerTrackActivity"), true).toBool();
 
-    QSettings deviceIdSettings;
-    m_deviceId = deviceIdSettings.value(QStringLiteral("deviceId")).toString();
+    m_deviceId = m_settings->value(
+        QStringLiteral("deviceId")).toString();
     if (m_deviceId.isEmpty()) {
         m_deviceId = QUuid::createUuid().toString(QUuid::WithoutBraces);
-        deviceIdSettings.setValue(QStringLiteral("deviceId"), m_deviceId);
+        m_settings->setValue(QStringLiteral("deviceId"), m_deviceId);
     }
+
+    loadSslPins();
 }
 
-// Account — auto-save
+// ─── Private helpers ──────────────────────────────────────────────
+
+void Settings::saveValue(const QString &key, const QVariant &value) {
+    m_settings->setValue(key, value);
+}
+
+QVariant Settings::loadValue(
+    const QString &key, const QVariant &defaultValue) const {
+    return m_settings->value(key, defaultValue);
+}
+
+void Settings::removeValue(const QString &key) {
+    m_settings->remove(key);
+}
+
+// ─── Account — auto-save ──────────────────────────────────────────
 
 QString Settings::serverUrl() const { return m_serverUrl; }
 
@@ -51,10 +65,9 @@ void Settings::setServerUrl(const QString &url) {
         clean.chop(1);
     if (m_serverUrl != clean) {
         m_serverUrl = clean;
-        QSettings s;
-        s.beginGroup(QStringLiteral("Account"));
-        s.setValue(QStringLiteral("serverUrl"), clean);
-        s.endGroup();
+        m_settings->beginGroup(QStringLiteral("Account"));
+        m_settings->setValue(QStringLiteral("serverUrl"), clean);
+        m_settings->endGroup();
         emit serverUrlChanged();
     }
 }
@@ -64,10 +77,9 @@ QString Settings::username() const { return m_username; }
 void Settings::setUsername(const QString &username) {
     if (m_username != username) {
         m_username = username;
-        QSettings s;
-        s.beginGroup(QStringLiteral("Account"));
-        s.setValue(QStringLiteral("username"), username);
-        s.endGroup();
+        m_settings->beginGroup(QStringLiteral("Account"));
+        m_settings->setValue(QStringLiteral("username"), username);
+        m_settings->endGroup();
         emit usernameChanged();
     }
 }
@@ -80,20 +92,19 @@ void Settings::setWebPath(const QString &path) {
         clean.prepend(QLatin1Char('/'));
     if (m_webPath != clean) {
         m_webPath = clean;
-        QSettings s;
-        s.beginGroup(QStringLiteral("Account"));
-        s.setValue(QStringLiteral("webPath"), clean);
-        s.endGroup();
+        m_settings->beginGroup(QStringLiteral("Account"));
+        m_settings->setValue(QStringLiteral("webPath"), clean);
+        m_settings->endGroup();
         emit webPathChanged();
     }
 }
 
-// General — manual save
+// ─── General & Player — manual save ───────────────────────────────
 
 int Settings::syncInterval() const { return m_syncInterval; }
 
 void Settings::setSyncInterval(int sec) {
-    if (sec < 10) sec = 10;
+    sec = qMax(10, sec);
     if (m_syncInterval != sec) {
         m_syncInterval = sec;
         emit syncIntervalChanged();
@@ -103,14 +114,12 @@ void Settings::setSyncInterval(int sec) {
 int Settings::progressInterval() const { return m_progressInterval; }
 
 void Settings::setProgressInterval(int sec) {
-    if (sec < 5) sec = 5;
+    sec = qMax(5, sec);
     if (m_progressInterval != sec) {
         m_progressInterval = sec;
         emit progressIntervalChanged();
     }
 }
-
-// Player — manual save
 
 bool Settings::playerLocked() const { return m_playerLocked; }
 
@@ -124,14 +133,12 @@ void Settings::setPlayerLocked(bool locked) {
 int Settings::seekStepSeconds() const { return m_seekStepSeconds; }
 
 void Settings::setSeekStepSeconds(int seconds) {
-    if (seconds < 10) seconds = 10;
+    seconds = qMax(10, seconds);
     if (m_seekStepSeconds != seconds) {
         m_seekStepSeconds = seconds;
         emit seekStepSecondsChanged();
     }
 }
-
-// Sleep Timer — manual save
 
 bool Settings::sleepTimerEnabled() const { return m_sleepTimerEnabled; }
 
@@ -145,45 +152,11 @@ void Settings::setSleepTimerEnabled(bool enabled) {
 int Settings::sleepTimerMinutes() const { return m_sleepTimerMinutes; }
 
 void Settings::setSleepTimerMinutes(int minutes) {
-    if (minutes < 1) minutes = 1;
+    minutes = qMax(1, minutes);
     if (m_sleepTimerMinutes != minutes) {
         m_sleepTimerMinutes = minutes;
         emit sleepTimerMinutesChanged();
     }
-}
-
-bool Settings::savedSleepTimerEnabled() const {
-    QSettings s;
-    return s.value(QStringLiteral("sleepTimerEnabled"), false).toBool();
-}
-
-void Settings::saveSleepTimerEnabled() {
-    QSettings s;
-    s.setValue(QStringLiteral("sleepTimerEnabled"), m_sleepTimerEnabled);
-}
-
-void Settings::resetSleepTimerEnabled() {
-    QSettings s;
-    s.remove(QStringLiteral("sleepTimerEnabled"));
-    m_sleepTimerEnabled = false;
-    emit sleepTimerEnabledChanged();
-}
-
-int Settings::savedSleepTimerMinutes() const {
-    QSettings s;
-    return s.value(QStringLiteral("sleepTimerMinutes"), 30).toInt();
-}
-
-void Settings::saveSleepTimerMinutes() {
-    QSettings s;
-    s.setValue(QStringLiteral("sleepTimerMinutes"), m_sleepTimerMinutes);
-}
-
-void Settings::resetSleepTimerMinutes() {
-    QSettings s;
-    s.remove(QStringLiteral("sleepTimerMinutes"));
-    m_sleepTimerMinutes = 30;
-    emit sleepTimerMinutesChanged();
 }
 
 bool Settings::sleepTimerTrackActivity() const {
@@ -197,96 +170,147 @@ void Settings::setSleepTimerTrackActivity(bool track) {
     }
 }
 
-bool Settings::savedSleepTimerTrackActivity() const {
-    QSettings s;
-    return s.value(QStringLiteral("sleepTimerTrackActivity"), true).toBool();
-}
-
-void Settings::saveSleepTimerTrackActivity() {
-    QSettings s;
-    s.setValue(QStringLiteral("sleepTimerTrackActivity"),
-               m_sleepTimerTrackActivity);
-}
-
-void Settings::resetSleepTimerTrackActivity() {
-    QSettings s;
-    s.remove(QStringLiteral("sleepTimerTrackActivity"));
-    m_sleepTimerTrackActivity = true;
-    emit sleepTimerTrackActivityChanged();
-}
-
-// Device ID
+// ─── Device ID ────────────────────────────────────────────────────
 
 QString Settings::deviceId() const {
     return m_deviceId;
 }
 
-// Persist / reset — manual-save values
+// ─── Persist / reset ──────────────────────────────────────────────
 
 int Settings::savedSyncInterval() const {
-    QSettings s;
-    return s.value(QStringLiteral("syncInterval"), 60).toInt();
+    return loadValue(QStringLiteral("syncInterval"), 60).toInt();
 }
 
 void Settings::saveSyncInterval() {
-    QSettings s;
-    s.setValue(QStringLiteral("syncInterval"), m_syncInterval);
+    saveValue(QStringLiteral("syncInterval"), m_syncInterval);
 }
 
 void Settings::resetSyncInterval() {
-    QSettings s;
-    s.remove(QStringLiteral("syncInterval"));
+    removeValue(QStringLiteral("syncInterval"));
     m_syncInterval = 60;
     emit syncIntervalChanged();
 }
 
 int Settings::savedProgressInterval() const {
-    QSettings s;
-    return s.value(QStringLiteral("progressInterval"), 30).toInt();
+    return loadValue(QStringLiteral("progressInterval"), 30).toInt();
 }
 
 void Settings::saveProgressInterval() {
-    QSettings s;
-    s.setValue(QStringLiteral("progressInterval"), m_progressInterval);
+    saveValue(QStringLiteral("progressInterval"), m_progressInterval);
 }
 
 void Settings::resetProgressInterval() {
-    QSettings s;
-    s.remove(QStringLiteral("progressInterval"));
+    removeValue(QStringLiteral("progressInterval"));
     m_progressInterval = 30;
     emit progressIntervalChanged();
 }
 
 bool Settings::savedPlayerLocked() const {
-    QSettings s;
-    return s.value(QStringLiteral("playerLocked"), false).toBool();
+    return loadValue(QStringLiteral("playerLocked"), false).toBool();
 }
 
 void Settings::savePlayerLocked() {
-    QSettings s;
-    s.setValue(QStringLiteral("playerLocked"), m_playerLocked);
+    saveValue(QStringLiteral("playerLocked"), m_playerLocked);
 }
 
 void Settings::resetPlayerLocked() {
-    QSettings s;
-    s.remove(QStringLiteral("playerLocked"));
+    removeValue(QStringLiteral("playerLocked"));
     m_playerLocked = false;
     emit playerLockedChanged();
 }
 
 int Settings::savedSeekStepSeconds() const {
-    QSettings s;
-    return s.value(QStringLiteral("seekStepSeconds"), 10).toInt();
+    return loadValue(QStringLiteral("seekStepSeconds"), 10).toInt();
 }
 
 void Settings::saveSeekStepSeconds() {
-    QSettings s;
-    s.setValue(QStringLiteral("seekStepSeconds"), m_seekStepSeconds);
+    saveValue(QStringLiteral("seekStepSeconds"), m_seekStepSeconds);
 }
 
 void Settings::resetSeekStepSeconds() {
-    QSettings s;
-    s.remove(QStringLiteral("seekStepSeconds"));
+    removeValue(QStringLiteral("seekStepSeconds"));
     m_seekStepSeconds = 10;
     emit seekStepSecondsChanged();
+}
+
+bool Settings::savedSleepTimerEnabled() const {
+    return loadValue(QStringLiteral("sleepTimerEnabled"), false).toBool();
+}
+
+void Settings::saveSleepTimerEnabled() {
+    saveValue(QStringLiteral("sleepTimerEnabled"), m_sleepTimerEnabled);
+}
+
+void Settings::resetSleepTimerEnabled() {
+    removeValue(QStringLiteral("sleepTimerEnabled"));
+    m_sleepTimerEnabled = false;
+    emit sleepTimerEnabledChanged();
+}
+
+int Settings::savedSleepTimerMinutes() const {
+    return loadValue(QStringLiteral("sleepTimerMinutes"), 30).toInt();
+}
+
+void Settings::saveSleepTimerMinutes() {
+    saveValue(QStringLiteral("sleepTimerMinutes"), m_sleepTimerMinutes);
+}
+
+void Settings::resetSleepTimerMinutes() {
+    removeValue(QStringLiteral("sleepTimerMinutes"));
+    m_sleepTimerMinutes = 30;
+    emit sleepTimerMinutesChanged();
+}
+
+bool Settings::savedSleepTimerTrackActivity() const {
+    return loadValue(
+        QStringLiteral("sleepTimerTrackActivity"), true).toBool();
+}
+
+void Settings::saveSleepTimerTrackActivity() {
+    saveValue(QStringLiteral("sleepTimerTrackActivity"),
+              m_sleepTimerTrackActivity);
+}
+
+void Settings::resetSleepTimerTrackActivity() {
+    removeValue(QStringLiteral("sleepTimerTrackActivity"));
+    m_sleepTimerTrackActivity = true;
+    emit sleepTimerTrackActivityChanged();
+}
+
+// ─── SSL pinned certificates ──────────────────────────────────────
+
+void Settings::pinSslFingerprint(
+    const QString &host, const QString &fingerprint) {
+    m_sslPins[host] = fingerprint;
+    saveSslPins();
+}
+
+bool Settings::isSslPinned(
+    const QString &host, const QString &fingerprint) const {
+    auto it = m_sslPins.find(host);
+    return it != m_sslPins.end() && it.value() == fingerprint;
+}
+
+void Settings::clearSslPins() {
+    m_sslPins.clear();
+    m_settings->beginGroup(QStringLiteral("SslPins"));
+    m_settings->remove(QString());
+    m_settings->endGroup();
+}
+
+void Settings::loadSslPins() {
+    m_settings->beginGroup(QStringLiteral("SslPins"));
+    const QStringList keys = m_settings->childKeys();
+    for (const QString &host : keys)
+        m_sslPins[host] = m_settings->value(host).toString();
+    m_settings->endGroup();
+}
+
+void Settings::saveSslPins() {
+    m_settings->beginGroup(QStringLiteral("SslPins"));
+    m_settings->remove(QString());
+    for (auto it = m_sslPins.begin(); it != m_sslPins.end(); ++it)
+        m_settings->setValue(it.key(), it.value());
+    m_settings->endGroup();
 }

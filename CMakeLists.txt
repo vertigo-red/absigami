@@ -112,6 +112,7 @@ qt_add_qml_module(absigami
         qml/components/PlayerBar.qml
         qml/components/DownloadQueueBar.qml
         qml/components/StyledTabButton.qml
+        qml/components/SslErrorDialog.qml
         qml/services/AudioEngine.qml
         qml/js/BookUtils.js
         qml/js/HomePageModels.js

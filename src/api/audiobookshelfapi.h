@@ -8,7 +8,10 @@
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
 #include <QObject>
+#include <QSet>
+#include <QSslError>
 #include <QStringList>
+#include <functional>
 
 class BookServer;
 class JsonCache;
@@ -142,6 +145,9 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void unregisterEbookForReading(
         const QString &itemId);
 
+    // SSL certificate trust decisions
+    Q_INVOKABLE void resolveSslDecision(int decisionId, int decision);
+
  signals:
     void loginSuccess(const QString &token);
     void loginError(const QString &message);
@@ -187,7 +193,31 @@ class AudiobookshelfApi : public QObject {
     void ebookReaderError(
         const QString &itemId, const QString &error);
 
+    // SSL certificate trust signals
+    void sslErrorRequested(int decisionId,
+        const QString &hostname, const QString &errorMessage);
+
  private:
+    struct SslPendingDecision {
+        QNetworkReply *reply = nullptr;
+        QString hostname;
+        QList<QSslError> errors;
+        std::function<void()> retry;
+    };
+
+    struct AuthRetryContext {
+        QString path;
+        std::function<void(const QJsonDocument &)> onSuccess;
+        std::function<void(const QString &)> onError;
+    };
+
+    void makeGetRequest(const QString &path,
+        std::function<void(const QJsonDocument &)> onSuccess,
+        std::function<void(const QString &)> onError,
+        int retriesLeft = 3);
+    void connectSslErrorHandling(QNetworkReply *reply,
+        const QString &itemId, int trackIndex,
+        std::function<void()> onTrusted);
     QNetworkRequest makeRequest(const QString &path) const;
     void handleReply(QNetworkReply *reply,
         std::function<void(const QJsonDocument &)> onSuccess,
@@ -221,4 +251,13 @@ class AudiobookshelfApi : public QObject {
     QString m_sessionId;
     QString m_sessionItemId;
     qint64 m_lastSyncTimeMs = 0;
+
+    // SSL decision pending
+    int m_nextDecisionId = 0;
+    QMap<int, SslPendingDecision> m_pendingSslDecisions;
+    QSet<QString> m_sessionTrustedHosts;
+
+    // Auth retry on 401
+    AuthRetryContext m_pendingAuthRetry;
+    bool m_retryingAuth = false;
 };

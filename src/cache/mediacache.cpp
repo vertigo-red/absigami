@@ -1,6 +1,7 @@
 // Copyright 2026 Markov Dmitry Mikhailovich
 
 #include "mediacache.h"
+#include "settings.h"
 
 #include <QDir>
 #include <QFile>
@@ -39,6 +40,14 @@ void MediaCache::setServerUrl(const QString &url) {
 
 void MediaCache::setToken(const QString &token) {
     m_token = token;
+}
+
+void MediaCache::setSettings(Settings *settings) {
+    m_settings = settings;
+}
+
+void MediaCache::addTrustedHost(const QString &host) {
+    m_trustedHosts.insert(host);
 }
 
 QString MediaCache::cacheBasePath() const {
@@ -414,9 +423,30 @@ void MediaCache::downloadNextTrack() {
         m_activeDownloads.append({next.itemId, next.trackIndex, file, reply});
 
         connect(reply, &QNetworkReply::sslErrors, this,
-            [reply](const QList<QSslError> &) {
+            [this, reply, next](const QList<QSslError> &errors) {
+            QString hostname = reply->url().host();
+            bool canTrust = m_trustedHosts.contains(hostname);
+            if (!canTrust && m_settings) {
+                for (const auto &e : errors) {
+                    QString fp = QString::fromLatin1(
+                        e.certificate().digest(
+                            QCryptographicHash::Sha256).toHex());
+                    if (m_settings->isSslPinned(hostname, fp)) {
+                        canTrust = true;
+                        break;
+                    }
+                }
+            }
+            if (canTrust) {
                 reply->ignoreSslErrors();
-            });
+            } else {
+                emit downloadError(next.itemId, next.trackIndex,
+                    QStringLiteral(
+                        "SSL error: untrusted certificate"));
+                reply->abort();
+                reply->deleteLater();
+            }
+        });
 
         connect(reply, &QNetworkReply::readyRead, this,
             [this, reply, file]() {

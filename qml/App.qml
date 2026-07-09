@@ -521,6 +521,20 @@ Kirigami.ApplicationWindow {
         id: playerItem
     }
 
+    SslErrorDialog {
+        id: sslDialog
+    }
+
+    Connections {
+        target: Api
+        function onSslErrorRequested(decisionId, hostname, errorMessage) {
+            sslDialog.decisionId = decisionId
+            sslDialog.serverHostname = hostname
+            sslDialog.errorMessage = errorMessage
+            sslDialog.open()
+        }
+    }
+
     MouseArea {
         anchors.fill: parent
         z: -1
