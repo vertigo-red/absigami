@@ -203,6 +203,14 @@ Item {
         function onPauseRequested() { root.resetActivityTimer(); player.pause() }
         function onPlayPauseRequested() { root.resetActivityTimer(); player.playing ? player.pause() : player.play() }
         function onStopRequested() { root.resetActivityTimer(); root.stopPlayback() }
+        function onNextRequested() {
+            root.resetActivityTimer()
+            player.position = Math.min(player.duration, player.position + AppSettings.seekStepSeconds * 1000)
+        }
+        function onPreviousRequested() {
+            root.resetActivityTimer()
+            player.position = Math.max(0, player.position - AppSettings.seekStepSeconds * 1000)
+        }
         function onSeekRequested(offsetUs) {
             root.resetActivityTimer()
             player.position = Math.max(0, Math.min(player.duration, player.position + offsetUs / 1000))
