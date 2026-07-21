@@ -63,6 +63,7 @@ class MediaCache : public QObject {
  private:
     void cancelDownload(const QString &itemId);
     void loadManifest();
+    void recalculateTotalSize();
     void saveManifest();
     QString manifestFilePath() const;
     QString itemDirPath(const QString &itemId) const;

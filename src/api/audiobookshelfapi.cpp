@@ -1169,7 +1169,7 @@ QVariantList AudiobookshelfApi::currentLibraryItems() const {
     return m_currentLibraryItems;
 }
 
-int AudiobookshelfApi::mediaCacheSize() const {
+qint64 AudiobookshelfApi::mediaCacheSize() const {
     return m_mediaCache->totalSize();
 }
 

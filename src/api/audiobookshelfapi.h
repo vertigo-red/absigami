@@ -101,9 +101,9 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId);
     Q_INVOKABLE void clearMediaCache();
     Q_INVOKABLE void clearFinishedMediaCache();
-    Q_PROPERTY(int mediaCacheSize READ mediaCacheSize
+    Q_PROPERTY(qint64 mediaCacheSize READ mediaCacheSize
                NOTIFY mediaCacheSizeChanged)
-    int mediaCacheSize() const;
+    qint64 mediaCacheSize() const;
 
     Q_PROPERTY(double downloadQueueProgress READ downloadQueueProgress
                NOTIFY downloadQueueProgressChanged)

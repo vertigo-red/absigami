@@ -74,14 +74,18 @@ void MediaCache::loadManifest() {
     m_totalSize = 0;
 
     QFile file(manifestFilePath());
-    if (!file.open(QIODevice::ReadOnly))
+    if (!file.open(QIODevice::ReadOnly)) {
+        recalculateTotalSize();
         return;
+    }
 
     QJsonDocument doc = QJsonDocument::fromJson(file.readAll());
     file.close();
 
-    if (!doc.isObject())
+    if (!doc.isObject()) {
+        recalculateTotalSize();
         return;
+    }
 
     QJsonObject root = doc.object();
     for (auto it = root.begin(); it != root.end(); ++it) {
@@ -104,7 +108,6 @@ void MediaCache::loadManifest() {
                 QString::number(idx)).toVariant().toLongLong();
             if (size > 0) {
                 state.trackSizes[idx] = size;
-                m_totalSize += size;
             }
         }
 
@@ -131,6 +134,7 @@ void MediaCache::loadManifest() {
         m_manifest.insert(itemId, state);
     }
 
+    recalculateTotalSize();
     emit downloadQueueProgressChanged();
 }
 
@@ -257,17 +261,10 @@ void MediaCache::removeItem(const QString &itemId) {
     m_trackInos.remove(itemId);
     m_activeDownloadItems.remove(itemId);
 
-    auto it = m_manifest.find(itemId);
-    if (it != m_manifest.end()) {
-        for (auto sizeIt = it.value().trackSizes.begin();
-             sizeIt != it.value().trackSizes.end(); ++sizeIt) {
-            m_totalSize -= sizeIt.value();
-        }
-        m_manifest.erase(it);
-    }
+    m_manifest.remove(itemId);
 
     saveManifest();
-    emit totalSizeChanged();
+    recalculateTotalSize();
     emit downloadQueueProgressChanged();
     if (m_activeDownloadItems.isEmpty())
         emit downloadQueueFinished();
@@ -292,11 +289,10 @@ void MediaCache::clearCache() {
         dir.mkpath(QStringLiteral("."));
 
     m_manifest.clear();
-    m_totalSize = 0;
 
     saveManifest();
+    recalculateTotalSize();
     emit cacheCleared();
-    emit totalSizeChanged();
     emit downloadQueueProgressChanged();
 }
 
@@ -333,6 +329,37 @@ void MediaCache::cancelDownload(const QString &itemId) {
 
 qint64 MediaCache::totalSize() const {
     return m_totalSize;
+}
+
+void MediaCache::recalculateTotalSize() {
+    qint64 total = 0;
+    for (auto it = m_manifest.begin(); it != m_manifest.end();) {
+        auto &state = it.value();
+        QSet<int> toRemove;
+        for (int idx : state.cachedTracks) {
+            QFileInfo fi(trackFilePath(it.key(), idx));
+            if (fi.exists() && fi.size() > 0) {
+                state.trackSizes[idx] = fi.size();
+                total += fi.size();
+            } else {
+                toRemove.insert(idx);
+                state.trackSizes.remove(idx);
+            }
+        }
+        if (!toRemove.isEmpty()) {
+            state.cachedTracks -= toRemove;
+            m_activeDownloadItems.remove(it.key());
+        }
+        if (state.cachedTracks.isEmpty() && state.totalTracks == 0) {
+            it = m_manifest.erase(it);
+        } else {
+            ++it;
+        }
+    }
+    if (m_totalSize != total) {
+        m_totalSize = total;
+        emit totalSizeChanged();
+    }
 }
 
 double MediaCache::downloadQueueProgress() const {
@@ -482,18 +509,12 @@ void MediaCache::downloadNextTrack() {
                     ItemCacheState &state = m_manifest[next.itemId];
                     state.cachedTracks.insert(next.trackIndex);
 
-                    QFileInfo fi(
-                        trackFilePath(next.itemId, next.trackIndex));
-                    qint64 fileSize = fi.size();
-                    state.trackSizes[next.trackIndex] = fileSize;
-                    m_totalSize += fileSize;
-
                     saveManifest();
 
                     emit trackCached(next.itemId, next.trackIndex);
                     emit itemCacheProgress(
                         next.itemId, itemProgress(next.itemId));
-                    emit totalSizeChanged();
+                    recalculateTotalSize();
 
                     if (itemProgress(next.itemId) >= 1.0) {
                         m_activeDownloadItems.remove(next.itemId);
