@@ -25,6 +25,16 @@ html.reader-dark foliate-view::part(filter) {
 </style>
 <body>
 <foliate-view exportparts="head,foot,filter"></foliate-view>
+<script>
+if (!Map.prototype.getOrInsertComputed) {
+    Map.prototype.getOrInsertComputed = function(key, callbackFn) {
+        if (this.has(key)) return this.get(key)
+        const value = callbackFn(key, this)
+        this.set(key, value)
+        return value
+    }
+}
+</script>
 <script src="/abs/vendor/qwebchannel.js"></script>
 <script type="module" src="/abs/abs-reader.js"></script>
 </body>
