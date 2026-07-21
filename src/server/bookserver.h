@@ -28,6 +28,7 @@ class BookServer : public QObject {
     void sendResponse(QTcpSocket *socket, int statusCode,
                       const QByteArray &contentType,
                       const QByteArray &body);
+    static QByteArray mimeForPath(const QString &path);
 
     QTcpServer *m_server = nullptr;
     int m_port = 0;

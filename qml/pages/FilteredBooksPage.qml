@@ -47,7 +47,7 @@ Kirigami.ScrollablePage {
             var metadata = media.metadata || {}
             var an = U.extractAuthorName(item)
             var isEbook = U.isEbook(item)
-            var p = metadata.progress || {}
+            var p = item.userMediaProgress || {}
             var pc = 0
             var pd = 0
             var progressCurrentPage = 0

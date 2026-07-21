@@ -3,6 +3,7 @@
 #include "bookserver.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QTcpServer>
 #include <QTcpSocket>
 #include <QUuid>
@@ -99,10 +100,10 @@ void BookServer::handleRequest(QTcpSocket *socket,
     QByteArray data = file.readAll();
     file.close();
 
+    QByteArray mime = mimeForPath(filePath);
     QByteArray responseHead;
     responseHead.append("HTTP/1.1 200 OK\r\n");
-    responseHead.append(
-        "Content-Type: application/epub+zip\r\n");
+    responseHead.append("Content-Type: " + mime + "\r\n");
     responseHead.append(
         "Content-Length: "
         + QByteArray::number(data.size()) + "\r\n");
@@ -117,6 +118,23 @@ void BookServer::handleRequest(QTcpSocket *socket,
 
     socket->write(responseHead + data);
     socket->disconnectFromHost();
+}
+
+QByteArray BookServer::mimeForPath(const QString &path) {
+    QString suffix = QFileInfo(path).suffix().toLower();
+    if (suffix == "epub")
+        return "application/epub+zip";
+    if (suffix == "fb2")
+        return "application/x-fictionbook+xml";
+    if (suffix == "pdf")
+        return "application/pdf";
+    if (suffix == "cbz")
+        return "application/vnd.comicbook+zip";
+    if (suffix == "mobi" || suffix == "azw3" || suffix == "azw")
+        return "application/vnd.amazon-ebook";
+    if (suffix == "txt")
+        return "text/plain";
+    return "application/octet-stream";
 }
 
 void BookServer::sendResponse(QTcpSocket *socket, int statusCode,

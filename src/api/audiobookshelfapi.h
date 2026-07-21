@@ -244,6 +244,7 @@ class AudiobookshelfApi : public QObject {
     QString m_currentLibraryId;
     QMap<QString, QStringList> m_trackInos;
     QMap<QString, QStringList> m_ebookInos;
+    QMap<QString, QString> m_tmpEbookPaths;
     QVariantList m_userProgress;
     QVariantList m_currentLibraryItems;
     CredentialStore *m_credentialStore;

@@ -454,8 +454,9 @@ Kirigami.ScrollablePage {
                     })
                 }
                 trackCount = ebookFiles.length
-                cacheProgress = 0.0
-                isCaching = false
+                cacheProgress = Api.itemCacheProgress(bookId)
+                isCaching = cacheProgress > 0.0
+                    && cacheProgress < 1.0
             } else {
                 savedProgress = progress.currentTime || 0
                 bookDuration = media.duration || progress.duration || 0

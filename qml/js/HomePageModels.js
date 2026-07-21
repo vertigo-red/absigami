@@ -91,6 +91,8 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
                 fraction = p.currentTime || 0
             progressCurrent = fraction
             progressDuration = 1
+            progressCurrentPage = Math.round(fraction * 100)
+            progressTotalPages = 100
             progressText = Math.round(fraction * 100) + "%"
         } else {
             progressCurrent = p.currentTime || 0

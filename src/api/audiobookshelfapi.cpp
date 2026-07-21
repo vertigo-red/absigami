@@ -962,6 +962,9 @@ void AudiobookshelfApi::updateProgress(
         body[QStringLiteral("ebookLocation")] =
             QString::number(currentPage);
         body[QStringLiteral("ebookProgress")] = ebookProgress;
+        if (finished >= 0)
+            body[QStringLiteral("isFinished")] =
+                finished > 0;
     } else {
         body[QStringLiteral("duration")] = duration;
         body[QStringLiteral("currentTime")] = currentTime;
@@ -1309,42 +1312,59 @@ void AudiobookshelfApi::prepareEbookReader(
     QString remoteUrl = ebookFileUrl(itemId, fileIndex);
     if (remoteUrl.isEmpty() || !m_bookServer) {
         emit ebookReaderError(
-            itemId, QStringLiteral("Cannot prepare ebook reader"));
+            itemId,
+            QStringLiteral("Cannot prepare ebook reader"));
         return;
     }
-
-    QString tmpPath = QStandardPaths::writableLocation(
-        QStandardPaths::TempLocation)
-        + QStringLiteral("/absigami-%1.epub").arg(itemId);
 
     QUrl reqUrl(remoteUrl);
     QNetworkRequest req(reqUrl);
     QNetworkReply *reply = m_nam->get(req);
     reply->setProperty("itemId", itemId);
-    reply->setProperty("tmpPath", tmpPath);
 
     connect(reply, &QNetworkReply::finished, this,
         [this, reply]() {
-        QString itemId = reply->property("itemId").toString();
-        QString tmpPath = reply->property("tmpPath").toString();
+        QString itemId =
+            reply->property("itemId").toString();
         reply->deleteLater();
 
         if (reply->error() != QNetworkReply::NoError) {
-            emit ebookReaderError(itemId, reply->errorString());
+            emit ebookReaderError(
+                itemId, reply->errorString());
             return;
         }
+
+        QString contentType = reply->header(
+            QNetworkRequest::ContentTypeHeader).toString();
+        QString ext = QStringLiteral("epub");
+        if (contentType.contains("pdf"))
+            ext = QStringLiteral("pdf");
+        else if (contentType.contains("fictionbook"))
+            ext = QStringLiteral("fb2");
+        else if (contentType.contains("comicbook"))
+            ext = QStringLiteral("cbz");
+        else if (contentType.contains("text/plain"))
+            ext = QStringLiteral("txt");
+
+        QString tmpPath = QStandardPaths::writableLocation(
+            QStandardPaths::TempLocation)
+            + QStringLiteral("/absigami-%1.%2")
+                  .arg(itemId, ext);
 
         QByteArray data = reply->readAll();
         QFile file(tmpPath);
         if (!file.open(QIODevice::WriteOnly)) {
             emit ebookReaderError(
-                itemId, QStringLiteral("Cannot write temp file"));
+                itemId,
+                QStringLiteral("Cannot write temp file"));
             return;
         }
         file.write(data);
         file.close();
 
-        QString bookUrl = m_bookServer->registerEbook(itemId, tmpPath);
+        m_tmpEbookPaths[itemId] = tmpPath;
+        QString bookUrl =
+            m_bookServer->registerEbook(itemId, tmpPath);
         emit ebookReaderReady(itemId, bookUrl);
     });
 }
@@ -1354,10 +1374,9 @@ void AudiobookshelfApi::unregisterEbookForReading(
     if (m_bookServer)
         m_bookServer->unregisterEbook(itemId);
 
-    QString tmpPath = QStandardPaths::writableLocation(
-        QStandardPaths::TempLocation)
-        + QStringLiteral("/absigami-%1.epub").arg(itemId);
-    QFile::remove(tmpPath);
+    QString tmpPath = m_tmpEbookPaths.take(itemId);
+    if (!tmpPath.isEmpty())
+        QFile::remove(tmpPath);
 }
 
 
