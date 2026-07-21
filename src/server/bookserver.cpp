@@ -132,8 +132,6 @@ QByteArray BookServer::mimeForPath(const QString &path) {
         return "application/vnd.comicbook+zip";
     if (suffix == "mobi" || suffix == "azw3" || suffix == "azw")
         return "application/vnd.amazon-ebook";
-    if (suffix == "txt")
-        return "text/plain";
     return "application/octet-stream";
 }
 

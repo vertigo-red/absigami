@@ -1343,8 +1343,6 @@ void AudiobookshelfApi::prepareEbookReader(
             ext = QStringLiteral("fb2");
         else if (contentType.contains("comicbook"))
             ext = QStringLiteral("cbz");
-        else if (contentType.contains("text/plain"))
-            ext = QStringLiteral("txt");
 
         QString tmpPath = QStandardPaths::writableLocation(
             QStandardPaths::TempLocation)

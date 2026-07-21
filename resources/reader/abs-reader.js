@@ -24,7 +24,23 @@ function sendToBackend(type, data) {
 
 async function openBook(bookUrl) {
     try {
-        let book = await makeBook(bookUrl)
+        const res = await fetch(bookUrl)
+        if (!res.ok) throw new Error(
+            res.status + ' ' + res.statusText)
+        const ct = res.headers.get('Content-Type') || ''
+        const mime = ct.split(';')[0].trim()
+        const ext = {
+            'application/epub+zip': 'epub',
+            'application/vnd.comicbook+zip': 'cbz',
+            'application/x-fictionbook+xml': 'fb2',
+            'application/x-zip-compressed-fb2': 'fb2.zip',
+            'application/pdf': 'pdf',
+            'application/vnd.amazon-ebook': 'mobi',
+        }[mime] || 'epub'
+        const blob = await res.blob()
+        const file = new File([blob], 'book.' + ext,
+            { type: mime })
+        let book = await makeBook(file)
         await view.open(book)
         view.init({ showTextStart: true })
         sendToBackend('book-ready', {})
