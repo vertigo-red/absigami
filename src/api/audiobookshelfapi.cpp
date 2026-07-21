@@ -1203,7 +1203,64 @@ void AudiobookshelfApi::cacheItem(
     QStringList inos = m_trackInos.value(itemId);
     if (inos.isEmpty())
         inos = m_ebookInos.value(itemId);
-    m_mediaCache->cacheItem(itemId, trackCount, inos);
+    if (!inos.isEmpty()) {
+        int realCount = qMax(trackCount, inos.size());
+        m_mediaCache->cacheItem(
+            itemId, realCount, inos);
+        return;
+    }
+    QString path = QStringLiteral(
+        "/api/items/%1?expanded=1").arg(itemId);
+    makeGetRequest(path,
+        [this, itemId](
+            const QJsonDocument &doc) {
+        QJsonObject root = doc.object();
+        QJsonObject media = root.value(
+            QStringLiteral("media")).toObject();
+        QJsonArray audioFiles = media.value(
+            QStringLiteral("audioFiles")).toArray();
+        QStringList audioInos;
+        for (const QJsonValue &v : audioFiles) {
+            audioInos.append(v.toObject().value(
+                QStringLiteral("ino")).toString());
+        }
+        if (!audioInos.isEmpty())
+            m_trackInos[itemId] = audioInos;
+
+        QStringList ebookInos;
+        QJsonArray ebookFilesArr = media.value(
+            QStringLiteral("ebookFiles")).toArray();
+        if (ebookFilesArr.isEmpty()) {
+            QJsonObject ebookFileObj = media.value(
+                QStringLiteral("ebookFile")).toObject();
+            if (!ebookFileObj.isEmpty()) {
+                QString ino = ebookFileObj.value(
+                    QStringLiteral("ino")).toString();
+                if (!ino.isEmpty())
+                    ebookInos.append(ino);
+            }
+        } else {
+            for (const QJsonValue &v : ebookFilesArr) {
+                ebookInos.append(v.toObject().value(
+                    QStringLiteral("ino")).toString());
+            }
+        }
+        if (!ebookInos.isEmpty())
+            m_ebookInos[itemId] = ebookInos;
+
+        QStringList inos2 = m_trackInos.value(itemId);
+        if (inos2.isEmpty())
+            inos2 = m_ebookInos.value(itemId);
+        m_mediaCache->cacheItem(
+            itemId, inos2.size(), inos2);
+    }, [this, itemId, trackCount](
+        const QString &) {
+        QStringList inos = m_trackInos.value(itemId);
+        if (inos.isEmpty())
+            inos = m_ebookInos.value(itemId);
+        m_mediaCache->cacheItem(
+            itemId, trackCount, inos);
+    });
 }
 
 bool AudiobookshelfApi::isTrackCached(

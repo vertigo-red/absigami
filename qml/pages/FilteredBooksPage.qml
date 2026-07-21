@@ -24,6 +24,7 @@ Kirigami.ScrollablePage {
             bookAuthor: model.author
             bookNumber: model.number || ""
             isEbook: model.isEbook
+            trackCount: model.trackCount || 0
             progressText: model.progressText || ""
             progressDuration: model.progressDuration || 0
             progressPages: model.progressPages || 0
@@ -47,6 +48,8 @@ Kirigami.ScrollablePage {
             var metadata = media.metadata || {}
             var an = U.extractAuthorName(item)
             var isEbook = U.isEbook(item)
+            var trkCount = isEbook ? 1
+                : ((media.audioFiles || []).length || 1)
             var p = item.userMediaProgress || {}
             var pc = 0
             var pd = 0
@@ -77,6 +80,7 @@ Kirigami.ScrollablePage {
                 author: an,
                 number: seriesNumbers.length > i ? seriesNumbers[i] : "",
                 isEbook: isEbook,
+                trackCount: trkCount,
                 progressCurrent: pc,
                 progressDuration: pd,
                 progressCurrentPage: progressCurrentPage,

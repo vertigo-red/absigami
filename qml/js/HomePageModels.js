@@ -106,12 +106,16 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
         else if (metadata.authors && metadata.authors.length > 0)
             an = metadata.authors[0].name || ""
 
+        var trkCount = itemIsEbook ? 1
+            : ((media.audioFiles || []).length || 1)
+
         bookEntries.push({
             id: item.id,
             name: metadata.title || item.id,
             author: an,
             seriesName: sn,
             isEbook: itemIsEbook,
+            trackCount: trkCount,
             progressCurrent: progressCurrent,
             progressDuration: progressDuration,
             progressCurrentPage: progressCurrentPage,
@@ -146,6 +150,7 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
                 author: an,
                 seriesName: sn,
                 isEbook: itemIsEbook,
+                trackCount: trkCount,
                 progressCurrent: progressCurrent,
                 progressDuration: progressDuration,
                 progressCurrentPage: progressCurrentPage,
@@ -245,12 +250,16 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
                 }
             }
 
+            var pet = ie ? 1
+                : ((media2.audioFiles || []).length || 1)
+
             inProgressBooks.push({
                 id: pe.id,
                 name: meta2.title || pe.id,
                 author: pan,
                 seriesName: psn,
                 isEbook: ie,
+                trackCount: pet,
                 progressCurrent: frac2,
                 progressDuration: 1,
                 progressCurrentPage: prog.currentPage || 0,
@@ -313,6 +322,9 @@ function doSearchData(query, allItems, seriesList, authorList, collectionsList, 
                     sn = (metadata.series.name || metadata.series.Name || metadata.series.title || metadata.series.Title || "").replace(/\s*#[\w.,]+\s*$/, "")
                 }
             }
+            var trkCount = itemIsEbook ? 1
+                : ((media.audioFiles || []).length || 1)
+
             books.push({
                 id: item.id,
                 name: metadata.title || item.id,
@@ -321,6 +333,7 @@ function doSearchData(query, allItems, seriesList, authorList, collectionsList, 
                             ? metadata.authors[0].name || "" : ""),
                 isEbook: itemIsEbook,
                 seriesName: sn,
+                trackCount: trkCount,
                 progressText: "",
                 progressDuration: 0,
                 progressPages: 0

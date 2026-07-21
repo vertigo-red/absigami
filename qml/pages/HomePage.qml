@@ -73,6 +73,7 @@ Kirigami.Page {
             bookSeries: model.seriesName || ""
             bookNumber: model.number || ""
             isEbook: model.isEbook
+            trackCount: model.trackCount || 0
             progressText: model.progressText || ""
             progressDuration: model.progressDuration || 0
             progressPages: model.progressPages || 0
@@ -328,6 +329,7 @@ Kirigami.Page {
                             bookAuthor: model.author
                             bookSeries: model.seriesName || ""
                             isEbook: model.isEbook
+                            trackCount: model.trackCount || 0
                             progressText: model.progressText || ""
                             progressDuration: model.progressDuration || 0
                             progressPages: model.progressPages || 0
