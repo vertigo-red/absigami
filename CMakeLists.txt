@@ -176,7 +176,9 @@ if(NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/foliate-js/view.js")
                         "Run: git submodule update --init --recursive")
 endif()
 set(_folio_dir "${CMAKE_CURRENT_SOURCE_DIR}/3rdparty/foliate-js")
-foreach(_f view.js epub.js epubcfi.js paginator.js progress.js overlayer.js text-walker.js fixed-layout.js)
+foreach(_f view.js epub.js epubcfi.js paginator.js progress.js
+           overlayer.js text-walker.js fixed-layout.js
+           pdf.js mobi.js fb2.js comic-book.js)
     set_source_files_properties("${_folio_dir}/${_f}" PROPERTIES QT_RESOURCE_ALIAS "${_f}")
 endforeach()
 set_source_files_properties(
@@ -185,6 +187,33 @@ set_source_files_properties(
 set_source_files_properties(
     "${_folio_dir}/vendor/fflate.js" PROPERTIES QT_RESOURCE_ALIAS "vendor/fflate.js"
 )
+set_source_files_properties(
+    "${_folio_dir}/vendor/pdfjs/pdf.mjs" PROPERTIES QT_RESOURCE_ALIAS "vendor/pdfjs/pdf.mjs"
+)
+set_source_files_properties(
+    "${_folio_dir}/vendor/pdfjs/pdf.worker.mjs"
+    PROPERTIES QT_RESOURCE_ALIAS "vendor/pdfjs/pdf.worker.mjs"
+)
+set_source_files_properties(
+    "${_folio_dir}/vendor/pdfjs/text_layer_builder.css"
+    PROPERTIES QT_RESOURCE_ALIAS "vendor/pdfjs/text_layer_builder.css"
+)
+set_source_files_properties(
+    "${_folio_dir}/vendor/pdfjs/annotation_layer_builder.css"
+    PROPERTIES QT_RESOURCE_ALIAS "vendor/pdfjs/annotation_layer_builder.css"
+)
+file(GLOB _pdfjs_cmaps "${_folio_dir}/vendor/pdfjs/cmaps/*.bcmap")
+foreach(_f ${_pdfjs_cmaps})
+    get_filename_component(_fname "${_f}" NAME)
+    set_source_files_properties("${_f}"
+        PROPERTIES QT_RESOURCE_ALIAS "vendor/pdfjs/cmaps/${_fname}")
+endforeach()
+file(GLOB _pdfjs_fonts "${_folio_dir}/vendor/pdfjs/standard_fonts/*")
+foreach(_f ${_pdfjs_fonts})
+    get_filename_component(_fname "${_f}" NAME)
+    set_source_files_properties("${_f}"
+        PROPERTIES QT_RESOURCE_ALIAS "vendor/pdfjs/standard_fonts/${_fname}")
+endforeach()
 qt_add_resources(absigami "foliate_resources"
     PREFIX "/abs/foliate"
     FILES
@@ -196,8 +225,18 @@ qt_add_resources(absigami "foliate_resources"
         "${_folio_dir}/overlayer.js"
         "${_folio_dir}/text-walker.js"
         "${_folio_dir}/fixed-layout.js"
+        "${_folio_dir}/pdf.js"
+        "${_folio_dir}/mobi.js"
+        "${_folio_dir}/fb2.js"
+        "${_folio_dir}/comic-book.js"
         "${_folio_dir}/vendor/zip.js"
         "${_folio_dir}/vendor/fflate.js"
+        "${_folio_dir}/vendor/pdfjs/pdf.mjs"
+        "${_folio_dir}/vendor/pdfjs/pdf.worker.mjs"
+        "${_folio_dir}/vendor/pdfjs/text_layer_builder.css"
+        "${_folio_dir}/vendor/pdfjs/annotation_layer_builder.css"
+        ${_pdfjs_cmaps}
+        ${_pdfjs_fonts}
 )
 
 install(TARGETS absigami RUNTIME DESTINATION bin)
