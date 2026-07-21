@@ -1,5 +1,35 @@
 import { View, makeBook } from '/abs/foliate/view.js'
 
+const _origFetch = window.fetch
+window.fetch = async function(input, init) {
+    const url = typeof input === 'string'
+        ? input : String(input?.url ?? '')
+    if (url.startsWith('qrc:') && url.endsWith('.css')) {
+        const text = await new Promise((resolve, reject) => {
+            const link = document.createElement('link')
+            link.rel = 'stylesheet'
+            link.href = url
+            link.onload = () => {
+                let css = ''
+                try {
+                    for (const r of link.sheet.cssRules)
+                        css += r.cssText + '\n'
+                } catch (e) { /* ignore */ }
+                link.remove()
+                resolve(css)
+            }
+            link.onerror = () => {
+                link.remove()
+                reject(new Error('Failed to load ' + url))
+            }
+            document.head.appendChild(link)
+        })
+        return new Response(text,
+            { headers: { 'Content-Type': 'text/css' } })
+    }
+    return _origFetch.call(this, input, init)
+}
+
 let view = document.querySelector('foliate-view')
 let backend = null
 
