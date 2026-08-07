@@ -2,13 +2,14 @@
 
 #include "about.h"
 #include "audiobookshelfapi.h"
-#include "bookserver.h"
+#include "bookpageitem.h"
+#include "cbzreader.h"
+#include "idledetector.h"
 #include "mprisplayer.h"
+#include "pdfbookdocument.h"
 #include "settings.h"
 #include "singleinstance.h"
-#include "idledetector.h"
-
-#include <QtWebEngineQuick>
+#include "textbookdocument.h"
 
 #include <QApplication>
 #include <QIcon>
@@ -18,21 +19,8 @@
 #include <QQmlContext>
 #include <QVariantList>
 #include <QVariantMap>
-#include <QtWebChannelQuick/QQmlWebChannel>
-
-class ReaderBridge : public QObject {
-    Q_OBJECT
- public:
-    using QObject::QObject;
-    Q_INVOKABLE void dispatch(const QString &json) {
-        emit messageReceived(json);
-    }
- signals:
-    void messageReceived(const QString &json);
-};
 
 int main(int argc, char *argv[]) {
-    QtWebEngineQuick::initialize();
     QApplication app(argc, argv);
     app.setOrganizationName(QStringLiteral("absigami"));
     app.setApplicationName(QStringLiteral("absigami"));
@@ -66,20 +54,26 @@ int main(int argc, char *argv[]) {
     if (!translator.isEmpty())
         app.installTranslator(&translator);
 
-    SingleInstance instance;
+    QString oidcCallbackUrl;
+    const QStringList args = app.arguments();
+    for (int i = 1; i < args.size(); ++i) {
+        if (args.at(i).startsWith(QStringLiteral("audiobookshelf://"))) {
+            oidcCallbackUrl = args.at(i);
+            break;
+        }
+    }
+
+    SingleInstance instance(args);
     if (!instance.isPrimary())
         return 0;
 
     auto *settings = new Settings(&app);
     auto *api = new AudiobookshelfApi(settings, &app);
-    auto *bookServer = new BookServer(&app);
-    api->setBookServer(bookServer);
 
-    auto *readerBridge = new ReaderBridge(&app);
-    readerBridge->setObjectName(QStringLiteral("readerBridge"));
-
-    auto *readerChannel = new QQmlWebChannel(&app);
-    readerChannel->registerObject(QStringLiteral("readerBridge"), readerBridge);
+    if (!oidcCallbackUrl.isEmpty())
+        api->handleOidcCallbackUrl(oidcCallbackUrl);
+    QObject::connect(&instance, &SingleInstance::urlReceived,
+        api, &AudiobookshelfApi::handleOidcCallbackUrl);
 
     qmlRegisterSingletonInstance<Settings>(
         "abs", 1, 0, "AppSettings", settings);
@@ -89,15 +83,16 @@ int main(int argc, char *argv[]) {
         new MprisPlayer(&app));
     qmlRegisterSingletonInstance<IdleDetector>("abs", 1, 0, "IdleDetector",
         new IdleDetector(&app));
-    qmlRegisterSingletonInstance<BookServer>("abs", 1, 0, "BookServer",
-        bookServer);
+
+    qmlRegisterType<BookPageItem>("abs.reader", 1, 0, "BookPageItem");
+    qmlRegisterType<TextBookDocument>("abs.reader", 1, 0, "TextBookDocument");
+    qmlRegisterType<CbzReader>("abs.reader", 1, 0, "CbzReader");
+    qmlRegisterType<PdfBookDocument>("abs.reader", 1, 0, "PdfBookDocument");
 
     QQmlApplicationEngine engine;
     QQmlContext *ctx = engine.rootContext();
     ctx->setContextProperty(QStringLiteral("aboutVersion"), aboutVersion());
     ctx->setContextProperty(QStringLiteral("singleInstance"), &instance);
-    ctx->setContextProperty(QStringLiteral("readerBridge"), readerBridge);
-    ctx->setContextProperty(QStringLiteral("readerChannel"), readerChannel);
 
     QVariantList deps;
     for (const auto &d : aboutDependencies()) {

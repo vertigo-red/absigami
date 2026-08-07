@@ -12,7 +12,8 @@
 
 - Browse and search your Audiobookshelf library
 - Stream audiobooks with playback progress tracking
-- Read ebooks (EPUB, PDF, FB2, MOBI, comic books) via embedded web reader
+- Read ebooks (EPUB, PDF, FB2, MOBI, comic books) with a native reader
+- Login via local account or OpenID Connect (SSO) using the system browser
 - Cache books for offline listening
 - MPRIS integration (media keys, lock screen controls)
 - Credential storage via Qt6 Keychain
@@ -22,15 +23,16 @@
 
 ## Dependencies
 
-- Qt6 (Core, Quick, QuickControls2, Widgets, Network, Multimedia, DBus, LinguistTools, WebEngine, WebChannel)
+- Qt6 (Core, Quick, QuickControls2, Widgets, Network, Multimedia, DBus, Pdf, LinguistTools)
 - KF6 Kirigami
-- KF6 Config
+- KF6 IdleTime
+- KF6 Archive
 - Qt6 Keychain
 
 ## Building
 
 ```bash
-git clone --recursive https://github.com/Werwolf2517/absigami.git ./absigami && cd $_
+git clone https://github.com/Werwolf2517/absigami.git ./absigami && cd $_
 make build
 ```
 
@@ -100,6 +102,16 @@ sudo zypper addrepo --gpgcheck --refresh obs://home:Werwolf2517 home:Werwolf2517
 sudo zypper --gpg-auto-import-keys refresh
 sudo zypper install --no-confirm absigami
 ```
+
+## OpenID Connect login
+
+SSO login opens the sign-in page in your system browser. After a successful
+login the browser hands the result back to Absigami through the
+`audiobookshelf://oauth` URL scheme. The `absigami.desktop` file registers
+this scheme, so make sure the `.desktop` file is installed (the package does
+this automatically) and that `xdg-open` is available. This matches the
+redirect URI that Audiobookshelf allows by default, so no server-side
+configuration is required.
 
 ## License
 

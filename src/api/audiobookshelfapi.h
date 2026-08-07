@@ -13,7 +13,6 @@
 #include <QStringList>
 #include <functional>
 
-class BookServer;
 class JsonCache;
 class MediaCache;
 class QTimer;
@@ -52,6 +51,18 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void completeOidcLogin(
         const QString &accessToken,
         const QString &refreshToken = QString());
+    Q_INVOKABLE void startOidcLogin();
+    Q_INVOKABLE void cancelOidcLogin();
+    Q_INVOKABLE void handleOidcCallbackUrl(
+        const QString &url);
+    Q_INVOKABLE void copyToClipboard(
+        const QString &text);
+    Q_PROPERTY(bool oidcLoginActive READ oidcLoginActive
+               NOTIFY oidcLoginStateChanged)
+    bool oidcLoginActive() const { return m_oidcLoginActive; }
+    Q_PROPERTY(QString oidcAuthUrl READ oidcAuthUrl
+               NOTIFY oidcLoginStateChanged)
+    QString oidcAuthUrl() const { return m_oidcAuthUrl; }
     Q_INVOKABLE void fetchLibraries();
     Q_INVOKABLE void fetchLibraryItems(
         const QString &libraryId);
@@ -139,7 +150,6 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE QVariantList currentLibraryItems() const;
 
     // Ebook reader support
-    void setBookServer(BookServer *server);
     Q_INVOKABLE void prepareEbookReader(
         const QString &itemId, int fileIndex);
     Q_INVOKABLE void unregisterEbookForReading(
@@ -197,6 +207,11 @@ class AudiobookshelfApi : public QObject {
     void sslErrorRequested(int decisionId,
         const QString &hostname, const QString &errorMessage);
 
+    // OIDC login signals
+    void oidcLoginUrlReady(const QString &authUrl);
+    void oidcLoginFailed(const QString &message);
+    void oidcLoginStateChanged();
+
  private:
     struct SslPendingDecision {
         QNetworkReply *reply = nullptr;
@@ -248,7 +263,6 @@ class AudiobookshelfApi : public QObject {
     QVariantList m_userProgress;
     QVariantList m_currentLibraryItems;
     CredentialStore *m_credentialStore;
-    BookServer *m_bookServer = nullptr;
     QString m_sessionId;
     QString m_sessionItemId;
     qint64 m_lastSyncTimeMs = 0;
@@ -261,4 +275,13 @@ class AudiobookshelfApi : public QObject {
     // Auth retry on 401
     AuthRetryContext m_pendingAuthRetry;
     bool m_retryingAuth = false;
+
+    // OIDC login state
+    QString m_oidcState;
+    QString m_oidcVerifier;
+    QString m_oidcChallenge;
+    QString m_oidcAuthUrl;
+    bool m_oidcLoginActive = false;
+
+    void resetOidcState();
 };

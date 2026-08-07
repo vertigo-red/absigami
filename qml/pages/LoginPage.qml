@@ -157,8 +157,7 @@ Kirigami.ScrollablePage {
             onClicked: {
                 errorLabel.text = ""
                 pageStack.push(Qt.resolvedUrl("OidcAuthPage.qml"), {
-                    serverUrl: AppSettings.serverUrl,
-                    webPath: AppSettings.webPath
+                    serverUrl: AppSettings.serverUrl
                 })
             }
         }

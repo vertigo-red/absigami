@@ -65,13 +65,14 @@ If you haven't eaten your own dog food — don't serve it to others.
 1. Fork the repository on [GitLab](https://gitlab.com/13werwolf13/absigami)
 2. Clone your fork:
    ```bash
-   git clone --recursive https://gitlab.com/<your-username>/absigami.git
+   git clone https://gitlab.com/<your-username>/absigami.git
    cd absigami
    ```
 3. Install dependencies:
-   - Qt6 (Core, Quick, QuickControls2, Widgets, Network, Multimedia, DBus, WebChannel, WebEngineQuick)
+   - Qt6 (Core, Quick, QuickControls2, Widgets, Network, Multimedia, DBus, Pdf)
    - KF6 Kirigami
    - KF6 IdleTime
+   - KF6 Archive
    - Qt6 Keychain
    - cpplint (for linting)
 4. Build:

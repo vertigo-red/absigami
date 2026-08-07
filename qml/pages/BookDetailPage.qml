@@ -175,7 +175,8 @@ Kirigami.ScrollablePage {
                         text: qsTr("Read")
                         icon.name: "x-office-document"
                         onClicked: {
-                            pageStack.push(Qt.resolvedUrl("EpubReaderPage.qml"), {
+                            applyServerProgress()
+                            pageStack.push(Qt.resolvedUrl("BookReaderPage.qml"), {
                                 bookId: bookId,
                                 bookName: bookName,
                                 currentPage: currentPage,
@@ -369,7 +370,7 @@ Kirigami.ScrollablePage {
                         icon.name: "x-office-document"
                         onClicked: {
                             applyServerProgress()
-                            pageStack.push(Qt.resolvedUrl("EpubReaderPage.qml"), {
+                            pageStack.push(Qt.resolvedUrl("BookReaderPage.qml"), {
                                 bookId: bookId,
                                 bookName: bookName,
                                 currentPage: currentPage,

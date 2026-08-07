@@ -27,20 +27,19 @@ BuildRequires:  zstd
 BuildRequires:  cmake
 BuildRequires:  make
 BuildRequires:  cmake(KF6IdleTime)
+BuildRequires:  cmake(KF6Archive)
 BuildRequires:  cmake(KF6Kirigami)
 BuildRequires:  cmake(KF6Wallet)
 BuildRequires:  cmake(Qt6Core)
 BuildRequires:  cmake(Qt6DBus)
 BuildRequires:  cmake(Qt6Multimedia)
 BuildRequires:  cmake(Qt6Network)
+BuildRequires:  cmake(Qt6Pdf)
 BuildRequires:  cmake(Qt6Quick)
 BuildRequires:  cmake(Qt6QuickControls2)
 BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(Qt6Keychain)
 BuildRequires:  cmake(Qt6LinguistTools)
-BuildRequires:  cmake(Qt6WebChannel)
-BuildRequires:  cmake(Qt6WebChannelQuick)
-BuildRequires:  cmake(Qt6WebEngineQuick)
 %if 0%{?suse_version} != 1600
 BuildRequires:  python314-cpplint
 %endif

@@ -2,7 +2,6 @@
 
 #include "about.h"
 #include "audiobookshelfapi.h"
-#include "bookserver.h"
 
 #include <utility>
 
@@ -11,15 +10,21 @@
 #include <QtMath>
 
 #include <QDateTime>
+#include <QDesktopServices>
+#include <QCryptographicHash>
+#include <QClipboard>
 #include <QFile>
+#include <QGuiApplication>
 #include <QHostInfo>
 #include <QJsonObject>
 #include <QNetworkDiskCache>
+#include <QRandomGenerator>
 #include <QStandardPaths>
 #include <QSslError>
 #include <QTimer>
 #include <QUrl>
 #include <QUrlQuery>
+#include <QUuid>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -238,7 +243,8 @@ void AudiobookshelfApi::makeGetRequest(
                     reply->error())) {
                 int delay = 1000 * (1 << (3 - *retries));
                 (*retries)--;
-                QTimer::singleShot(delay, this,
+                QTimer::singleShot(
+                    std::chrono::milliseconds(delay),
                     [this, ctx, succ, err, retries]() {
                         makeGetRequest(*ctx, *succ, *err, *retries);
                     });
@@ -777,6 +783,189 @@ void AudiobookshelfApi::completeOidcLogin(
         [this](const QString &) {
             emit loginSuccess(m_token);
         });
+}
+
+static QString base64UrlEncode(const QByteArray &data) {
+    return QString::fromLatin1(data.toBase64(
+        QByteArray::Base64UrlEncoding
+        | QByteArray::OmitTrailingEquals));
+}
+
+void AudiobookshelfApi::startOidcLogin() {
+    if (m_serverUrl.isEmpty()) {
+        emit oidcLoginFailed(QStringLiteral(
+            "OIDC login failed: server URL is not set"));
+        return;
+    }
+
+    QByteArray verifierBytes(32, Qt::Uninitialized);
+    for (int i = 0; i < verifierBytes.size(); ++i)
+        verifierBytes[i] = static_cast<char>(
+            QRandomGenerator::system()->bounded(256));
+    m_oidcVerifier = base64UrlEncode(verifierBytes);
+    m_oidcChallenge = base64UrlEncode(QCryptographicHash::hash(
+        m_oidcVerifier.toUtf8(), QCryptographicHash::Sha256));
+    m_oidcState = QUuid::createUuid().toString(
+        QUuid::WithoutBraces);
+
+    QUrl url(m_serverUrl + m_webPath
+             + QStringLiteral("/auth/openid"));
+    QUrlQuery q;
+    q.addQueryItem(QStringLiteral("client_id"),
+                   QStringLiteral("Audiobookshelf-App"));
+    q.addQueryItem(QStringLiteral("response_type"),
+                   QStringLiteral("code"));
+    q.addQueryItem(QStringLiteral("redirect_uri"),
+                   QStringLiteral("audiobookshelf://oauth"));
+    q.addQueryItem(QStringLiteral("state"), m_oidcState);
+    q.addQueryItem(QStringLiteral("code_challenge"),
+                   m_oidcChallenge);
+    q.addQueryItem(QStringLiteral("code_challenge_method"),
+                   QStringLiteral("S256"));
+    url.setQuery(q);
+
+    const QUrl requestUrl(url);
+    QNetworkRequest req(requestUrl);
+    req.setRawHeader("User-Agent",
+                     ("Absigami/" + aboutVersion()).toUtf8());
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                     QNetworkRequest::ManualRedirectPolicy);
+    QNetworkReply *reply = m_nam->get(req);
+    connectSslErrorHandling(reply, QString(), -1, nullptr);
+    connect(reply, &QNetworkReply::finished, this,
+        [this, reply, requestUrl]() {
+        reply->deleteLater();
+        int status = reply->attribute(
+            QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        if (status >= 300 && status < 400) {
+            QUrl location = reply->header(
+                QNetworkRequest::LocationHeader).toUrl();
+            if (location.isRelative())
+                location = requestUrl.resolved(location);
+            if (location.isEmpty()) {
+                resetOidcState();
+                emit oidcLoginFailed(QStringLiteral(
+                    "OIDC login failed: server returned "
+                    "an empty redirect"));
+                return;
+            }
+            m_oidcLoginActive = true;
+            m_oidcAuthUrl = location.toString();
+            emit oidcLoginStateChanged();
+            emit oidcLoginUrlReady(m_oidcAuthUrl);
+            QDesktopServices::openUrl(location);
+            return;
+        }
+        QString msg = reply->errorString();
+        if (reply->error() == QNetworkReply::NoError)
+            msg = QStringLiteral("Unexpected server response "
+                                 "(HTTP %1)").arg(status);
+        resetOidcState();
+        emit oidcLoginFailed(msg);
+    });
+}
+
+void AudiobookshelfApi::cancelOidcLogin() {
+    if (m_oidcState.isEmpty() && !m_oidcLoginActive)
+        return;
+    resetOidcState();
+    emit oidcLoginStateChanged();
+}
+
+void AudiobookshelfApi::resetOidcState() {
+    m_oidcLoginActive = false;
+    m_oidcAuthUrl.clear();
+    m_oidcState.clear();
+    m_oidcVerifier.clear();
+    m_oidcChallenge.clear();
+}
+
+void AudiobookshelfApi::handleOidcCallbackUrl(
+    const QString &urlStr) {
+    if (!m_oidcLoginActive)
+        return;
+    QUrl url(urlStr);
+    QUrlQuery q(url.query());
+    const QString state = q.queryItemValue(
+        QStringLiteral("state"));
+    const QString code = q.queryItemValue(
+        QStringLiteral("code"));
+    if (state != m_oidcState) {
+        resetOidcState();
+        emit oidcLoginFailed(QStringLiteral(
+            "OIDC login failed: state mismatch"));
+        return;
+    }
+    if (code.isEmpty()) {
+        resetOidcState();
+        emit oidcLoginFailed(QStringLiteral(
+            "OIDC login failed: callback missing code"));
+        return;
+    }
+
+    QUrl cb(m_serverUrl + m_webPath
+            + QStringLiteral("/auth/openid/callback"));
+    QUrlQuery cq;
+    cq.addQueryItem(QStringLiteral("code"), code);
+    cq.addQueryItem(QStringLiteral("state"), state);
+    cb.setQuery(cq);
+    QNetworkRequest req(cb);
+    req.setRawHeader("User-Agent",
+                     ("Absigami/" + aboutVersion()).toUtf8());
+    QNetworkReply *reply = m_nam->get(req);
+    connectSslErrorHandling(reply, QString(), -1, nullptr);
+    connect(reply, &QNetworkReply::finished, this,
+        [this, reply]() {
+        reply->deleteLater();
+        QByteArray body = reply->readAll();
+        if (reply->error() != QNetworkReply::NoError) {
+            QString msg = reply->errorString();
+            if (!body.isEmpty()) {
+                QJsonDocument doc =
+                    QJsonDocument::fromJson(body);
+                if (doc.isObject()) {
+                    msg = doc.object().value(
+                        QStringLiteral("error")).toString();
+                    if (msg.isEmpty())
+                        msg = QString::fromUtf8(body.trimmed());
+                }
+            }
+            resetOidcState();
+            emit oidcLoginFailed(msg);
+            return;
+        }
+        QJsonDocument doc = QJsonDocument::fromJson(body);
+        if (!doc.isObject()) {
+            resetOidcState();
+            emit oidcLoginFailed(QStringLiteral(
+                "OIDC login failed: invalid callback data"));
+            return;
+        }
+        QJsonObject user = doc.object().value(
+            QStringLiteral("user")).toObject();
+        QString token = user.value(
+            QStringLiteral("token")).toString();
+        if (token.isEmpty())
+            token = doc.object().value(
+                QStringLiteral("token")).toString();
+        if (token.isEmpty()) {
+            resetOidcState();
+            emit oidcLoginFailed(QStringLiteral(
+                "OIDC login failed: callback returned "
+                "no token"));
+            return;
+        }
+        const QString refresh = user.value(
+            QStringLiteral("refreshToken")).toString();
+        resetOidcState();
+        emit oidcLoginStateChanged();
+        completeOidcLogin(token, refresh);
+    });
+}
+
+void AudiobookshelfApi::copyToClipboard(
+    const QString &text) {
+    QGuiApplication::clipboard()->setText(text);
 }
 
 void AudiobookshelfApi::logout() {
@@ -1360,14 +1549,10 @@ QString AudiobookshelfApi::streamUrl(
         m_token);
 }
 
-void AudiobookshelfApi::setBookServer(BookServer *server) {
-    m_bookServer = server;
-}
-
 void AudiobookshelfApi::prepareEbookReader(
     const QString &itemId, int fileIndex) {
     QString remoteUrl = ebookFileUrl(itemId, fileIndex);
-    if (remoteUrl.isEmpty() || !m_bookServer) {
+    if (remoteUrl.isEmpty()) {
         emit ebookReaderError(
             itemId,
             QStringLiteral("Cannot prepare ebook reader"));
@@ -1418,17 +1603,12 @@ void AudiobookshelfApi::prepareEbookReader(
         file.close();
 
         m_tmpEbookPaths[itemId] = tmpPath;
-        QString bookUrl =
-            m_bookServer->registerEbook(itemId, tmpPath);
-        emit ebookReaderReady(itemId, bookUrl);
+        emit ebookReaderReady(itemId, tmpPath);
     });
 }
 
 void AudiobookshelfApi::unregisterEbookForReading(
     const QString &itemId) {
-    if (m_bookServer)
-        m_bookServer->unregisterEbook(itemId);
-
     QString tmpPath = m_tmpEbookPaths.take(itemId);
     if (!tmpPath.isEmpty())
         QFile::remove(tmpPath);

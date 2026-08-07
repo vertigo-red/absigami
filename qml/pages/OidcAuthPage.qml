@@ -1,7 +1,6 @@
 import QtQuick
 import QtQuick.Controls 2.15 as Controls
 import QtQuick.Layouts
-import QtWebEngine
 import org.kde.kirigami as Kirigami
 
 Kirigami.Page {
@@ -9,109 +8,82 @@ Kirigami.Page {
     title: qsTr("SSO Login")
 
     property string serverUrl: ""
-    property string webPath: ""
-    property bool loginCompleted: false
-    property int checkCounter: 0
 
-    function tryExtractToken() {
-        if (loginCompleted) return
-        var urlStr = webView.url.toString()
-
-        var idx = urlStr.indexOf("accessToken=")
-        if (idx < 0) idx = urlStr.indexOf("setToken=")
-        if (idx < 0) return
-
-        var start = idx + (urlStr.indexOf("accessToken=") >= 0 ? 12 : 9)
-        var end = urlStr.indexOf("&", start)
-        if (end < 0) end = urlStr.length
-        var val = urlStr.substring(start, end)
-        var qIdx = val.indexOf("#")
-        if (qIdx >= 0) val = val.substring(0, qIdx)
-        var token = decodeURIComponent(val.replace(/\+/g, " "))
-
-        if (token) {
-            loginCompleted = true
-            webView.stop()
-            Api.completeOidcLogin(token)
+    ColumnLayout {
+        anchors {
+            top: parent.top
+            left: parent.left
+            right: parent.right
+            margins: Kirigami.Units.gridUnit
         }
-    }
+        spacing: Kirigami.Units.smallSpacing
 
-    function injectTokenCheck() {
-        if (loginCompleted) return
-        var urlStr = webView.url.toString()
-        if (urlStr.indexOf(serverUrl) !== 0) return
+        Kirigami.Heading {
+            text: qsTr("Sign in with your OpenID provider")
+            level: 2
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
 
-        checkCounter++
-        var currentCheck = checkCounter
-        webView.runJavaScript([
-            "(function() {",
-            "  try {",
-            "    var t = localStorage.getItem('token');",
-            "    if (t) return JSON.stringify({token: t});",
-            "    for (var k in localStorage) {",
-            "      try {",
-            "        var v = JSON.parse(localStorage.getItem(k));",
-            "        if (v && v.token) return JSON.stringify({token: v.token});",
-            "        if (v && v.user && v.user.auth && v.user.auth.token)",
-            "          return JSON.stringify({token: v.user.auth.token, refreshToken: v.user.auth.refreshToken});",
-            "      } catch(e) {}",
-            "    }",
-            "    if (window.__INITIAL_STATE__ && window.__INITIAL_STATE__.user",
-            "        && window.__INITIAL_STATE__.user.user",
-            "        && window.__INITIAL_STATE__.user.user.auth)",
-            "      return JSON.stringify({",
-            "        token: window.__INITIAL_STATE__.user.user.auth.token || ''",
-            "      });",
-            "  } catch(e) {}",
-            "  return '';",
-            "})()"
-        ].join("\n"), function(result) {
-            if (loginCompleted || currentCheck !== checkCounter) return
-            if (result && result !== "null" && result !== '""') {
-                try {
-                    var data = JSON.parse(result)
-                    if (data.token) {
-                        loginCompleted = true
-                        webView.stop()
-                        Api.completeOidcLogin(data.token, data.refreshToken || "")
-                    }
-                } catch(e) {}
+        Controls.Label {
+            text: qsTr("A login page should have opened in your browser. "
+                       + "If it did not, use the address below.")
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+        }
+
+        Kirigami.SelectableLabel {
+            id: authUrlLabel
+            text: Api.oidcAuthUrl
+            visible: text !== ""
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
+            Layout.topMargin: Kirigami.Units.smallSpacing
+        }
+
+        RowLayout {
+            visible: Api.oidcAuthUrl !== ""
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Controls.Button {
+                icon.name: "edit-copy"
+                text: qsTr("Copy URL")
+                onClicked: {
+                    Api.copyToClipboard(Api.oidcAuthUrl)
+                    copyFeedback.visible = true
+                    copyFeedbackTimer.restart()
+                }
             }
-        })
-    }
-
-    WebEngineView {
-        id: webView
-        anchors.fill: parent
-
-        url: serverUrl + webPath + "/login"
-
-        onUrlChanged: {
-            tryExtractToken()
-        }
-
-        onLoadingChanged: function(load) {
-            if (loginCompleted) return
-            if (load.status === WebEngineView.LoadSucceededStatus) {
-                injectTokenCheck()
+            Controls.Button {
+                icon.name: "document-open"
+                text: qsTr("Open in browser")
+                onClicked: Qt.openUrlExternally(Api.oidcAuthUrl)
+            }
+            Controls.Label {
+                id: copyFeedback
+                text: qsTr("Copied")
+                color: Kirigami.Theme.positiveTextColor
+                visible: false
+            }
+            Timer {
+                id: copyFeedbackTimer
+                interval: 1500
+                onTriggered: copyFeedback.visible = false
             }
         }
 
-        onJavaScriptConsoleMessage: function(level, message, line, source) {
-            if (level !== WebEngineView.InfoMessageLevel)
-                console.log("OIDC page:", message)
+        Controls.BusyIndicator {
+            running: Api.oidcLoginActive
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: Kirigami.Units.largeSpacing
         }
-    }
 
-    Connections {
-        target: Api
-        function onLoginError(msg) {
-            if (loginCompleted) {
-                loginCompleted = false
-                errorBanner.text = msg
-                errorBanner.visible = true
-            }
+        Controls.Label {
+            text: qsTr("Waiting for login to complete in the browser...")
+            visible: Api.oidcLoginActive
+            Layout.alignment: Qt.AlignHCenter
         }
+
+        Item { Layout.fillHeight: true }
     }
 
     Kirigami.InlineMessage {
@@ -125,7 +97,6 @@ Kirigami.Page {
         type: Kirigami.MessageType.Error
         visible: false
         showCloseButton: true
-        onVisibleChanged: if (!visible) loginCompleted = false
     }
 
     footer: Controls.ToolBar {
@@ -135,7 +106,10 @@ Kirigami.Page {
                 icon.name: "go-previous"
                 text: qsTr("Back")
                 display: Controls.AbstractButton.TextBesideIcon
-                onClicked: pageStack.pop()
+                onClicked: {
+                    Api.cancelOidcLogin()
+                    pageStack.pop()
+                }
             }
             Item { Layout.fillWidth: true }
             Controls.Label {
@@ -144,5 +118,27 @@ Kirigami.Page {
             }
             Item { Layout.fillWidth: true }
         }
+    }
+
+    Connections {
+        target: Api
+        function onOidcLoginFailed(msg) {
+            errorBanner.text = msg
+            errorBanner.visible = true
+        }
+        function onLoginError(msg) {
+            errorBanner.text = msg
+            errorBanner.visible = true
+        }
+    }
+
+    Component.onCompleted: {
+        if (serverUrl.length > 0)
+            Api.setServerUrl(serverUrl)
+        Api.startOidcLogin()
+    }
+
+    Component.onDestruction: {
+        Api.cancelOidcLogin()
     }
 }

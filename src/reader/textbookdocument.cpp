@@ -1,0 +1,580 @@
+// Copyright 2026 Markov Dmitry Mikhailovich
+
+#include "textbookdocument.h"
+
+#include "xhtmltohtml.h"
+
+#include <KArchiveDirectory>
+#include <KArchiveEntry>
+#include <KArchiveFile>
+#include <KZip>
+
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QFont>
+#include <QPainter>
+#include <QSet>
+#include <QStandardPaths>
+#include <QAbstractTextDocumentLayout>
+#include <QTextDocument>
+#include <QUrl>
+#include <QUuid>
+#include <QXmlStreamReader>
+
+#include <functional>
+
+namespace {
+
+QString normalizePath(const QString &path) {
+    QString p = QUrl::fromPercentEncoding(path.toUtf8());
+    p.remove(QLatin1Char('\\'));
+    const QStringList parts = p.split(QLatin1Char('/'));
+    QStringList out;
+    for (const QString &part : parts) {
+        if (part.isEmpty() || part == QLatin1String("."))
+            continue;
+        if (part == QLatin1String("..")) {
+            if (!out.isEmpty())
+                out.removeLast();
+            continue;
+        }
+        out.append(part);
+    }
+    return out.join(QLatin1Char('/'));
+}
+
+const KArchiveEntry *findEntry(const KArchiveDirectory *dir,
+                               const QString &path) {
+    if (!dir)
+        return nullptr;
+    const QString normalized = normalizePath(path);
+    if (normalized.isEmpty())
+        return nullptr;
+    return dir->entry(normalized);
+}
+
+QString escapeAttr(const QString &value) {
+    QString out = value;
+    out.replace(QLatin1Char('&'), QStringLiteral("&amp;"));
+    out.replace(QLatin1Char('"'), QStringLiteral("&quot;"));
+    out.replace(QLatin1Char('<'), QStringLiteral("&lt;"));
+    out.replace(QLatin1Char('>'), QStringLiteral("&gt;"));
+    return out;
+}
+
+QString localAttr(const QXmlStreamAttributes &attrs,
+                  const QString &name) {
+    for (const auto &attr : attrs) {
+        if (attr.name() == name)
+            return attr.value().toString();
+    }
+    return {};
+}
+
+QString defaultCss() {
+    return QStringLiteral(
+        "body { margin: 0; }\n"
+        "p { margin: 0 0 0.6em 0; text-align: justify; }\n"
+        "div.poem { margin: 0.6em 0; font-style: italic; }\n"
+        "div.verse { margin: 0 0 0.4em 0; }\n"
+        "p.stanza { margin: 0 0 0.4em 0; }\n"
+        "blockquote { margin: 0.6em 1em; font-style: italic; }\n"
+        "div.annotation { font-size: 0.9em; font-style: italic; "
+        "margin: 0.6em 0; }\n"
+        "h2, h3 { margin: 0.7em 0 0.4em 0; }\n"
+        "table { margin: 0.6em 0; border-collapse: collapse; }\n"
+        "td, th { padding: 0.2em 0.5em; }\n");
+}
+
+void fb2Node(QXmlStreamReader &reader,
+             const std::function<QString(const QString &)> &imgResolver,
+             QString &out) {
+    const QString tag = reader.name().toString();
+    QString open;
+    QString close;
+    if (tag == QLatin1String("p")) {
+        open = QStringLiteral("<p>");
+        close = QStringLiteral("</p>");
+    } else if (tag == QLatin1String("v")) {
+        open = QStringLiteral("<div class=\"verse\">");
+        close = QStringLiteral("</div>");
+    } else if (tag == QLatin1String("title")) {
+        open = QStringLiteral("<h2>");
+        close = QStringLiteral("</h2>");
+    } else if (tag == QLatin1String("subtitle")) {
+        open = QStringLiteral("<h3>");
+        close = QStringLiteral("</h3>");
+    } else if (tag == QLatin1String("section")) {
+        open = QStringLiteral("<div>");
+        close = QStringLiteral("</div>");
+    } else if (tag == QLatin1String("epigraph")
+               || tag == QLatin1String("cite")) {
+        open = QStringLiteral("<blockquote>");
+        close = QStringLiteral("</blockquote>");
+    } else if (tag == QLatin1String("poem")) {
+        open = QStringLiteral("<div class=\"poem\">");
+        close = QStringLiteral("</div>");
+    } else if (tag == QLatin1String("stanza")) {
+        open = QStringLiteral("<p class=\"stanza\">");
+        close = QStringLiteral("</p>");
+    } else if (tag == QLatin1String("empty-line")) {
+        out += QStringLiteral("<br/>");
+    } else if (tag == QLatin1String("table")) {
+        open = QStringLiteral("<table>");
+        close = QStringLiteral("</table>");
+    } else if (tag == QLatin1String("tr")) {
+        open = QStringLiteral("<tr>");
+        close = QStringLiteral("</tr>");
+    } else if (tag == QLatin1String("td") || tag == QLatin1String("th")) {
+        open = QStringLiteral("<%1>").arg(tag);
+        close = QStringLiteral("</%1>").arg(tag);
+    } else if (tag == QLatin1String("annotation")) {
+        open = QStringLiteral("<div class=\"annotation\">");
+        close = QStringLiteral("</div>");
+    } else if (tag == QLatin1String("strong")
+               || tag == QLatin1String("b")) {
+        open = QStringLiteral("<b>");
+        close = QStringLiteral("</b>");
+    } else if (tag == QLatin1String("emphasis")
+               || tag == QLatin1String("i")) {
+        open = QStringLiteral("<i>");
+        close = QStringLiteral("</i>");
+    } else if (tag == QLatin1String("u")) {
+        open = QStringLiteral("<u>");
+        close = QStringLiteral("</u>");
+    } else if (tag == QLatin1String("strikethrough")) {
+        open = QStringLiteral("<s>");
+        close = QStringLiteral("</s>");
+    } else if (tag == QLatin1String("sup") || tag == QLatin1String("sub")
+               || tag == QLatin1String("code")) {
+        open = QStringLiteral("<%1>").arg(tag);
+        close = QStringLiteral("</%1>").arg(tag);
+    } else if (tag == QLatin1String("a")) {
+        open = QStringLiteral("<a href=\"%1\">").arg(
+            escapeAttr(localAttr(reader.attributes(),
+                                 QStringLiteral("href"))));
+        close = QStringLiteral("</a>");
+    } else if (tag == QLatin1String("text-author")
+               || tag == QLatin1String("date")) {
+        open = QStringLiteral("<div>");
+        close = QStringLiteral("</div>");
+    } else if (tag == QLatin1String("image")) {
+        const QString url = imgResolver(
+            localAttr(reader.attributes(), QStringLiteral("href")));
+        if (!url.isEmpty())
+            out += QStringLiteral("<img src=\"%1\"/>").arg(escapeAttr(url));
+        while (reader.readNext() != QXmlStreamReader::EndElement) {
+            if (reader.atEnd())
+                return;
+        }
+        return;
+    }
+
+    if (open.isEmpty()) {
+        // unknown or container tag: process children without a wrapper
+        while (reader.readNext() != QXmlStreamReader::EndElement) {
+            if (reader.atEnd())
+                return;
+            if (reader.isStartElement()) {
+                fb2Node(reader, imgResolver, out);
+            } else if ((reader.isCharacters()
+                        || reader.isCDATA()) && !reader.isWhitespace()) {
+                out += reader.text().toString().toHtmlEscaped();
+            }
+        }
+        return;
+    }
+
+    out += open;
+    while (reader.readNext() != QXmlStreamReader::EndElement) {
+        if (reader.atEnd())
+            return;
+        if (reader.isStartElement()) {
+            fb2Node(reader, imgResolver, out);
+        } else if ((reader.isCharacters()
+                    || reader.isCDATA()) && !reader.isWhitespace()) {
+            out += reader.text().toString().toHtmlEscaped();
+        }
+    }
+    out += close;
+}
+
+}  // namespace
+
+TextBookDocument::TextBookDocument(QObject *parent)
+    : QObject(parent)
+    , m_doc(new QTextDocument(this)) {
+    m_doc->setDefaultFont(QFont(QStringLiteral("Sans Serif"), m_fontSize));
+}
+
+TextBookDocument::~TextBookDocument() {
+    if (!m_tempDir.isEmpty()) {
+        QDir dir(m_tempDir);
+        if (dir.exists())
+            dir.removeRecursively();
+    }
+}
+
+bool TextBookDocument::maybeOpen() {
+    if (m_source.isEmpty() || m_format.isEmpty() || m_openStarted)
+        return m_ready;
+    m_openStarted = true;
+    const bool ok = m_format == QLatin1String("fb2")
+        ? loadFb2() : loadEpub();
+    if (!ok) {
+        m_error = QStringLiteral("Cannot open book file");
+        emit errorChanged();
+        return false;
+    }
+    relayout();
+    return true;
+}
+
+void TextBookDocument::setSource(const QString &path) {
+    if (m_source == path)
+        return;
+    m_source = path;
+    emit sourceChanged();
+    maybeOpen();
+}
+
+void TextBookDocument::setFormat(const QString &format) {
+    const QString f = format.toLower();
+    if (m_format == f)
+        return;
+    m_format = f;
+    emit formatChanged();
+    maybeOpen();
+}
+
+void TextBookDocument::setViewportWidth(int width) {
+    if (m_viewportWidth == width)
+        return;
+    m_viewportWidth = width;
+    relayout();
+}
+
+void TextBookDocument::setViewportHeight(int height) {
+    if (m_viewportHeight == height)
+        return;
+    m_viewportHeight = height;
+    relayout();
+}
+
+void TextBookDocument::setCurrentPage(int page) {
+    const int p = qBound(0, page, qMax(0, m_pageCount - 1));
+    if (m_currentPage == p)
+        return;
+    m_currentPage = p;
+    emit currentPageChanged();
+    emit fractionChanged();
+    emit imageChanged();
+}
+
+void TextBookDocument::goToFraction(double fraction) {
+    fraction = qBound(0.0, fraction, 1.0);
+    if (m_pageCount <= 1) {
+        setCurrentPage(0);
+        return;
+    }
+    setCurrentPage(qRound(fraction * (m_pageCount - 1)));
+}
+
+void TextBookDocument::setFontSize(qreal size) {
+    size = qBound(6.0, size, 48.0);
+    if (qFuzzyCompare(m_fontSize, size))
+        return;
+    m_fontSize = size;
+    if (m_doc) {
+        QFont font = m_doc->defaultFont();
+        font.setPointSizeF(size);
+        m_doc->setDefaultFont(font);
+    }
+    emit fontSizeChanged();
+    relayout();
+}
+
+void TextBookDocument::next() {
+    setCurrentPage(m_currentPage + 1);
+}
+
+void TextBookDocument::prev() {
+    setCurrentPage(m_currentPage - 1);
+}
+
+QImage TextBookDocument::renderPage(int page) const {
+    if (!m_ready || !m_doc || page < 0 || page >= m_pageCount)
+        return {};
+    const int w = qMax(1, m_viewportWidth);
+    const int h = qMax(1, m_viewportHeight);
+    QImage image(w, h, QImage::Format_ARGB32_Premultiplied);
+    image.fill(Qt::white);
+    QPainter painter(&image);
+    painter.setRenderHint(QPainter::Antialiasing, true);
+    painter.setRenderHint(QPainter::TextAntialiasing, true);
+    m_doc->drawContents(&painter,
+        QRectF(0, page * h, w, h));
+    painter.end();
+    return image;
+}
+
+int TextBookDocument::pageCount() const {
+    return m_pageCount;
+}
+
+int TextBookDocument::currentPage() const {
+    return m_currentPage;
+}
+
+double TextBookDocument::fraction() const {
+    if (m_pageCount <= 1)
+        return 0.0;
+    return static_cast<double>(m_currentPage)
+        / static_cast<double>(m_pageCount - 1);
+}
+
+qreal TextBookDocument::fontSize() const {
+    return m_fontSize;
+}
+
+QImage TextBookDocument::image() const {
+    return renderPage(m_currentPage);
+}
+
+bool TextBookDocument::isReady() const {
+    return m_ready;
+}
+
+QString TextBookDocument::error() const {
+    return m_error;
+}
+
+void TextBookDocument::relayout() {
+    if (!m_doc || m_viewportWidth <= 0 || m_viewportHeight <= 0)
+        return;
+    m_doc->setPageSize(QSizeF(m_viewportWidth, m_viewportHeight));
+    m_pageCount = qMax(1, m_doc->documentLayout()->pageCount());
+    m_ready = true;
+    emit layoutChanged();
+    emit readyChanged();
+    emit imageChanged();
+    if (m_currentPage >= m_pageCount)
+        setCurrentPage(m_pageCount - 1);
+}
+
+void TextBookDocument::ensureTempDir() {
+    if (!m_tempDir.isEmpty())
+        return;
+    m_tempDir = QStandardPaths::writableLocation(
+        QStandardPaths::TempLocation)
+        + QStringLiteral("/absigami-book-%1/")
+              .arg(QUuid::createUuid().toString(QUuid::WithoutBraces));
+    QDir().mkpath(m_tempDir);
+}
+
+QString TextBookDocument::extractImage(const KArchiveDirectory *root,
+                                       const QString &entryPath) {
+    if (m_imageCache.contains(entryPath))
+        return m_imageCache.value(entryPath);
+    const auto *file = root->file(normalizePath(entryPath));
+    if (!file)
+        return {};
+    const QString suffix = QFileInfo(file->name()).suffix().toLower();
+    static const QSet<QString> supported = {
+        QStringLiteral("jpg"), QStringLiteral("jpeg"),
+        QStringLiteral("png"), QStringLiteral("gif"),
+        QStringLiteral("webp"), QStringLiteral("bmp"), QStringLiteral("svg")
+    };
+    if (!supported.contains(suffix))
+        return {};
+    const QByteArray data = file->data();
+    const QString tempPath = QStringLiteral("%1img-%2.%3")
+        .arg(m_tempDir).arg(m_imageCounter++).arg(suffix);
+    QFile out(tempPath);
+    if (!out.open(QIODevice::WriteOnly))
+        return {};
+    out.write(data);
+    out.close();
+    const QString url = QUrl::fromLocalFile(tempPath).toString();
+    m_imageCache.insert(entryPath, url);
+    return url;
+}
+
+QString TextBookDocument::resolveFb2Image(const QString &href) const {
+    if (!href.startsWith(QLatin1Char('#')))
+        return {};
+    return m_fb2ImageCache.value(href.mid(1));
+}
+
+bool TextBookDocument::loadEpub() {
+    KZip zip(m_source);
+    if (!zip.open(QIODevice::ReadOnly))
+        return false;
+    const KArchiveDirectory *root = zip.directory();
+    if (!root)
+        return false;
+    ensureTempDir();
+
+    const auto *container = static_cast<const KArchiveFile *>(
+        findEntry(root, QStringLiteral("META-INF/container.xml")));
+    if (!container)
+        return false;
+    QXmlStreamReader containerReader(container->data());
+    QString opfPath;
+    while (!containerReader.atEnd()) {
+        containerReader.readNext();
+        if (containerReader.isStartElement()
+            && containerReader.name() == QLatin1String("rootfile")) {
+            opfPath = containerReader.attributes()
+                          .value(QStringLiteral("full-path")).toString();
+            break;
+        }
+    }
+    if (opfPath.isEmpty())
+        return false;
+
+    const auto *opf = static_cast<const KArchiveFile *>(
+        findEntry(root, opfPath));
+    if (!opf)
+        return false;
+
+    QHash<QString, QString> manifest;
+    QHash<QString, QString> media;
+    QStringList spine;
+    QXmlStreamReader opfReader(opf->data());
+    while (!opfReader.atEnd()) {
+        opfReader.readNext();
+        if (!opfReader.isStartElement())
+            continue;
+        const QString tag = opfReader.name().toString();
+        if (tag == QLatin1String("item")) {
+            const QString id = opfReader.attributes()
+                                   .value(QStringLiteral("id")).toString();
+            manifest.insert(id, opfReader.attributes()
+                                   .value(QStringLiteral("href")).toString());
+            media.insert(id, opfReader.attributes()
+                                 .value(QStringLiteral("media-type"))
+                                 .toString());
+        } else if (tag == QLatin1String("itemref")) {
+            const QString linear = opfReader.attributes()
+                                       .value(QStringLiteral("linear"))
+                                       .toString().toLower();
+            if (linear != QLatin1String("no")) {
+                spine.append(opfReader.attributes()
+                                .value(QStringLiteral("idref")).toString());
+            }
+        }
+    }
+
+    QString opfDir = opfPath;
+    const int slash = opfDir.lastIndexOf(QLatin1Char('/'));
+    opfDir = slash >= 0 ? opfDir.left(slash + 1) : QString();
+
+    QString html;
+    for (const QString &idref : spine) {
+        const QString href = manifest.value(idref);
+        if (href.isEmpty())
+            continue;
+        const QString mediaType = media.value(idref);
+        if (!mediaType.isEmpty()
+            && !mediaType.contains(
+                QStringLiteral("html"), Qt::CaseInsensitive)
+            && !mediaType.contains(
+                QStringLiteral("xml"), Qt::CaseInsensitive)) {
+            continue;
+        }
+        const QString entryPath = opfDir + normalizePath(href);
+        const auto *chapter = static_cast<const KArchiveFile *>(
+            findEntry(root, entryPath));
+        if (!chapter)
+            continue;
+        QString chapterDir = entryPath;
+        const int chapterSlash = chapterDir.lastIndexOf(QLatin1Char('/'));
+        chapterDir = chapterSlash >= 0
+            ? chapterDir.left(chapterSlash + 1) : QString();
+        const HrefResolver resolver =
+            [this, root, chapterDir](const QString &href) {
+                return extractImage(root, normalizePath(chapterDir + href));
+            };
+        html += xhtmlToHtml(
+            QString::fromUtf8(chapter->data()), resolver);
+        html += QStringLiteral("<br/>");
+    }
+
+    zip.close();
+    if (html.trimmed().isEmpty())
+        return false;
+    m_doc->setDefaultStyleSheet(defaultCss());
+    m_doc->setHtml(html);
+    return true;
+}
+
+bool TextBookDocument::loadFb2() {
+    QFile file(m_source);
+    if (!file.open(QIODevice::ReadOnly))
+        return false;
+    const QByteArray data = file.readAll();
+    file.close();
+    ensureTempDir();
+
+    QXmlStreamReader binaryReader(data);
+    while (!binaryReader.atEnd()) {
+        binaryReader.readNext();
+        if (!binaryReader.isStartElement())
+            continue;
+        if (binaryReader.name() != QLatin1String("binary"))
+            continue;
+        const QString id = binaryReader.attributes()
+                               .value(QStringLiteral("id")).toString();
+        const QString contentType = binaryReader.attributes()
+                                        .value(QStringLiteral("content-type"))
+                                        .toString();
+        QString suffix = QStringLiteral("png");
+        if (contentType.contains(QStringLiteral("jpeg")))
+            suffix = QStringLiteral("jpg");
+        else if (contentType.contains(QStringLiteral("gif")))
+            suffix = QStringLiteral("gif");
+        else if (contentType.contains(QStringLiteral("webp")))
+            suffix = QStringLiteral("webp");
+        else if (contentType.contains(QStringLiteral("bmp")))
+            suffix = QStringLiteral("bmp");
+        QString b64;
+        while (binaryReader.readNext() != QXmlStreamReader::EndElement) {
+            if (binaryReader.atEnd())
+                break;
+            if (binaryReader.isCharacters() || binaryReader.isCDATA())
+                b64 += binaryReader.text();
+        }
+        const QByteArray imageData =
+            QByteArray::fromBase64(b64.toLatin1());
+        const QString tempPath = QStringLiteral("%1img-%2.%3")
+            .arg(m_tempDir).arg(m_imageCounter++).arg(suffix);
+        QFile out(tempPath);
+        if (out.open(QIODevice::WriteOnly)) {
+            out.write(imageData);
+            out.close();
+            m_fb2ImageCache.insert(
+                id, QUrl::fromLocalFile(tempPath).toString());
+        }
+    }
+
+    QString html;
+    QXmlStreamReader reader(data);
+    while (!reader.atEnd()) {
+        reader.readNext();
+        if (!reader.isStartElement())
+            continue;
+        if (reader.name() == QLatin1String("body")) {
+            fb2Node(reader, [this](const QString &href) {
+                return resolveFb2Image(href);
+            }, html);
+            break;
+        }
+    }
+    if (html.trimmed().isEmpty())
+        return false;
+    m_doc->setDefaultStyleSheet(defaultCss());
+    m_doc->setHtml(html);
+    return true;
+}
