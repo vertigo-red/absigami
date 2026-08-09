@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
+#include <QPalette>
 #include <QPainter>
 #include <QSet>
 #include <QStandardPaths>
@@ -313,8 +314,11 @@ QImage TextBookDocument::renderPage(int page) const {
     QPainter painter(&image);
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setRenderHint(QPainter::TextAntialiasing, true);
-    m_doc->drawContents(&painter,
-        QRectF(0, page * h, w, h));
+    QAbstractTextDocumentLayout::PaintContext ctx;
+    ctx.palette.setColor(QPalette::Text, Qt::black);
+    painter.setClipRect(QRectF(0, page * h, w, h));
+    painter.translate(0, -page * h);
+    m_doc->documentLayout()->draw(&painter, ctx);
     painter.end();
     return image;
 }
