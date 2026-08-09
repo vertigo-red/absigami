@@ -10,6 +10,7 @@
 #include <QtMath>
 
 #include <QDateTime>
+#include <QDebug>
 #include <QDesktopServices>
 #include <QCryptographicHash>
 #include <QClipboard>
@@ -837,12 +838,15 @@ void AudiobookshelfApi::startOidcLogin() {
         reply->deleteLater();
         int status = reply->attribute(
             QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        qDebug() << "OIDC start: request" << requestUrl.toString()
+                 << "status" << status;
         if (status >= 300 && status < 400) {
             QUrl location = reply->header(
                 QNetworkRequest::LocationHeader).toUrl();
             if (location.isRelative())
                 location = requestUrl.resolved(location);
             if (location.isEmpty()) {
+                qDebug() << "OIDC start: empty redirect";
                 resetOidcState();
                 emit oidcLoginFailed(QStringLiteral(
                     "OIDC login failed: server returned "
@@ -851,6 +855,7 @@ void AudiobookshelfApi::startOidcLogin() {
             }
             m_oidcLoginActive = true;
             m_oidcAuthUrl = location.toString();
+            qDebug() << "OIDC start: location =" << m_oidcAuthUrl;
             emit oidcLoginStateChanged();
             emit oidcLoginUrlReady(m_oidcAuthUrl);
             QDesktopServices::openUrl(location);
@@ -860,6 +865,8 @@ void AudiobookshelfApi::startOidcLogin() {
         if (reply->error() == QNetworkReply::NoError)
             msg = QStringLiteral("Unexpected server response "
                                  "(HTTP %1)").arg(status);
+        qDebug() << "OIDC start: failed, msg =" << msg
+                 << "error =" << reply->error();
         resetOidcState();
         emit oidcLoginFailed(msg);
     });
@@ -882,6 +889,9 @@ void AudiobookshelfApi::resetOidcState() {
 
 void AudiobookshelfApi::handleOidcCallbackUrl(
     const QString &urlStr) {
+    qDebug() << "OIDC callback: url =" << urlStr
+             << "active =" << m_oidcLoginActive
+             << "state =" << m_oidcState;
     if (!m_oidcLoginActive)
         return;
     QUrl url(urlStr);
@@ -890,6 +900,8 @@ void AudiobookshelfApi::handleOidcCallbackUrl(
         QStringLiteral("state"));
     const QString code = q.queryItemValue(
         QStringLiteral("code"));
+    qDebug() << "OIDC callback: parsed state =" << state
+             << "code-present =" << !code.isEmpty();
     if (state != m_oidcState) {
         resetOidcState();
         emit oidcLoginFailed(QStringLiteral(
@@ -908,16 +920,28 @@ void AudiobookshelfApi::handleOidcCallbackUrl(
     QUrlQuery cq;
     cq.addQueryItem(QStringLiteral("code"), code);
     cq.addQueryItem(QStringLiteral("state"), state);
+    if (!m_oidcVerifier.isEmpty())
+        cq.addQueryItem(QStringLiteral("code_verifier"),
+                        m_oidcVerifier);
     cb.setQuery(cq);
+    qDebug() << "OIDC callback: request =" << cb.toString()
+             << "verifier-present =" << !m_oidcVerifier.isEmpty();
     QNetworkRequest req(cb);
     req.setRawHeader("User-Agent",
                      ("Absigami/" + aboutVersion()).toUtf8());
+    req.setAttribute(QNetworkRequest::RedirectPolicyAttribute,
+                     QNetworkRequest::ManualRedirectPolicy);
     QNetworkReply *reply = m_nam->get(req);
     connectSslErrorHandling(reply, QString(), -1, nullptr);
     connect(reply, &QNetworkReply::finished, this,
         [this, reply]() {
         reply->deleteLater();
         QByteArray body = reply->readAll();
+        int status = reply->attribute(
+            QNetworkRequest::HttpStatusCodeAttribute).toInt();
+        qDebug() << "OIDC callback: status" << status
+                 << "error" << reply->error()
+                 << "body" << QString::fromUtf8(body.left(200));
         if (reply->error() != QNetworkReply::NoError) {
             QString msg = reply->errorString();
             if (!body.isEmpty()) {
@@ -936,9 +960,22 @@ void AudiobookshelfApi::handleOidcCallbackUrl(
         }
         QJsonDocument doc = QJsonDocument::fromJson(body);
         if (!doc.isObject()) {
+            QString detail;
+            if (status >= 300 && status < 400) {
+                const QUrl redirect = reply->attribute(
+                    QNetworkRequest::RedirectionTargetAttribute)
+                                          .toUrl();
+                detail = redirect.isValid()
+                    ? redirect.toString()
+                    : QStringLiteral("(no location)");
+            } else {
+                detail = QString::fromUtf8(
+                    body.trimmed().left(120));
+            }
             resetOidcState();
             emit oidcLoginFailed(QStringLiteral(
-                "OIDC login failed: invalid callback data"));
+                "OIDC login failed: unexpected response "
+                "(HTTP %1): %2").arg(status).arg(detail));
             return;
         }
         QJsonObject user = doc.object().value(

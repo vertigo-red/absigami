@@ -2,13 +2,52 @@
 
 #include "singleinstance.h"
 
+#include <QDebug>
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QUrl>
 
-static QString schemeUrlFromArguments(const QStringList &arguments) {
+static QString normalizedCallbackUrl(const QString &input) {
+    QString s = input.trimmed();
+    if (s.size() >= 2
+        && ((s.startsWith(QLatin1Char('"'))
+                && s.endsWith(QLatin1Char('"')))
+            || (s.startsWith(QLatin1Char('\''))
+                && s.endsWith(QLatin1Char('\'')))))
+        s = s.mid(1, s.size() - 2);
+
+    if (s.startsWith(QStringLiteral("file://"), Qt::CaseInsensitive))
+        s = s.mid(7);
+    if (s.startsWith(QStringLiteral("url:"), Qt::CaseInsensitive))
+        s = s.mid(4);
+
+    const QString marker = QStringLiteral("audiobookshelf");
+    int idx = s.indexOf(marker, Qt::CaseInsensitive);
+    if (idx > 0)
+        s = s.mid(idx);
+
+    if (s.startsWith(marker, Qt::CaseInsensitive)) {
+        const QString rest = s.mid(marker.size());
+        if (rest.startsWith(QStringLiteral("://")))
+            return QStringLiteral("audiobookshelf://")
+                + rest.mid(3);
+        if (rest.startsWith(QStringLiteral("%3a"),
+                           Qt::CaseInsensitive)) {
+            const QString decoded = QUrl::fromPercentEncoding(
+                (QStringLiteral("audiobookshelf") + rest).toUtf8());
+            if (decoded.startsWith(
+                    QStringLiteral("audiobookshelf://")))
+                return decoded;
+        }
+    }
+    return QString();
+}
+
+QString findCallbackUrl(const QStringList &arguments) {
     for (const QString &a : arguments) {
-        if (a.startsWith(QStringLiteral("audiobookshelf://")))
-            return a;
+        const QString url = normalizedCallbackUrl(a);
+        if (!url.isEmpty())
+            return url;
     }
     return QString();
 }
@@ -21,16 +60,22 @@ SingleInstance::SingleInstance(const QStringList &arguments,
           + QStringLiteral("/absigami.lock"))) {
     m_isPrimary = m_lockFile->tryLock(100);
 
-    const QString callbackUrl = schemeUrlFromArguments(arguments);
+    const QString callbackUrl = findCallbackUrl(arguments);
 
     if (!m_isPrimary) {
+        const QByteArray payload = callbackUrl.isEmpty()
+            ? QByteArray("raise")
+            : callbackUrl.toUtf8();
+        qDebug() << "SingleInstance: secondary, sending payload ="
+                 << payload;
         auto *socket = new QLocalSocket(this);
         socket->connectToServer(QStringLiteral("absigami-single-instance"));
         if (socket->waitForConnected(1000)) {
-            socket->write(callbackUrl.isEmpty()
-                ? QByteArray("raise")
-                : callbackUrl.toUtf8());
+            socket->write(payload);
             socket->waitForBytesWritten(1000);
+        } else {
+            qDebug() << "SingleInstance: secondary, connect failed:"
+                     << socket->errorString();
         }
     } else {
         auto *server = new QLocalServer(this);
@@ -46,6 +91,8 @@ SingleInstance::SingleInstance(const QStringList &arguments,
                         [this, socket]() {
                             QByteArray payload =
                                 socket->readAll().trimmed();
+                            qDebug() << "SingleInstance: primary"
+                                     << "received payload =" << payload;
                             if (payload.startsWith(
                                     QByteArray("audiobookshelf://")))
                                 emit urlReceived(

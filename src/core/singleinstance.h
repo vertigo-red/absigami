@@ -7,6 +7,8 @@
 #include <QStandardPaths>
 #include <QStringList>
 
+QString findCallbackUrl(const QStringList &arguments);
+
 class SingleInstance : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool isPrimary READ isPrimary CONSTANT)

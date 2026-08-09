@@ -19,6 +19,10 @@ Kirigami.ApplicationWindow {
             root.raise()
             root.requestActivate()
         }
+        function onUrlReceived(url) {
+            root.raise()
+            root.requestActivate()
+        }
     }
 
     function formatBytes(bytes) {

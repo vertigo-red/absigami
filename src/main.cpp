@@ -12,6 +12,8 @@
 #include "textbookdocument.h"
 
 #include <QApplication>
+#include <QDebug>
+#include <QFile>
 #include <QIcon>
 #include <QLocale>
 #include <QTranslator>
@@ -54,18 +56,21 @@ int main(int argc, char *argv[]) {
     if (!translator.isEmpty())
         app.installTranslator(&translator);
 
-    QString oidcCallbackUrl;
     const QStringList args = app.arguments();
-    for (int i = 1; i < args.size(); ++i) {
-        if (args.at(i).startsWith(QStringLiteral("audiobookshelf://"))) {
-            oidcCallbackUrl = args.at(i);
-            break;
-        }
-    }
+    const QString oidcCallbackUrl = findCallbackUrl(args);
 
     SingleInstance instance(args);
-    if (!instance.isPrimary())
+    qDebug() << "main: args =" << args
+             << "oidcCallbackUrl =" << oidcCallbackUrl
+             << "isPrimary =" << instance.isPrimary();
+    if (!instance.isPrimary()) {
+        QFile log(QStringLiteral("/tmp/absigami_secondary_argv.log"));
+        if (log.open(QIODevice::WriteOnly | QIODevice::Append)) {
+            log.write(args.join(QLatin1Char('|')).toUtf8());
+            log.write("\n");
+        }
         return 0;
+    }
 
     auto *settings = new Settings(&app);
     auto *api = new AudiobookshelfApi(settings, &app);
