@@ -12,8 +12,6 @@
 #include "textbookdocument.h"
 
 #include <QApplication>
-#include <QDebug>
-#include <QFile>
 #include <QIcon>
 #include <QLocale>
 #include <QTranslator>
@@ -60,17 +58,8 @@ int main(int argc, char *argv[]) {
     const QString oidcCallbackUrl = findCallbackUrl(args);
 
     SingleInstance instance(args);
-    qDebug() << "main: args =" << args
-             << "oidcCallbackUrl =" << oidcCallbackUrl
-             << "isPrimary =" << instance.isPrimary();
-    if (!instance.isPrimary()) {
-        QFile log(QStringLiteral("/tmp/absigami_secondary_argv.log"));
-        if (log.open(QIODevice::WriteOnly | QIODevice::Append)) {
-            log.write(args.join(QLatin1Char('|')).toUtf8());
-            log.write("\n");
-        }
+    if (!instance.isPrimary())
         return 0;
-    }
 
     auto *settings = new Settings(&app);
     auto *api = new AudiobookshelfApi(settings, &app);
@@ -116,5 +105,3 @@ int main(int argc, char *argv[]) {
 
     return app.exec();
 }
-
-#include "main.moc"

@@ -2,7 +2,6 @@
 
 #include "singleinstance.h"
 
-#include <QDebug>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QUrl>
@@ -66,16 +65,11 @@ SingleInstance::SingleInstance(const QStringList &arguments,
         const QByteArray payload = callbackUrl.isEmpty()
             ? QByteArray("raise")
             : callbackUrl.toUtf8();
-        qDebug() << "SingleInstance: secondary, sending payload ="
-                 << payload;
         auto *socket = new QLocalSocket(this);
         socket->connectToServer(QStringLiteral("absigami-single-instance"));
         if (socket->waitForConnected(1000)) {
             socket->write(payload);
             socket->waitForBytesWritten(1000);
-        } else {
-            qDebug() << "SingleInstance: secondary, connect failed:"
-                     << socket->errorString();
         }
     } else {
         auto *server = new QLocalServer(this);
@@ -91,8 +85,6 @@ SingleInstance::SingleInstance(const QStringList &arguments,
                         [this, socket]() {
                             QByteArray payload =
                                 socket->readAll().trimmed();
-                            qDebug() << "SingleInstance: primary"
-                                     << "received payload =" << payload;
                             if (payload.startsWith(
                                     QByteArray("audiobookshelf://")))
                                 emit urlReceived(
