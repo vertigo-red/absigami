@@ -38,120 +38,145 @@
     <name>App</name>
     <message>
         <location filename="../qml/App.qml" line="10"/>
-        <location filename="../qml/App.qml" line="36"/>
-        <location filename="../qml/App.qml" line="46"/>
+        <location filename="../qml/App.qml" line="40"/>
+        <location filename="../qml/App.qml" line="50"/>
         <source>Absigami</source>
         <translation>Absigami</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="57"/>
+        <location filename="../qml/App.qml" line="61"/>
         <source>User: %1</source>
         <translation>Користувач: %1</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="66"/>
+        <location filename="../qml/App.qml" line="70"/>
         <source>Server: &lt;a href=&apos;%1&apos;&gt;%2&lt;/a&gt;</source>
         <translation>Сервер: &lt;a href=&apos;%1&apos;&gt;%2&lt;/a&gt;</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="81"/>
+        <location filename="../qml/App.qml" line="85"/>
         <source>Settings</source>
         <translation>Налаштування</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="113"/>
+        <location filename="../qml/App.qml" line="119"/>
         <source>Sync interval:</source>
         <translation>Інтервал синхронізації:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="130"/>
-        <location filename="../qml/App.qml" line="159"/>
-        <location filename="../qml/App.qml" line="209"/>
+        <location filename="../qml/App.qml" line="136"/>
+        <location filename="../qml/App.qml" line="165"/>
+        <location filename="../qml/App.qml" line="215"/>
         <source>sec</source>
         <translation>с</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="142"/>
+        <location filename="../qml/App.qml" line="148"/>
         <source>Progress interval:</source>
         <translation>Інтервал оновлення прогресу:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="169"/>
+        <location filename="../qml/App.qml" line="175"/>
         <source>Player</source>
         <translation>Плеєр</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="178"/>
+        <location filename="../qml/App.qml" line="184"/>
         <source>Lock player controls (except play/pause)</source>
         <translation>Блокувати керування плеєром (крім відтв./паузи)</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="192"/>
+        <location filename="../qml/App.qml" line="198"/>
         <source>Seek step:</source>
         <translation>Крок перемотки:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="219"/>
+        <location filename="../qml/App.qml" line="225"/>
         <source>Sleep Timer</source>
         <translation>Таймер сну</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="228"/>
+        <location filename="../qml/App.qml" line="234"/>
         <source>Enable sleep timer</source>
         <translation>Увімкнути таймер сну</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="256"/>
+        <location filename="../qml/App.qml" line="262"/>
         <source>min</source>
         <translation>хв</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="264"/>
+        <location filename="../qml/App.qml" line="270"/>
         <source>Track user activity</source>
         <translation>Враховувати активність користувача</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="280"/>
+        <location filename="../qml/App.qml" line="282"/>
+        <source>Reader</source>
+        <translation>Читач</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="296"/>
+        <source>Page theme:</source>
+        <translation>Тема сторінки:</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="301"/>
+        <source>Light</source>
+        <translation>Світла</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="301"/>
+        <source>Dark</source>
+        <translation>Темна</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="301"/>
+        <source>Natural</source>
+        <translation>Натуральна</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="319"/>
         <source>Save</source>
         <translation>Зберегти</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="321"/>
+        <location filename="../qml/App.qml" line="365"/>
         <source>Reset</source>
         <translation>Скинути</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="353"/>
+        <location filename="../qml/App.qml" line="400"/>
         <source>Media Cache</source>
         <translation>Кеш медіа</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="361"/>
+        <location filename="../qml/App.qml" line="408"/>
         <source>Cached: %1</source>
         <translation>У кеші: %1</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="375"/>
+        <location filename="../qml/App.qml" line="422"/>
         <source>Clear Cache</source>
         <translation>Очистити кеш</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="391"/>
+        <location filename="../qml/App.qml" line="438"/>
         <source>Clear Finished Cache</source>
         <translation>Очистити кеш завершених</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="404"/>
+        <location filename="../qml/App.qml" line="451"/>
         <source>Account</source>
         <translation>Обліковий запис</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="419"/>
+        <location filename="../qml/App.qml" line="466"/>
         <source>Logout</source>
         <translation>Вийти</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="445"/>
+        <location filename="../qml/App.qml" line="492"/>
         <source>About</source>
         <translation>Про програму</translation>
     </message>
@@ -309,7 +334,7 @@
     <message>
         <location filename="../qml/pages/BookReaderPage.qml" line="54"/>
         <source>Update progress</source>
-        <translation type="unfinished">Оновити прогрес</translation>
+        <translation>Оновити прогрес</translation>
     </message>
 </context>
 <context>
@@ -580,17 +605,17 @@
         <translation>Увійти через SSO</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="175"/>
+        <location filename="../qml/pages/LoginPage.qml" line="174"/>
         <source>Server ping failed: %1</source>
         <translation>Сервер не відповідає: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="181"/>
+        <location filename="../qml/pages/LoginPage.qml" line="180"/>
         <source>Server is not initialized</source>
         <translation>Сервер не ініціалізовано</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="194"/>
+        <location filename="../qml/pages/LoginPage.qml" line="193"/>
         <source>Server check failed: %1</source>
         <translation>Перевірка сервера не вдалася: %1</translation>
     </message>
@@ -603,38 +628,38 @@
         <translation>Вхід через SSO</translation>
     </message>
     <message>
-        <location filename="../qml/pages/OidcAuthPage.qml" line="30"/>
+        <location filename="../qml/pages/OidcAuthPage.qml" line="29"/>
         <source>A login page should have opened in your browser. If it did not, use the address below.</source>
         <translation>У браузері мала відкритися сторінка входу. Якщо цього не сталося, скористайтеся адресою нижче.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/OidcAuthPage.qml" line="50"/>
+        <location filename="../qml/pages/OidcAuthPage.qml" line="49"/>
         <source>Copy URL</source>
         <translation>Копіювати URL</translation>
     </message>
     <message>
-        <location filename="../qml/pages/OidcAuthPage.qml" line="59"/>
+        <location filename="../qml/pages/OidcAuthPage.qml" line="58"/>
         <source>Open in browser</source>
         <translation>Відкрити в браузері</translation>
     </message>
     <message>
-        <location filename="../qml/pages/OidcAuthPage.qml" line="64"/>
+        <location filename="../qml/pages/OidcAuthPage.qml" line="63"/>
         <source>Copied</source>
         <translation>Скопійовано</translation>
     </message>
     <message>
-        <location filename="../qml/pages/OidcAuthPage.qml" line="82"/>
+        <location filename="../qml/pages/OidcAuthPage.qml" line="81"/>
         <source>Waiting for login to complete in the browser...</source>
         <translation>Очікування завершення входу в браузері...</translation>
     </message>
     <message>
-        <location filename="../qml/pages/OidcAuthPage.qml" line="108"/>
+        <location filename="../qml/pages/OidcAuthPage.qml" line="107"/>
         <source>Back</source>
         <translation>Назад</translation>
     </message>
     <message>
-        <location filename="../qml/pages/OidcAuthPage.qml" line="23"/>
-        <location filename="../qml/pages/OidcAuthPage.qml" line="117"/>
+        <location filename="../qml/pages/OidcAuthPage.qml" line="22"/>
+        <location filename="../qml/pages/OidcAuthPage.qml" line="116"/>
         <source>Sign in with your OpenID provider</source>
         <translation>Увійдіть через свого OpenID-провайдера</translation>
     </message>
@@ -670,7 +695,7 @@
     <message>
         <location filename="../qml/components/ReaderToolBar.qml" line="67"/>
         <source>Mark finished</source>
-        <translation type="unfinished">Позначити завершеним</translation>
+        <translation>Позначити завершеним</translation>
     </message>
 </context>
 <context>
@@ -678,32 +703,32 @@
     <message>
         <location filename="../qml/components/SslErrorDialog.qml" line="13"/>
         <source>SSL Certificate Error</source>
-        <translation type="unfinished"></translation>
+        <translation>Помилка SSL-сертифіката</translation>
     </message>
     <message>
         <location filename="../qml/components/SslErrorDialog.qml" line="26"/>
         <source>Server: %1</source>
-        <translation type="unfinished"></translation>
+        <translation>Сервер: %1</translation>
     </message>
     <message>
         <location filename="../qml/components/SslErrorDialog.qml" line="40"/>
         <source>The server&apos;s SSL certificate is not trusted by your system. How would you like to proceed?</source>
-        <translation type="unfinished"></translation>
+        <translation>SSL-сертифікат сервера не є довіреним для вашої системи. Як ви хочете продовжити?</translation>
     </message>
     <message>
         <location filename="../qml/components/SslErrorDialog.qml" line="48"/>
         <source>Trust always</source>
-        <translation type="unfinished"></translation>
+        <translation>Довіряти завжди</translation>
     </message>
     <message>
         <location filename="../qml/components/SslErrorDialog.qml" line="58"/>
         <source>Trust only this session</source>
-        <translation type="unfinished"></translation>
+        <translation>Довіряти лише в цій сесії</translation>
     </message>
     <message>
         <location filename="../qml/components/SslErrorDialog.qml" line="68"/>
         <source>Do not trust</source>
-        <translation type="unfinished"></translation>
+        <translation>Не довіряти</translation>
     </message>
 </context>
 </TS>
