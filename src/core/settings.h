@@ -31,6 +31,8 @@ class Settings : public QObject {
     Q_PROPERTY(bool sleepTimerTrackActivity READ sleepTimerTrackActivity
                WRITE setSleepTimerTrackActivity
                NOTIFY sleepTimerTrackActivityChanged)
+    Q_PROPERTY(int readerPageTheme READ readerPageTheme
+               WRITE setReaderPageTheme NOTIFY readerPageThemeChanged)
     Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
 
  public:
@@ -59,6 +61,10 @@ class Settings : public QObject {
     void setSleepTimerMinutes(int minutes);
     bool sleepTimerTrackActivity() const;
     void setSleepTimerTrackActivity(bool track);
+
+    // Reader
+    int readerPageTheme() const;
+    void setReaderPageTheme(int theme);
 
     // Device ID — auto-generated, read-only
     QString deviceId() const;
@@ -92,6 +98,10 @@ class Settings : public QObject {
     Q_INVOKABLE void saveSleepTimerTrackActivity();
     Q_INVOKABLE void resetSleepTimerTrackActivity();
 
+    Q_INVOKABLE int savedReaderPageTheme() const;
+    Q_INVOKABLE void saveReaderPageTheme();
+    Q_INVOKABLE void resetReaderPageTheme();
+
     // SSL pinned certificates
     Q_INVOKABLE void pinSslFingerprint(
         const QString &host, const QString &fingerprint);
@@ -110,6 +120,7 @@ class Settings : public QObject {
     void sleepTimerEnabledChanged();
     void sleepTimerMinutesChanged();
     void sleepTimerTrackActivityChanged();
+    void readerPageThemeChanged();
 
  private:
     void saveValue(const QString &key, const QVariant &value);
@@ -130,6 +141,7 @@ class Settings : public QObject {
     bool m_sleepTimerEnabled = false;
     int m_sleepTimerMinutes = 30;
     bool m_sleepTimerTrackActivity = true;
+    int m_readerPageTheme = 0;
     QString m_deviceId;
     QMap<QString, QString> m_sslPins;
 };

@@ -13,6 +13,7 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QFont>
+#include <QGuiApplication>
 #include <QPalette>
 #include <QPainter>
 #include <QSet>
@@ -296,6 +297,15 @@ void TextBookDocument::setFontSize(qreal size) {
     relayout();
 }
 
+void TextBookDocument::setPageTheme(int theme) {
+    theme = qBound(0, theme, 2);
+    if (m_pageTheme == theme)
+        return;
+    m_pageTheme = theme;
+    emit pageThemeChanged();
+    emit imageChanged();
+}
+
 void TextBookDocument::next() {
     setCurrentPage(m_currentPage + 1);
 }
@@ -309,13 +319,22 @@ QImage TextBookDocument::renderPage(int page) const {
         return {};
     const int w = qMax(1, m_viewportWidth);
     const int h = qMax(1, m_viewportHeight);
+    QColor background = Qt::white;
+    QColor textColor = Qt::black;
+    if (m_pageTheme == 1) {
+        background = QGuiApplication::palette().color(QPalette::Base);
+        textColor = QGuiApplication::palette().color(QPalette::Text);
+    } else if (m_pageTheme == 2) {
+        background = QColor(0xF5, 0xEF, 0xDE);
+        textColor = QColor(0x3B, 0x3B, 0x3B);
+    }
     QImage image(w, h, QImage::Format_ARGB32_Premultiplied);
-    image.fill(Qt::white);
+    image.fill(background);
     QPainter painter(&image);
     painter.setRenderHint(QPainter::Antialiasing, true);
     painter.setRenderHint(QPainter::TextAntialiasing, true);
     QAbstractTextDocumentLayout::PaintContext ctx;
-    ctx.palette.setColor(QPalette::Text, Qt::black);
+    ctx.palette.setColor(QPalette::Text, textColor);
     ctx.clip = QRectF(0, page * h, w, h);
     painter.translate(0, -page * h);
     m_doc->documentLayout()->draw(&painter, ctx);

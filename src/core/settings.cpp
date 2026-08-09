@@ -29,6 +29,8 @@ Settings::Settings(QObject *parent)
         loadValue(QStringLiteral("sleepTimerMinutes"), 30).toInt());
     m_sleepTimerTrackActivity = loadValue(
         QStringLiteral("sleepTimerTrackActivity"), true).toBool();
+    m_readerPageTheme = qBound(0,
+        loadValue(QStringLiteral("readerPageTheme"), 0).toInt(), 2);
 
     m_deviceId = m_settings->value(
         QStringLiteral("deviceId")).toString();
@@ -170,6 +172,18 @@ void Settings::setSleepTimerTrackActivity(bool track) {
     }
 }
 
+// ─── Reader ───────────────────────────────────────────────────────
+
+int Settings::readerPageTheme() const { return m_readerPageTheme; }
+
+void Settings::setReaderPageTheme(int theme) {
+    theme = qBound(0, theme, 2);
+    if (m_readerPageTheme != theme) {
+        m_readerPageTheme = theme;
+        emit readerPageThemeChanged();
+    }
+}
+
 // ─── Device ID ────────────────────────────────────────────────────
 
 QString Settings::deviceId() const {
@@ -276,6 +290,20 @@ void Settings::resetSleepTimerTrackActivity() {
     removeValue(QStringLiteral("sleepTimerTrackActivity"));
     m_sleepTimerTrackActivity = true;
     emit sleepTimerTrackActivityChanged();
+}
+
+int Settings::savedReaderPageTheme() const {
+    return loadValue(QStringLiteral("readerPageTheme"), 0).toInt();
+}
+
+void Settings::saveReaderPageTheme() {
+    saveValue(QStringLiteral("readerPageTheme"), m_readerPageTheme);
+}
+
+void Settings::resetReaderPageTheme() {
+    removeValue(QStringLiteral("readerPageTheme"));
+    m_readerPageTheme = 0;
+    emit readerPageThemeChanged();
 }
 
 // ─── SSL pinned certificates ──────────────────────────────────────

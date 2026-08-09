@@ -23,6 +23,7 @@ class TextBookDocument : public QObject {
                NOTIFY fractionChanged)
     Q_PROPERTY(qreal fontSize READ fontSize WRITE setFontSize
                NOTIFY fontSizeChanged)
+    Q_PROPERTY(int pageTheme WRITE setPageTheme NOTIFY pageThemeChanged)
     Q_PROPERTY(QImage image READ image NOTIFY imageChanged)
     Q_PROPERTY(bool ready READ isReady NOTIFY readyChanged)
     Q_PROPERTY(QString error READ error NOTIFY errorChanged)
@@ -38,6 +39,7 @@ class TextBookDocument : public QObject {
     Q_INVOKABLE void setCurrentPage(int page);
     Q_INVOKABLE void goToFraction(double fraction);
     Q_INVOKABLE void setFontSize(qreal size);
+    Q_INVOKABLE void setPageTheme(int theme);
     Q_INVOKABLE void next();
     Q_INVOKABLE void prev();
     Q_INVOKABLE QImage renderPage(int page) const;
@@ -57,6 +59,7 @@ class TextBookDocument : public QObject {
     void currentPageChanged();
     void fractionChanged();
     void fontSizeChanged();
+    void pageThemeChanged();
     void readyChanged();
     void errorChanged();
     void imageChanged();
@@ -79,6 +82,7 @@ class TextBookDocument : public QObject {
     int m_pageCount = 0;
     int m_currentPage = 0;
     qreal m_fontSize = 11.0;
+    int m_pageTheme = 0;
     bool m_ready = false;
     bool m_openStarted = false;
     QString m_error;

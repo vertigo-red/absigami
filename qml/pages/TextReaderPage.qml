@@ -42,6 +42,7 @@ Item {
             && root.source.slice(-4).toLowerCase() === ".fb2" ? "fb2" : "epub"
         viewportWidth: viewport.width
         viewportHeight: viewport.height
+        pageTheme: AppSettings.readerPageTheme
     }
 
     Item {

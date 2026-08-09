@@ -98,6 +98,7 @@ Kirigami.ApplicationWindow {
                 property bool savedSleepTimerEnabled: AppSettings.savedSleepTimerEnabled()
                 property int savedSleepTimerMinutes: AppSettings.savedSleepTimerMinutes()
                 property bool savedSleepTimerTrackActivity: AppSettings.savedSleepTimerTrackActivity()
+                property int savedReaderTheme: AppSettings.savedReaderPageTheme()
                 property bool intervalDirty: intervalSpin.value !== saved
                 property bool progressIntervalDirty: progressIntervalSpin.value !== savedProgress
                 property bool playerLockDirty: playerLockCheck.checked !== savedPlayerLock
@@ -105,6 +106,7 @@ Kirigami.ApplicationWindow {
                 property bool sleepTimerEnabledDirty: sleepTimerCheck.checked !== savedSleepTimerEnabled
                 property bool sleepTimerDirty: sleepTimerSpin.value !== savedSleepTimerMinutes
                 property bool sleepTimerTrackDirty: sleepTimerTrackCheck.checked !== savedSleepTimerTrackActivity
+                property bool readerThemeDirty: themeCombo.currentIndex !== savedReaderTheme
             }
 
             RowLayout {
@@ -274,6 +276,39 @@ Kirigami.ApplicationWindow {
 
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            Kirigami.Heading {
+                text: qsTr("Reader")
+                level: 3
+                leftPadding: Kirigami.Units.largeSpacing
+                topPadding: Kirigami.Units.largeSpacing
+                bottomPadding: 0
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Label {
+                    text: qsTr("Page theme:")
+                }
+
+                Controls.ComboBox {
+                    id: themeCombo
+                    model: [qsTr("Light"), qsTr("Dark"), qsTr("Natural")]
+                    Layout.fillWidth: true
+                    font.bold: settingsState.readerThemeDirty
+                    Component.onCompleted: currentIndex = settingsState.savedReaderTheme
+
+                    onActivated: AppSettings.readerPageTheme = currentIndex
+                }
+            }
+
+            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
+
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.largeSpacing
@@ -282,7 +317,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     text: qsTr("Save")
-                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.seekStepDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty || settingsState.sleepTimerTrackDirty
+                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.seekStepDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty || settingsState.sleepTimerTrackDirty || settingsState.readerThemeDirty
                     Layout.fillWidth: true
                     onClicked: {
                         if (settingsState.intervalDirty) {
@@ -318,6 +353,11 @@ Kirigami.ApplicationWindow {
                             AppSettings.sleepTimerTrackActivity = sleepTimerTrackCheck.checked
                             AppSettings.saveSleepTimerTrackActivity()
                         }
+                        if (settingsState.readerThemeDirty) {
+                            settingsState.savedReaderTheme = themeCombo.currentIndex
+                            AppSettings.readerPageTheme = themeCombo.currentIndex
+                            AppSettings.saveReaderPageTheme()
+                        }
                     }
                 }
 
@@ -345,6 +385,9 @@ Kirigami.ApplicationWindow {
                         sleepTimerTrackCheck.checked = true
                         AppSettings.resetSleepTimerTrackActivity()
                         settingsState.savedSleepTimerTrackActivity = true
+                        themeCombo.currentIndex = 0
+                        AppSettings.resetReaderPageTheme()
+                        settingsState.savedReaderTheme = 0
                     }
                 }
             }
