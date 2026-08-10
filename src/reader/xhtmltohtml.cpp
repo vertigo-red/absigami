@@ -39,21 +39,49 @@ bool isVoidTag(const QString &tag) {
         || tag == QStringLiteral("img");
 }
 
+bool isMetadataTag(const QString &tag) {
+    return tag == QStringLiteral("head")
+        || tag == QStringLiteral("title")
+        || tag == QStringLiteral("style")
+        || tag == QStringLiteral("script")
+        || tag == QStringLiteral("link")
+        || tag == QStringLiteral("meta")
+        || tag == QStringLiteral("base");
+}
+
 QString buildAttrs(const QXmlStreamAttributes &attrs,
                    const QString &tag,
                    const HrefResolver &resolver) {
     QString out;
-    const QStringList passthrough = {
-        QStringLiteral("style"), QStringLiteral("align"),
-        QStringLiteral("width"), QStringLiteral("height"),
-        QStringLiteral("title"), QStringLiteral("colspan"),
-        QStringLiteral("rowspan"), QStringLiteral("alt")
-    };
-    for (const QString &name : passthrough) {
-        const QString value = attrLocal(attrs, name);
-        if (!value.isEmpty())
-            out += QStringLiteral(" %1=\"%2\"").arg(
-                name, escapeAttr(value));
+    if (tag == QStringLiteral("img")) {
+        // QTextDocument cannot parse percentage width/height on <img> and
+        // falls back to a degenerate size, so percentage dimensions are
+        // dropped; fixed pixel dimensions are kept.
+        const QString width = attrLocal(attrs, QStringLiteral("width"));
+        if (!width.isEmpty() && !width.contains(QLatin1Char('%')))
+            out += QStringLiteral(" width=\"%1\"").arg(escapeAttr(width));
+        const QString height = attrLocal(attrs, QStringLiteral("height"));
+        if (!height.isEmpty() && !height.contains(QLatin1Char('%')))
+            out += QStringLiteral(" height=\"%1\"").arg(escapeAttr(height));
+        // clamp wide images to the page width, keeping the aspect ratio
+        QString style = attrLocal(attrs, QStringLiteral("style"));
+        if (!style.isEmpty())
+            style += QLatin1Char(';');
+        style += QStringLiteral("max-width:100%");
+        out += QStringLiteral(" style=\"%1\"").arg(escapeAttr(style));
+    } else {
+        const QStringList passthrough = {
+            QStringLiteral("style"), QStringLiteral("align"),
+            QStringLiteral("width"), QStringLiteral("height"),
+            QStringLiteral("title"), QStringLiteral("colspan"),
+            QStringLiteral("rowspan"), QStringLiteral("alt")
+        };
+        for (const QString &name : passthrough) {
+            const QString value = attrLocal(attrs, name);
+            if (!value.isEmpty())
+                out += QStringLiteral(" %1=\"%2\"").arg(
+                    name, escapeAttr(value));
+        }
     }
     if (tag == QStringLiteral("a")) {
         const QString href = attrLocal(attrs, QStringLiteral("href"));
@@ -97,7 +125,33 @@ void convertNode(QXmlStreamReader &reader,
     const QString mapped = mappedTag(tag);
     const bool skip = !allowedTags().contains(tag);
 
-    if (tag == QStringLiteral("img")) {
+    if (isMetadataTag(tag)) {
+        // <head>, <title>, <style>, ... contain no visible content, so the
+        // whole subtree is skipped instead of leaking as plain text.
+        while (reader.readNext() != QXmlStreamReader::EndElement) {
+            if (reader.atEnd())
+                return;
+        }
+        return;
+    }
+    if (tag == QStringLiteral("image")) {
+        // Raster reference inside <svg>, e.g.
+        // <svg><image xlink:href="../Images/cover.jpg"/></svg>.
+        // QTextDocument does not support SVG, so the referenced raster is
+        // emitted directly as an <img>.
+        const QString href = attrLocal(
+            reader.attributes(), QStringLiteral("href"));
+        const QString url = href.isEmpty() ? QString() : resolver(href);
+        if (!url.isEmpty())
+            out += QStringLiteral(
+                "<img style=\"max-width:100%\" src=\"%1\"/>")
+                .arg(escapeAttr(url));
+        while (reader.readNext() != QXmlStreamReader::EndElement) {
+            if (reader.atEnd())
+                return;
+        }
+        return;
+    } else if (tag == QStringLiteral("img")) {
         const QString attrs = buildAttrs(
             reader.attributes(), tag, resolver);
         if (!attrs.isEmpty()) {

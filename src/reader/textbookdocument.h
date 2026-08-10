@@ -60,6 +60,7 @@ class TextBookDocument : public BookDocumentBase {
     bool loadEpub();
     bool loadFb2();
     void relayout();
+    void fitImagesToPage();
     void ensureTempDir();
     QString extractImage(const KArchiveDirectory *root,
                          const QString &entryPath);

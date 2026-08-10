@@ -15,12 +15,16 @@
 #include <QFileInfo>
 #include <QFont>
 #include <QGuiApplication>
+#include <QImageReader>
 #include <QPalette>
 #include <QPainter>
 #include <QSet>
 #include <QStandardPaths>
 #include <QAbstractTextDocumentLayout>
+#include <QTextBlock>
+#include <QTextCursor>
 #include <QTextDocument>
+#include <QTextFragment>
 #include <QUrl>
 #include <QUuid>
 #include <QXmlStreamReader>
@@ -322,6 +326,7 @@ void TextBookDocument::relayout() {
     if (!m_doc || m_viewportWidth <= 0 || m_viewportHeight <= 0)
         return;
     m_doc->setPageSize(QSizeF(m_viewportWidth, m_viewportHeight));
+    fitImagesToPage();
     m_pageCount = qMax(1, m_doc->documentLayout()->pageCount());
     m_ready = true;
     emit layoutChanged();
@@ -329,6 +334,48 @@ void TextBookDocument::relayout() {
     emit imageChanged();
     if (m_currentPage >= m_pageCount)
         setCurrentPage(m_pageCount - 1);
+}
+
+void TextBookDocument::fitImagesToPage() {
+    if (!m_doc || m_viewportWidth <= 0 || m_viewportHeight <= 0)
+        return;
+    const qreal pageW = m_viewportWidth;
+    const qreal pageH = m_viewportHeight;
+    QVector<QPair<int, QTextImageFormat>> updates;
+    for (QTextBlock block = m_doc->begin(); block.isValid();
+         block = block.next()) {
+        for (auto it = block.begin(); !it.atEnd(); ++it) {
+            const QTextFragment fragment = it.fragment();
+            const QTextCharFormat charFormat = fragment.charFormat();
+            if (!charFormat.isImageFormat())
+                continue;
+            QTextImageFormat format = charFormat.toImageFormat();
+            const QUrl url(format.name());
+            if (!url.isLocalFile())
+                continue;
+            QImageReader reader(url.toLocalFile());
+            reader.setAutoTransform(true);
+            const QSize source = reader.size();
+            if (source.width() <= 0 || source.height() <= 0)
+                continue;
+            qreal width = pageW;
+            if (width * source.height() / source.width() > pageH)
+                width = pageH * source.width() / source.height();
+            if (qFuzzyCompare(format.width(), width))
+                continue;
+            // only the width is pinned, the height is derived from the
+            // source aspect ratio, so later viewport changes never distort
+            format.setWidth(width);
+            updates.append(qMakePair(fragment.position(), format));
+        }
+    }
+    for (const auto &update : updates) {
+        QTextCursor cursor(m_doc);
+        cursor.setPosition(update.first);
+        cursor.movePosition(QTextCursor::NextCharacter,
+                            QTextCursor::KeepAnchor);
+        cursor.setCharFormat(update.second);
+    }
 }
 
 void TextBookDocument::ensureTempDir() {
