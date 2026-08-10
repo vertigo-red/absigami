@@ -21,7 +21,8 @@ inline QImage toneMap(const QImage &source, const QColor &bg,
                       const QColor &fg) {
     const QImage gray = source.convertToFormat(QImage::Format_Grayscale8);
     QImage out(source.size(), QImage::Format_RGB32);
-    const int threshold = 48;
+    const int low = 32;
+    const int span = 64;
     for (int y = 0; y < source.height(); ++y) {
         const QRgb *src = reinterpret_cast<const QRgb *>(
             source.constScanLine(y));
@@ -33,15 +34,21 @@ inline QImage toneMap(const QImage &source, const QColor &bg,
             const int b = qBlue(src[x]);
             const int max = qMax(r, qMax(g, b));
             const int min = qMin(r, qMin(g, b));
-            if (max - min < threshold) {
-                const int t = lum[x];
-                dst[x] = qRgb(
-                    fg.red() + (bg.red() - fg.red()) * t / 255,
-                    fg.green() + (bg.green() - fg.green()) * t / 255,
-                    fg.blue() + (bg.blue() - fg.blue()) * t / 255);
-            } else {
-                dst[x] = src[x];
+            const int t = lum[x];
+            const int tr = fg.red() + (bg.red() - fg.red()) * t / 255;
+            const int tg = fg.green() + (bg.green() - fg.green()) * t / 255;
+            const int tb = fg.blue() + (bg.blue() - fg.blue()) * t / 255;
+            const int saturation = max - min;
+            int weight = 0;
+            if (saturation > low) {
+                weight = qMin(255,
+                              (saturation - low) * 255 / span);
             }
+            const int inv = 255 - weight;
+            dst[x] = qRgb(
+                (tr * inv + r * weight) / 255,
+                (tg * inv + g * weight) / 255,
+                (tb * inv + b * weight) / 255);
         }
     }
     return out;
