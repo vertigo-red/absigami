@@ -4,7 +4,6 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 Kirigami.Page {
-    id: root
     title: qsTr("SSO Login")
 
     property string serverUrl: ""
@@ -33,7 +32,6 @@ Kirigami.Page {
         }
 
         Kirigami.SelectableLabel {
-            id: authUrlLabel
             text: Api.oidcAuthUrl
             visible: text !== ""
             wrapMode: Text.Wrap

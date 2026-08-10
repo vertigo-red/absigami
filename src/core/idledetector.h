@@ -36,7 +36,6 @@ class IdleDetector : public QObject {
     void onWatchdog(int id, int msec);
     void onResume();
     void scheduleWatchdog();
-    void poll();
 
     QTimer *m_displayTimer = nullptr;
     QElapsedTimer m_elapsed;

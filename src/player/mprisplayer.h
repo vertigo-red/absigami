@@ -136,8 +136,6 @@ class MprisPlayer : public QObject {
     Q_INVOKABLE void setDuration(qint64 durMs);
     Q_INVOKABLE void setCanPlay(bool v);
     Q_INVOKABLE void setCanPause(bool v);
-    Q_INVOKABLE void setCanGoNext(bool v);
-    Q_INVOKABLE void setCanGoPrevious(bool v);
     Q_INVOKABLE void setCanSeek(bool v);
 
     QString playbackStatus() const { return m_playbackStatus; }
@@ -157,8 +155,6 @@ class MprisPlayer : public QObject {
     void nextRequested();
     void previousRequested();
     void seekRequested(qint64 offsetUs);
-    void raiseRequested();
-    void quitRequested();
 
  private:
     friend class MprisRoot;

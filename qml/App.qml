@@ -508,11 +508,6 @@ Kirigami.ApplicationWindow {
     footer: Api.loggedIn && (root.player.bookDuration > 0 || Api.downloadQueueActive)
         ? downloadFooter : null
 
-    readonly property QtObject playerBar: PlayerBar {
-        player: root.player
-        playerLocked: AppSettings.playerLocked
-    }
-
     readonly property QtObject downloadFooter: ColumnLayout {
         spacing: 0
         PlayerBar {

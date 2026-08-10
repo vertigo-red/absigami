@@ -90,6 +90,7 @@ qt_add_executable(absigami
     src/reader/textbookdocument.cpp
     src/reader/cbzreader.cpp
     src/reader/pdfbookdocument.cpp
+    src/reader/bookdocumentbase.cpp
     src/reader/bookpageitem.cpp
 )
 target_include_directories(absigami PRIVATE ${CMAKE_BINARY_DIR})
@@ -117,8 +118,10 @@ qt_add_qml_module(absigami
         qml/pages/LoginPage.qml
         qml/pages/OidcAuthPage.qml
         qml/components/BookCard.qml
+        qml/components/CategoryCard.qml
         qml/components/PlayerBar.qml
         qml/components/DownloadQueueBar.qml
+        qml/components/ProgressSlider.qml
         qml/components/ReaderToolBar.qml
         qml/components/StyledTabButton.qml
         qml/components/SslErrorDialog.qml

@@ -1,14 +1,6 @@
 .pragma library
 
-function _fmtDur(secs) {
-    if (!secs || secs <= 0) return "0:00"
-    var h = Math.floor(secs / 3600)
-    var m = Math.floor((secs % 3600) / 60)
-    var s = Math.floor(secs % 60)
-    if (h > 0)
-        return h + ":" + (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
-    return m + ":" + (s < 10 ? "0" : "") + s
-}
+.import "BookUtils.js" as BU
 
 function isBookStarted(item, progressMap) {
     var p = progressMap[item.id]
@@ -16,10 +8,7 @@ function isBookStarted(item, progressMap) {
         p = item.userMediaProgress
     if (!p)
         p = ((item.media || {}).progress || {})
-    var isEbook = !!(item.media && item.media.ebookFiles && item.media.ebookFiles.length > 0)
-        || !!(item.media && item.media.ebookFile)
-        || typeof (item.media && item.media.ebookFormat) === "string"
-    if (isEbook)
+    if (BU.isEbook(item))
         return ((p.currentPage || 0) > 0 || (p.currentTime || 0) > 0 || (p.ebookProgress || 0) > 0 || (p.progress || 0) > 0) && p.isFinished !== true
     return (p.currentTime || 0) > 0 && p.isFinished !== true
 }
@@ -51,21 +40,8 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
         if (!hasAudiobooks && Array.isArray(media.audioFiles) && media.audioFiles.length > 0)
             hasAudiobooks = true
 
-        var itemIsEbook = !!(media.ebookFiles && media.ebookFiles.length > 0)
-            || !!(media.ebookFile)
-            || typeof media.ebookFormat === "string"
-        var sn = ""
-        if (metadata.seriesName)
-            sn = metadata.seriesName.replace(/\s*#[\w.,]+\s*$/, "")
-        else if (metadata.series) {
-            if (Array.isArray(metadata.series) && metadata.series.length > 0) {
-                var seriesEntry = metadata.series[0]
-                if (typeof seriesEntry === "object" && seriesEntry)
-                    sn = (seriesEntry.name || "").replace(/\s*#[\w.,]+\s*$/, "")
-            } else if (typeof metadata.series === "object" && metadata.series !== null) {
-                sn = (metadata.series.name || metadata.series.Name || metadata.series.title || metadata.series.Title || "").replace(/\s*#[\w.,]+\s*$/, "")
-            }
-        }
+        var itemIsEbook = BU.isEbook(item)
+        var sn = BU.extractSeriesName(item)
 
         var p = progressMap[item.id]
         if (!p)
@@ -73,38 +49,9 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
         if (!p)
             p = ((item.media || {}).progress || {})
 
-        var progressCurrent = 0
-        var progressDuration = 0
-        var progressText = ""
-        var progressCurrentPage = 0
-        var progressTotalPages = 0
+        var pi = BU.progressInfo(item, progressMap)
 
-        if (itemIsEbook) {
-            var fraction
-            if (p.currentPage !== undefined && p.totalPages)
-                fraction = p.currentPage / p.totalPages
-            else if (p.ebookProgress > 0)
-                fraction = p.ebookProgress
-            else if (p.progress > 0)
-                fraction = p.progress
-            else
-                fraction = p.currentTime || 0
-            progressCurrent = fraction
-            progressDuration = 1
-            progressCurrentPage = Math.round(fraction * 100)
-            progressTotalPages = 100
-            progressText = Math.round(fraction * 100) + "%"
-        } else {
-            progressCurrent = p.currentTime || 0
-            progressDuration = p.duration || media.duration || 0
-            progressText = _fmtDur(progressCurrent) + " / " + _fmtDur(progressDuration)
-        }
-
-        var an = ""
-        if (metadata.authorName)
-            an = metadata.authorName
-        else if (metadata.authors && metadata.authors.length > 0)
-            an = metadata.authors[0].name || ""
+        var an = BU.extractAuthorName(item)
 
         var trkCount = itemIsEbook ? 1
             : ((media.audioFiles || []).length || 1)
@@ -116,12 +63,9 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
             seriesName: sn,
             isEbook: itemIsEbook,
             trackCount: trkCount,
-            progressCurrent: progressCurrent,
-            progressDuration: progressDuration,
-            progressCurrentPage: progressCurrentPage,
-            progressTotalPages: progressTotalPages,
-            progressPages: progressTotalPages || 0,
-            progressText: progressText
+            progressDuration: pi.progressDuration,
+            progressPages: pi.progressPages,
+            progressText: pi.progressText
         })
 
         if (sn) {
@@ -151,12 +95,9 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
                 seriesName: sn,
                 isEbook: itemIsEbook,
                 trackCount: trkCount,
-                progressCurrent: progressCurrent,
-                progressDuration: progressDuration,
-                progressCurrentPage: progressCurrentPage,
-                progressTotalPages: progressTotalPages,
-                progressPages: progressTotalPages || 0,
-                progressText: progressText
+                progressDuration: pi.progressDuration,
+                progressPages: pi.progressPages,
+                progressText: pi.progressText
             })
         }
 
@@ -208,47 +149,17 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
             var ent = pe.item
             var prog = progressMap[pe.id] || ent.userMediaProgress || ent.mediaProgress
             if (!prog) continue
-            var ie = !!(ent.media && ent.media.ebookFiles && ent.media.ebookFiles.length > 0)
-                || !!(ent.media && ent.media.ebookFile)
-                || typeof (ent.media && ent.media.ebookFormat) === "string"
+            var ie = BU.isEbook(ent)
             var isStarted = ie
                 ? ((prog.currentPage || 0) > 0 || (prog.currentTime || 0) > 0 || (prog.ebookProgress || 0) > 0 || (prog.progress || 0) > 0) && prog.isFinished !== true
                 : (prog.currentTime || 0) > 0 && prog.isFinished !== true
             if (!isStarted) continue
             var media2 = ent.media || {}
             var meta2 = media2.metadata || {}
-            var frac2 = 0
-            if (ie) {
-                if (prog.currentPage !== undefined && prog.totalPages)
-                    frac2 = prog.currentPage / prog.totalPages
-                else if (prog.ebookProgress > 0)
-                    frac2 = prog.ebookProgress
-                else if (prog.progress > 0)
-                    frac2 = prog.progress
-                else
-                    frac2 = prog.currentTime || 0
-            } else {
-                frac2 = prog.progress || (prog.currentTime / (prog.duration || 1)) || 0
-            }
+            var frac2 = BU.progressFraction(prog, ie)
 
-            var pan = ""
-            if (meta2.authorName)
-                pan = meta2.authorName
-            else if (meta2.authors && meta2.authors.length > 0)
-                pan = meta2.authors[0].name || ""
-
-            var psn = ""
-            if (meta2.seriesName)
-                psn = meta2.seriesName.replace(/\s*#[\w.,]+\s*$/, "")
-            else if (meta2.series) {
-                if (Array.isArray(meta2.series) && meta2.series.length > 0) {
-                    var se = meta2.series[0]
-                    if (typeof se === "object" && se)
-                        psn = (se.name || "").replace(/\s*#[\w.,]+\s*$/, "")
-                } else if (typeof meta2.series === "object" && meta2.series !== null) {
-                    psn = (meta2.series.name || meta2.series.Name || meta2.series.title || meta2.series.Title || "").replace(/\s*#[\w.,]+\s*$/, "")
-                }
-            }
+            var pan = BU.extractAuthorName(ent)
+            var psn = BU.extractSeriesName(ent)
 
             var pet = ie ? 1
                 : ((media2.audioFiles || []).length || 1)
@@ -260,10 +171,7 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
                 seriesName: psn,
                 isEbook: ie,
                 trackCount: pet,
-                progressCurrent: frac2,
                 progressDuration: 1,
-                progressCurrentPage: prog.currentPage || 0,
-                progressTotalPages: prog.totalPages || 0,
                 progressPages: prog.totalPages || 0,
                 progressText: Math.round(frac2 * 100) + "%"
             })
@@ -299,38 +207,18 @@ function doSearchData(query, allItems, seriesList, authorList, collectionsList, 
         var media = item.media || {}
         var metadata = media.metadata || {}
         var title = (metadata.title || "").toLowerCase()
-        var author = ""
-        if (metadata.authorName)
-            author = metadata.authorName.toLowerCase()
-        else {
-            var authorsArr = metadata.authors || []
-            author = authorsArr.length > 0 ? (authorsArr[0].name || "").toLowerCase() : ""
-        }
+        var author = BU.extractAuthorName(item).toLowerCase()
         if (title.indexOf(q) >= 0 || author.indexOf(q) >= 0) {
-            var itemIsEbook = !!(media.ebookFiles && media.ebookFiles.length > 0)
-                || !!(media.ebookFile)
-                || typeof media.ebookFormat === "string"
-            var sn = ""
-            if (metadata.seriesName)
-                sn = metadata.seriesName.replace(/\s*#[\w.,]+\s*$/, "")
-            else if (metadata.series) {
-                if (Array.isArray(metadata.series) && metadata.series.length > 0) {
-                    var se = metadata.series[0]
-                    if (typeof se === "object" && se)
-                        sn = (se.name || "").replace(/\s*#[\w.,]+\s*$/, "")
-                } else if (typeof metadata.series === "object" && metadata.series !== null) {
-                    sn = (metadata.series.name || metadata.series.Name || metadata.series.title || metadata.series.Title || "").replace(/\s*#[\w.,]+\s*$/, "")
-                }
-            }
+            var itemIsEbook = BU.isEbook(item)
+            var sn = BU.extractSeriesName(item)
+            var an = BU.extractAuthorName(item)
             var trkCount = itemIsEbook ? 1
                 : ((media.audioFiles || []).length || 1)
 
             books.push({
                 id: item.id,
                 name: metadata.title || item.id,
-                author: metadata.authorName
-                        || (metadata.authors && metadata.authors.length > 0
-                            ? metadata.authors[0].name || "" : ""),
+                author: an,
                 isEbook: itemIsEbook,
                 seriesName: sn,
                 trackCount: trkCount,

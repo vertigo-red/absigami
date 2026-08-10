@@ -25,13 +25,9 @@ QStringList MprisRoot::SupportedUriSchemes() const { return {}; }
 QStringList MprisRoot::SupportedMimeTypes() const { return {}; }
 
 void MprisRoot::Quit() {
-    auto *p = static_cast<MprisPlayer *>(parent());
-    emit p->quitRequested();
 }
 
 void MprisRoot::Raise() {
-    auto *p = static_cast<MprisPlayer *>(parent());
-    emit p->raiseRequested();
 }
 
 // ─── MprisPlayerInterface ──────────────────────────────────────────
@@ -220,20 +216,6 @@ void MprisPlayer::setCanPause(bool v) {
     if (m_canPause != v) {
         m_canPause = v;
         emit m_playerIface->canPauseChanged();
-    }
-}
-
-void MprisPlayer::setCanGoNext(bool v) {
-    if (m_canGoNext != v) {
-        m_canGoNext = v;
-        emit m_playerIface->canGoNextChanged();
-    }
-}
-
-void MprisPlayer::setCanGoPrevious(bool v) {
-    if (m_canGoPrevious != v) {
-        m_canGoPrevious = v;
-        emit m_playerIface->canGoPreviousChanged();
     }
 }
 

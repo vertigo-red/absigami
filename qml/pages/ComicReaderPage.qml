@@ -32,7 +32,6 @@ Item {
     }
 
     Item {
-        id: viewport
         anchors.fill: parent
         clip: true
 

@@ -7,7 +7,7 @@
 #include <QSizeF>
 
 PdfBookDocument::PdfBookDocument(QObject *parent)
-    : QObject(parent)
+    : BookDocumentBase(parent)
     , m_doc(new QPdfDocument(this)) {
     connect(m_doc, &QPdfDocument::pageCountChanged, this,
         [this](int pageCount) {
@@ -51,54 +51,16 @@ void PdfBookDocument::setViewportHeight(int height) {
     renderCurrent();
 }
 
-void PdfBookDocument::setCurrentPage(int page) {
-    const int p = qBound(0, page, qMax(0, m_pageCount - 1));
-    if (m_currentPage == p)
-        return;
-    m_currentPage = p;
-    emit currentPageChanged();
-    emit fractionChanged();
-    renderCurrent();
-}
-
-void PdfBookDocument::goToFraction(double fraction) {
-    fraction = qBound(0.0, fraction, 1.0);
-    if (m_pageCount <= 1) {
-        setCurrentPage(0);
-        return;
-    }
-    setCurrentPage(qRound(fraction * (m_pageCount - 1)));
-}
-
-void PdfBookDocument::next() {
-    setCurrentPage(m_currentPage + 1);
-}
-
-void PdfBookDocument::prev() {
-    setCurrentPage(m_currentPage - 1);
-}
-
-int PdfBookDocument::pageCount() const {
-    return m_pageCount;
-}
-
-int PdfBookDocument::currentPage() const {
-    return m_currentPage;
-}
-
-double PdfBookDocument::fraction() const {
-    if (m_pageCount <= 1)
-        return 0.0;
-    return static_cast<double>(m_currentPage)
-        / static_cast<double>(m_pageCount - 1);
-}
-
 QImage PdfBookDocument::image() const {
     return m_image;
 }
 
 QString PdfBookDocument::error() const {
     return m_error;
+}
+
+void PdfBookDocument::onPageChanged() {
+    renderCurrent();
 }
 
 void PdfBookDocument::renderCurrent() {

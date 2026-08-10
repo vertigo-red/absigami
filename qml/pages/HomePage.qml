@@ -121,7 +121,6 @@ Kirigami.Page {
         }
 
         Controls.ProgressBar {
-            id: loadingBar
             Layout.fillWidth: true
             indeterminate: true
             visible: page.isLoading
@@ -129,7 +128,6 @@ Kirigami.Page {
         }
 
         ColumnLayout {
-            id: searchLayout
             visible: searchVisible
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -208,34 +206,14 @@ Kirigami.Page {
 
                     Repeater {
                         model: searchSeriesModel
-                        delegate: Kirigami.AbstractCard {
-                            contentItem: ColumnLayout {
-                                Layout.leftMargin: Kirigami.Units.largeSpacing
-                                Layout.rightMargin: Kirigami.Units.largeSpacing
-                                spacing: Kirigami.Units.smallSpacing
-                                Controls.Label {
-                                    text: model.name || qsTr("(unnamed series)")
-                                    font.weight: Font.Bold
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                                Controls.Label {
-                                    text: qsTr("%n book(s)", "", model.count)
-                                    color: Kirigami.Theme.disabledTextColor
-                                    Layout.fillWidth: true
-                                }
-                            }
-                            onClicked: {
-                                var plItemIds = JSON.parse(model.itemIds || "[]")
-                                var books = []
-                                for (var i = 0; i < allItems.length; ++i) {
-                                    if (plItemIds.indexOf(allItems[i].id) >= 0
-                                            || allItems[i].id === model.id)
-                                        books.push(allItems[i])
-                                }
+                        delegate: CategoryCard {
+                            title: model.name
+                            subtitle: qsTr("%n book(s)", "", model.count)
+                            unnamedText: qsTr("(unnamed series)")
+                            onActivated: {
                                 pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
                                     filterName: model.name,
-                                    books: books,
+                                    books: booksByIds(JSON.parse(model.itemIds || "[]"), model.id),
                                     filterLibraryId: currentLibraryId
                                 })
                             }
@@ -254,39 +232,20 @@ Kirigami.Page {
 
                     Repeater {
                         model: searchPlaylistsModel
-                        delegate: Kirigami.AbstractCard {
-                            contentItem: ColumnLayout {
-                                Layout.leftMargin: Kirigami.Units.largeSpacing
-                                Layout.rightMargin: Kirigami.Units.largeSpacing
-                                spacing: Kirigami.Units.smallSpacing
-                                Controls.Label {
-                                    text: model.name || qsTr("(unnamed playlist)")
-                                    font.weight: Font.Bold
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                                Controls.Label {
-                                    text: qsTr("%n item(s)", "", model.count)
-                                    color: Kirigami.Theme.disabledTextColor
-                                    Layout.fillWidth: true
-                                }
-                            }
-                            onClicked: {
-                                var plItemIds = JSON.parse(model.itemIds || "[]")
-                                for (var i = 0; i < allItems.length; ++i) {
-                                    var item = allItems[i]
-                                    if (plItemIds.indexOf(item.id) >= 0
-                                            || item.id === model.id) {
-                                        var media = item.media || {}
-                                        var metadata = media.metadata || {}
-                                        pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
-                                            bookId: item.id,
-                                            libraryId: currentLibraryId,
-                                            bookName: metadata.title || item.id,
-                                            bookAuthor: metadata.authorName || ""
-                                        })
-                                        break
-                                    }
+                        delegate: CategoryCard {
+                            title: model.name
+                            subtitle: qsTr("%n item(s)", "", model.count)
+                            unnamedText: qsTr("(unnamed playlist)")
+                            onActivated: {
+                                var matches = booksByIds(JSON.parse(model.itemIds || "[]"), model.id)
+                                if (matches.length > 0) {
+                                    var item = matches[0]
+                                    pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
+                                        bookId: item.id,
+                                        libraryId: currentLibraryId,
+                                        bookName: (item.media || {}).metadata.title || item.id,
+                                        bookAuthor: U.extractAuthorName(item)
+                                    })
                                 }
                             }
                         }
@@ -305,7 +264,6 @@ Kirigami.Page {
                 anchors.fill: parent
 
                 ColumnLayout {
-                    id: inProgressColumn
                     Layout.fillWidth: true
                     Layout.fillHeight: true
 
@@ -323,21 +281,7 @@ Kirigami.Page {
                         model: inProgressBooksModel
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        delegate: BookCard {
-                            bookId: model.id
-                            bookName: model.name
-                            bookAuthor: model.author
-                            bookSeries: model.seriesName || ""
-                            isEbook: model.isEbook
-                            trackCount: model.trackCount || 0
-                            progressText: model.progressText || ""
-                            progressDuration: model.progressDuration || 0
-                            progressPages: model.progressPages || 0
-                            onClicked: pageStack.push(Qt.resolvedUrl("BookDetailPage.qml"), {
-                                bookId: model.id, libraryId: currentLibraryId,
-                                bookName: model.name, bookAuthor: model.author
-                            })
-                        }
+                        delegate: bookDelegate
                     }
 
                     Item { height: Kirigami.Units.largeSpacing; width: parent.width }
@@ -359,40 +303,16 @@ Kirigami.Page {
                         model: inProgressSeriesModel
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        delegate: Kirigami.AbstractCard {
-                            contentItem: ColumnLayout {
-                                Layout.leftMargin: Kirigami.Units.largeSpacing
-                                Layout.rightMargin: Kirigami.Units.largeSpacing
-                                spacing: Kirigami.Units.smallSpacing
-                                Controls.Label {
-                                    text: model.name || qsTr("(unnamed series)")
-                                    font.weight: Font.Bold
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
-                                Controls.Label {
-                                    text: qsTr("%1 / %2 books").arg(model.startedCount).arg(model.count)
-                                    color: Kirigami.Theme.disabledTextColor
-                                    Layout.fillWidth: true
-                                }
-                            }
-                            onClicked: {
-                                var entry = inProgressSeriesModel.get(index)
-                                var books = []
-                                for (var i = 0; i < allItems.length; ++i) {
-                                    var item = allItems[i]
-                                    var sn = U.extractSeriesName(item)
-                                    if (sn === entry.name)
-                                        books.push(item)
-                                }
-                                books.sort(U.seriesNumberCompare)
-                                var numbers = []
-                                for (var i = 0; i < books.length; ++i)
-                                    numbers.push(U.extractSeriesNumber(books[i]))
+                        delegate: CategoryCard {
+                            title: model.name
+                            subtitle: qsTr("%1 / %2 books").arg(model.startedCount).arg(model.count)
+                            unnamedText: qsTr("(unnamed series)")
+                            onActivated: {
+                                var res = seriesBooks(model.name)
                                 pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
-                                    filterName: entry.name,
-                                    books: books,
-                                    seriesNumbers: numbers
+                                    filterName: model.name,
+                                    books: res.books,
+                                    seriesNumbers: res.numbers
                                 })
                             }
                         }
@@ -422,40 +342,16 @@ Kirigami.Page {
             Kirigami.CardsListView {
                 clip: true
                 model: seriesModel
-                delegate: Kirigami.AbstractCard {
-                    contentItem: ColumnLayout {
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
-                        Layout.rightMargin: Kirigami.Units.largeSpacing
-                        spacing: Kirigami.Units.smallSpacing
-                        Controls.Label {
-                            text: model.name || qsTr("(unnamed series)")
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                        Controls.Label {
-                            text: qsTr("%n book(s)", "", model.count)
-                            color: Kirigami.Theme.disabledTextColor
-                            Layout.fillWidth: true
-                        }
-                    }
-                    onClicked: {
-                        var entry = seriesModel.get(index)
-                        var books = []
-                        for (var i = 0; i < allItems.length; ++i) {
-                            var item = allItems[i]
-                            var sn = U.extractSeriesName(item)
-                            if (sn === entry.name)
-                                books.push(item)
-                        }
-                        books.sort(U.seriesNumberCompare)
-                        var numbers = []
-                        for (var i = 0; i < books.length; ++i)
-                            numbers.push(U.extractSeriesNumber(books[i]))
+                delegate: CategoryCard {
+                    title: model.name
+                    subtitle: qsTr("%n book(s)", "", model.count)
+                    unnamedText: qsTr("(unnamed series)")
+                    onActivated: {
+                        var res = seriesBooks(model.name)
                         pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
-                            filterName: entry.name,
-                            books: books,
-                            seriesNumbers: numbers,
+                            filterName: model.name,
+                            books: res.books,
+                            seriesNumbers: res.numbers,
                             filterLibraryId: currentLibraryId
                         })
                     }
@@ -470,40 +366,14 @@ Kirigami.Page {
             Kirigami.CardsListView {
                 clip: true
                 model: authorModel
-                delegate: Kirigami.AbstractCard {
-                    contentItem: ColumnLayout {
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
-                        Layout.rightMargin: Kirigami.Units.largeSpacing
-                        spacing: Kirigami.Units.smallSpacing
-                        Controls.Label {
-                            text: model.name || qsTr("(unknown author)")
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                        Controls.Label {
-                            text: qsTr("%n book(s)", "", model.count)
-                            color: Kirigami.Theme.disabledTextColor
-                            Layout.fillWidth: true
-                        }
-                    }
-                    onClicked: {
-                        var entry = authorModel.get(index)
-                        var books = []
-                        for (var i = 0; i < allItems.length; ++i) {
-                            var item = allItems[i]
-                            var metadata = (item.media || {}).metadata || {}
-                            var an = metadata.authorName || ""
-                            if (!an) {
-                                var authors = metadata.authors || []
-                                an = authors.length > 0 ? authors[0].name || "" : ""
-                            }
-                            if (an === entry.name)
-                                books.push(item)
-                        }
+                delegate: CategoryCard {
+                    title: model.name
+                    subtitle: qsTr("%n book(s)", "", model.count)
+                    unnamedText: qsTr("(unknown author)")
+                    onActivated: {
                         pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
-                            filterName: entry.name,
-                            books: books,
+                            filterName: model.name,
+                            books: authorBooks(model.name),
                             filterLibraryId: currentLibraryId
                         })
                     }
@@ -518,34 +388,14 @@ Kirigami.Page {
             Kirigami.CardsListView {
                 clip: true
                 model: collectionsModel
-                delegate: Kirigami.AbstractCard {
-                    contentItem: ColumnLayout {
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
-                        Layout.rightMargin: Kirigami.Units.largeSpacing
-                        spacing: Kirigami.Units.smallSpacing
-                        Controls.Label {
-                            text: model.name || qsTr("(unnamed collection)")
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                        Controls.Label {
-                            text: qsTr("%n book(s)", "", model.bookCount)
-                            color: Kirigami.Theme.disabledTextColor
-                            Layout.fillWidth: true
-                        }
-                    }
-                    onClicked: {
-                        var coll = collectionsModel.get(index)
-                        var ids = JSON.parse(coll.bookIds || "[]")
-                        var books = []
-                        for (var i = 0; i < allItems.length; ++i) {
-                            if (ids.indexOf(allItems[i].id) >= 0)
-                                books.push(allItems[i])
-                        }
+                delegate: CategoryCard {
+                    title: model.name
+                    subtitle: qsTr("%n book(s)", "", model.bookCount)
+                    unnamedText: qsTr("(unnamed collection)")
+                    onActivated: {
                         pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
-                            filterName: coll.name,
-                            books: books,
+                            filterName: model.name,
+                            books: booksByIds(JSON.parse(model.bookIds || "[]")),
                             filterLibraryId: currentLibraryId
                         })
                     }
@@ -560,35 +410,14 @@ Kirigami.Page {
             Kirigami.CardsListView {
                 clip: true
                 model: playlistModel
-                delegate: Kirigami.AbstractCard {
-                    contentItem: ColumnLayout {
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
-                        Layout.rightMargin: Kirigami.Units.largeSpacing
-                        spacing: Kirigami.Units.smallSpacing
-                        Controls.Label {
-                            text: model.name || qsTr("(unnamed playlist)")
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                        Controls.Label {
-                            text: qsTr("%n item(s)", "", model.count)
-                            color: Kirigami.Theme.disabledTextColor
-                            Layout.fillWidth: true
-                        }
-                    }
-                    onClicked: {
-                        var pl = playlistModel.get(index)
-                        var plItemIds = JSON.parse(pl.itemIds || "[]")
-                        var books = []
-                        for (var i = 0; i < allItems.length; ++i) {
-                            if (plItemIds.indexOf(allItems[i].id) >= 0
-                                    || allItems[i].id === pl.id)
-                                books.push(allItems[i])
-                        }
+                delegate: CategoryCard {
+                    title: model.name
+                    subtitle: qsTr("%n item(s)", "", model.count)
+                    unnamedText: qsTr("(unnamed playlist)")
+                    onActivated: {
                         pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
-                            filterName: pl.name,
-                            books: books,
+                            filterName: model.name,
+                            books: booksByIds(JSON.parse(model.itemIds || "[]"), model.id),
                             filterLibraryId: currentLibraryId
                         })
                     }
@@ -602,36 +431,14 @@ Kirigami.Page {
             Kirigami.CardsListView {
                 clip: true
                 model: narratorModel
-                delegate: Kirigami.AbstractCard {
-                    contentItem: ColumnLayout {
-                        Layout.leftMargin: Kirigami.Units.largeSpacing
-                        Layout.rightMargin: Kirigami.Units.largeSpacing
-                        spacing: Kirigami.Units.smallSpacing
-                        Controls.Label {
-                            text: model.name || qsTr("(unknown narrator)")
-                            font.weight: Font.Bold
-                            elide: Text.ElideRight
-                            Layout.fillWidth: true
-                        }
-                        Controls.Label {
-                            text: qsTr("%n book(s)", "", model.count)
-                            color: Kirigami.Theme.disabledTextColor
-                            Layout.fillWidth: true
-                        }
-                    }
-                    onClicked: {
-                        var entry = narratorModel.get(index)
-                        var books = []
-                        for (var i = 0; i < allItems.length; ++i) {
-                            var item = allItems[i]
-                            var metadata = (item.media || {}).metadata || {}
-                            var nn = metadata.narratorName || ""
-                            if (nn === entry.name)
-                                books.push(item)
-                        }
+                delegate: CategoryCard {
+                    title: model.name
+                    subtitle: qsTr("%n book(s)", "", model.count)
+                    unnamedText: qsTr("(unknown narrator)")
+                    onActivated: {
                         pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
-                            filterName: entry.name,
-                            books: books,
+                            filterName: model.name,
+                            books: narratorBooks(model.name),
                             filterLibraryId: currentLibraryId
                         })
                     }
@@ -729,12 +536,7 @@ Kirigami.Page {
             console.warn("API error:", msg)
         }
         function onUserProgressData(progressList) {
-            progressMap = {}
-            for (var i = 0; i < progressList.length; ++i) {
-                var p = progressList[i]
-                if (p.libraryItemId)
-                    progressMap[p.libraryItemId] = p
-            }
+            progressMap = Models.buildProgressMap(progressList)
             rebuildTimer.start()
         }
         function onPersonalizedFetched(categories) {
@@ -797,6 +599,49 @@ Kirigami.Page {
         Api.fetchPlaylists()
         Api.fetchCollections(currentLibraryId)
         Api.fetchPersonalized(currentLibraryId)
+    }
+
+    function seriesBooks(name) {
+        var books = []
+        for (var i = 0; i < allItems.length; ++i) {
+            var item = allItems[i]
+            if (U.extractSeriesName(item) === name)
+                books.push(item)
+        }
+        books.sort(U.seriesNumberCompare)
+        var numbers = []
+        for (var i = 0; i < books.length; ++i)
+            numbers.push(U.extractSeriesNumber(books[i]))
+        return { books: books, numbers: numbers }
+    }
+
+    function authorBooks(name) {
+        var books = []
+        for (var i = 0; i < allItems.length; ++i) {
+            var item = allItems[i]
+            if (U.extractAuthorName(item) === name)
+                books.push(item)
+        }
+        return books
+    }
+
+    function narratorBooks(name) {
+        var books = []
+        for (var i = 0; i < allItems.length; ++i) {
+            var item = allItems[i]
+            if (((item.media || {}).metadata || {}).narratorName === name)
+                books.push(item)
+        }
+        return books
+    }
+
+    function booksByIds(ids, extraId) {
+        var books = []
+        for (var i = 0; i < allItems.length; ++i) {
+            if (ids.indexOf(allItems[i].id) >= 0 || allItems[i].id === extraId)
+                books.push(allItems[i])
+        }
+        return books
     }
 
     function doSearch(query) {

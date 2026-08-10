@@ -32,8 +32,6 @@ class AudiobookshelfApi : public QObject {
     QString username() const { return m_username; }
 
     Q_INVOKABLE void setServerUrl(const QString &url);
-    Q_INVOKABLE void setToken(const QString &token);
-    Q_INVOKABLE void setRefreshToken(const QString &token);
 
     Q_PROPERTY(QObject* playerEngine READ playerEngine
                WRITE setPlayerEngine NOTIFY playerEngineChanged)
@@ -104,8 +102,6 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId, int trackIndex) const;
     Q_INVOKABLE QString localTrackUrl(
         const QString &itemId, int trackIndex) const;
-    Q_INVOKABLE QString localEbookFileUrl(
-        const QString &itemId, int fileIndex) const;
     Q_INVOKABLE double itemCacheProgress(
         const QString &itemId) const;
     Q_INVOKABLE void removeCachedItem(
@@ -194,7 +190,6 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId, int trackIndex,
         const QString &error);
     void downloadQueueProgressChanged();
-    void downloadQueueFinished();
     void downloadSpeedChanged();
 
     // Ebook reader signals
@@ -208,7 +203,6 @@ class AudiobookshelfApi : public QObject {
         const QString &hostname, const QString &errorMessage);
 
     // OIDC login signals
-    void oidcLoginUrlReady(const QString &authUrl);
     void oidcLoginFailed(const QString &message);
     void oidcLoginStateChanged();
 
@@ -238,6 +232,14 @@ class AudiobookshelfApi : public QObject {
         std::function<void(const QJsonDocument &)> onSuccess,
         std::function<void(const QString &)> onError
             = nullptr);
+
+    bool emitCached(const QString &path,
+        std::function<void(const QJsonDocument &)> onCached);
+    void emitLibraries(const QJsonDocument &doc);
+    void emitLibraryItems(const QJsonDocument &doc);
+    void emitPlaylists(const QJsonDocument &doc);
+    void emitCollections(const QJsonDocument &doc);
+    void emitItem(const QString &itemId, const QJsonDocument &doc);
 
     QVariantList jsonArrayToVariantList(
         const QJsonArray &arr) const;

@@ -4,6 +4,7 @@
 
 #include <QLocalServer>
 #include <QLocalSocket>
+#include <QStandardPaths>
 #include <QUrl>
 
 static QString normalizedCallbackUrl(const QString &input) {

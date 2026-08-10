@@ -5,7 +5,6 @@ import org.kde.kirigami as Kirigami
 import "../js/BookUtils.js" as U
 
 Kirigami.ScrollablePage {
-    id: page
     title: bookName || qsTr("Book")
 
     property string bookId: ""
@@ -209,7 +208,6 @@ Kirigami.ScrollablePage {
                         visible: bookId !== ""
 
                         Controls.Button {
-                            id: cacheButton
                             text: {
                                 if (isCaching) return qsTr("Downloading...")
                                 if (cacheProgress >= 1.0) return qsTr("Remove cache")

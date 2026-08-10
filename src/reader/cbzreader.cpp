@@ -2,18 +2,16 @@
 
 #include "cbzreader.h"
 
-#include <KArchiveEntry>
 #include <KZip>
 
 #include <QCollator>
-#include <QDir>
 #include <QFileInfo>
 
 #include <algorithm>
 #include <memory>
 
 CbzReader::CbzReader(QObject *parent)
-    : QObject(parent) {
+    : BookDocumentBase(parent) {
 }
 
 CbzReader::~CbzReader() = default;
@@ -28,7 +26,7 @@ void CbzReader::setSource(const QString &path) {
 
 void CbzReader::load() {
     m_entries.clear();
-    m_count = 0;
+    m_pageCount = 0;
     m_currentPage = 0;
     m_zip = std::make_unique<KZip>(m_source);
     if (!m_zip->open(QIODevice::ReadOnly)) {
@@ -57,50 +55,13 @@ void CbzReader::load() {
     QCollator collator;
     collator.setNumericMode(true);
     std::sort(m_entries.begin(), m_entries.end(), collator);
-    m_count = m_entries.size();
+    m_pageCount = m_entries.size();
     emit loaded();
     emit currentPageChanged();
 }
 
-void CbzReader::setCurrentPage(int page) {
-    const int p = qBound(0, page, qMax(0, m_count - 1));
-    if (m_currentPage == p)
-        return;
-    m_currentPage = p;
-    emit currentPageChanged();
-    emit fractionChanged();
-}
-
-void CbzReader::goToFraction(double fraction) {
-    fraction = qBound(0.0, fraction, 1.0);
-    if (m_count <= 1) {
-        setCurrentPage(0);
-        return;
-    }
-    setCurrentPage(qRound(fraction * (m_count - 1)));
-}
-
-void CbzReader::next() {
-    setCurrentPage(m_currentPage + 1);
-}
-
-void CbzReader::prev() {
-    setCurrentPage(m_currentPage - 1);
-}
-
 int CbzReader::count() const {
-    return m_count;
-}
-
-int CbzReader::currentPage() const {
-    return m_currentPage;
-}
-
-double CbzReader::fraction() const {
-    if (m_count <= 1)
-        return 0.0;
-    return static_cast<double>(m_currentPage)
-        / static_cast<double>(m_count - 1);
+    return m_pageCount;
 }
 
 QImage CbzReader::image() const {

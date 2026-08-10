@@ -14,8 +14,7 @@ class Settings : public QObject {
                WRITE setServerUrl NOTIFY serverUrlChanged)
     Q_PROPERTY(QString username READ username
                WRITE setUsername NOTIFY usernameChanged)
-    Q_PROPERTY(QString webPath READ webPath
-               WRITE setWebPath NOTIFY webPathChanged)
+    Q_PROPERTY(QString webPath READ webPath)
     Q_PROPERTY(int syncInterval READ syncInterval
                WRITE setSyncInterval NOTIFY syncIntervalChanged)
     Q_PROPERTY(int progressInterval READ progressInterval
@@ -44,7 +43,6 @@ class Settings : public QObject {
     QString username() const;
     void setUsername(const QString &username);
     QString webPath() const;
-    void setWebPath(const QString &path);
 
     // General & Player — manual save
     int syncInterval() const;
@@ -112,7 +110,6 @@ class Settings : public QObject {
  signals:
     void serverUrlChanged();
     void usernameChanged();
-    void webPathChanged();
     void syncIntervalChanged();
     void progressIntervalChanged();
     void playerLockedChanged();
@@ -127,6 +124,15 @@ class Settings : public QObject {
     QVariant loadValue(const QString &key,
                        const QVariant &defaultValue) const;
     void removeValue(const QString &key);
+
+    template <typename T>
+    T storedValue(const QString &key, const T &def) const;
+    template <typename T>
+    void storeValue(const QString &key, const T &value);
+    template <typename T, typename Notify>
+    void resetStoredValue(const QString &key, T &member, const T &def,
+                          Notify &&notify);
+
     void loadSslPins();
     void saveSslPins();
 

@@ -25,7 +25,6 @@ RowLayout {
     }
 
     Controls.Slider {
-        id: progressSlider
         Layout.fillWidth: true
         from: 0.0
         to: 1.0

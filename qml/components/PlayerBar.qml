@@ -38,54 +38,19 @@ Controls.Control {
             visible: text !== ""
         }
 
-        Controls.Slider {
+        ProgressSlider {
             id: bookSlider
             from: 0; to: player.bookDuration > 0 ? player.bookDuration : 1
             value: player.bookPosition
             enabled: false
-            Layout.fillWidth: true
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            Layout.rightMargin: Kirigami.Units.largeSpacing
-            implicitHeight: 8
-
-            background: Rectangle {
-                height: 3
-                color: Kirigami.Theme.disabledTextColor
-                radius: 2
-                anchors.verticalCenter: parent.verticalCenter
-                Rectangle {
-                    width: parent.width * (bookSlider.visualPosition)
-                    height: parent.height
-                    color: Kirigami.Theme.highlightColor
-                    radius: 2
-                }
-            }
         }
 
-        Controls.Slider {
+        ProgressSlider {
             id: chapterSlider
             from: 0; to: player.duration || 1
             value: player.position
             enabled: player.seekable && !root.playerLocked
-            Layout.fillWidth: true
-            Layout.leftMargin: Kirigami.Units.largeSpacing
-            Layout.rightMargin: Kirigami.Units.largeSpacing
-            implicitHeight: 8
-
             onMoved: player.seek(value)
-
-            background: Rectangle {
-                height: 3
-                color: Kirigami.Theme.disabledTextColor
-                radius: 2
-                anchors.verticalCenter: parent.verticalCenter
-                Rectangle {
-                    width: parent.width * (chapterSlider.visualPosition)
-                    height: parent.height
-                    color: Kirigami.Theme.highlightColor
-                    radius: 2
-                }
-            }
         }
 
         RowLayout {

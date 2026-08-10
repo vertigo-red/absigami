@@ -142,6 +142,3 @@ void IdleDetector::onResume() {
 void IdleDetector::scheduleWatchdog() {
     m_watchdogId = KIdleTime::instance()->addIdleTimeout(2000);
 }
-
-void IdleDetector::poll() {
-}

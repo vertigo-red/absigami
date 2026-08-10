@@ -12,11 +12,6 @@ Kirigami.OverlaySheet {
 
     title: qsTr("SSL Certificate Error")
 
-    onVisibleChanged: {
-        if (visible)
-            hostLabel.text = serverHostname
-    }
-
     ColumnLayout {
         anchors.left: parent.left
         anchors.right: parent.right

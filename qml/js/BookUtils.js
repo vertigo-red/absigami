@@ -94,3 +94,40 @@ function formatDuration(secs) {
 function formatDurationMs(ms) {
     return formatDuration(ms / 1000)
 }
+
+function progressFraction(p, ebook) {
+    if (ebook) {
+        if (p.currentPage !== undefined && p.totalPages)
+            return p.currentPage / p.totalPages
+        if (p.ebookProgress > 0)
+            return p.ebookProgress
+        if (p.progress > 0)
+            return p.progress
+        return p.currentTime || 0
+    }
+    return p.progress || (p.currentTime / (p.duration || 1)) || 0
+}
+
+function progressInfo(item, progressMap) {
+    var p = progressMap && progressMap[item.id]
+    if (!p)
+        p = item.userMediaProgress
+    if (!p)
+        p = ((item.media || {}).progress || {})
+    var media = item.media || {}
+    if (isEbook(item)) {
+        var fraction = progressFraction(p, true)
+        return {
+            progressDuration: 1,
+            progressPages: 100,
+            progressText: Math.round(fraction * 100) + "%"
+        }
+    }
+    var current = p.currentTime || 0
+    var duration = p.duration || media.duration || 0
+    return {
+        progressDuration: duration,
+        progressPages: 0,
+        progressText: formatDuration(current) + " / " + formatDuration(duration)
+    }
+}

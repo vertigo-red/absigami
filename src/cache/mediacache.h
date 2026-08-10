@@ -8,7 +8,6 @@
 #include <QNetworkReply>
 #include <QObject>
 #include <QSet>
-#include <QSslError>
 #include <QTimer>
 
 class Settings;
@@ -57,7 +56,6 @@ class MediaCache : public QObject {
         const QString &itemId, int trackIndex,
         const QString &error);
     void downloadQueueProgressChanged();
-    void downloadQueueFinished();
     void downloadSpeedChanged();
 
  private:

@@ -1,29 +1,12 @@
 // Copyright 2026 Markov Dmitry Mikhailovich
 
 #include "xhtmltohtml.h"
+#include "htmlutils.h"
 
 #include <QSet>
 #include <QXmlStreamReader>
 
 namespace {
-
-QString attrLocal(const QXmlStreamAttributes &attrs,
-                  const QString &name) {
-    for (const auto &attr : attrs) {
-        if (attr.name() == name)
-            return attr.value().toString();
-    }
-    return {};
-}
-
-QString escapeAttr(const QString &value) {
-    QString out = value;
-    out.replace(QLatin1Char('&'), QStringLiteral("&amp;"));
-    out.replace(QLatin1Char('"'), QStringLiteral("&quot;"));
-    out.replace(QLatin1Char('<'), QStringLiteral("&lt;"));
-    out.replace(QLatin1Char('>'), QStringLiteral("&gt;"));
-    return out;
-}
 
 const QSet<QString> &allowedTags() {
     static const QSet<QString> tags = {

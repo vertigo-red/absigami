@@ -2,6 +2,7 @@
 
 #include "mediacache.h"
 #include "settings.h"
+#include "sslfingerprint.h"
 
 #include <QDir>
 #include <QFile>
@@ -16,9 +17,7 @@
 #include <algorithm>
 
 MediaCache::MediaCache(QObject *parent) : QObject(parent) {
-    QDir dir(cacheBasePath());
-    if (!dir.exists())
-        dir.mkpath(QStringLiteral("."));
+    QDir().mkpath(cacheBasePath());
 
     loadManifest();
 
@@ -266,8 +265,6 @@ void MediaCache::removeItem(const QString &itemId) {
     saveManifest();
     recalculateTotalSize();
     emit downloadQueueProgressChanged();
-    if (m_activeDownloadItems.isEmpty())
-        emit downloadQueueFinished();
 }
 
 void MediaCache::clearCache() {
@@ -285,8 +282,7 @@ void MediaCache::clearCache() {
     QDir dir(cacheBasePath());
     if (dir.exists())
         dir.removeRecursively();
-    if (!dir.exists())
-        dir.mkpath(QStringLiteral("."));
+    QDir().mkpath(cacheBasePath());
 
     m_manifest.clear();
 
@@ -415,9 +411,7 @@ void MediaCache::downloadNextTrack() {
         PendingDownload next = m_downloadQueue.takeFirst();
 
         QString path = trackFilePath(next.itemId, next.trackIndex);
-        QDir dir(itemDirPath(next.itemId));
-        if (!dir.exists())
-            dir.mkpath(QStringLiteral("."));
+        QDir().mkpath(itemDirPath(next.itemId));
 
         auto *file = new QFile(path, this);
         if (!file->open(QIODevice::WriteOnly)) {
@@ -455,10 +449,8 @@ void MediaCache::downloadNextTrack() {
             bool canTrust = m_trustedHosts.contains(hostname);
             if (!canTrust && m_settings) {
                 for (const auto &e : errors) {
-                    QString fp = QString::fromLatin1(
-                        e.certificate().digest(
-                            QCryptographicHash::Sha256).toHex());
-                    if (m_settings->isSslPinned(hostname, fp)) {
+                    if (m_settings->isSslPinned(hostname,
+                            certFingerprint(e))) {
                         canTrust = true;
                         break;
                     }
@@ -527,8 +519,6 @@ void MediaCache::downloadNextTrack() {
                 }
 
                 emit downloadQueueProgressChanged();
-                if (m_activeDownloadItems.isEmpty())
-                    emit downloadQueueFinished();
 
                 downloadNextTrack();
             });

@@ -148,7 +148,6 @@ Kirigami.ScrollablePage {
         }
 
         Controls.Button {
-            id: ssoBtn
             text: qsTr("Login with SSO")
             icon.name: "network-connect"
             visible: oidcEnabled && serverVerified

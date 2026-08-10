@@ -12,8 +12,7 @@ JsonCache::JsonCache(QObject *parent) : QObject(parent) {
     QString basePath = QStandardPaths::writableLocation(
         QStandardPaths::CacheLocation);
     m_cacheDir = QDir(basePath + QStringLiteral("/json"));
-    if (!m_cacheDir.exists())
-        m_cacheDir.mkpath(QStringLiteral("."));
+    QDir().mkpath(m_cacheDir.absolutePath());
 }
 
 QString JsonCache::sanitizeKey(const QString &key) const {
@@ -45,5 +44,5 @@ QJsonDocument JsonCache::load(const QString &key) const {
 
 void JsonCache::clear() {
     m_cacheDir.removeRecursively();
-    m_cacheDir.mkpath(QStringLiteral("."));
+    QDir().mkpath(m_cacheDir.absolutePath());
 }

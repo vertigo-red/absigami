@@ -65,7 +65,6 @@ Kirigami.Page {
             Layout.fillHeight: true
 
             StackLayout {
-                id: stack
                 anchors.fill: parent
                 currentIndex: activeReader === pdfReader ? 1
                     : (activeReader === comicReader ? 2 : 0)

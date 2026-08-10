@@ -2,6 +2,7 @@
 
 #include "textbookdocument.h"
 
+#include "htmlutils.h"
 #include "xhtmltohtml.h"
 
 #include <KArchiveDirectory>
@@ -54,24 +55,6 @@ const KArchiveEntry *findEntry(const KArchiveDirectory *dir,
     if (normalized.isEmpty())
         return nullptr;
     return dir->entry(normalized);
-}
-
-QString escapeAttr(const QString &value) {
-    QString out = value;
-    out.replace(QLatin1Char('&'), QStringLiteral("&amp;"));
-    out.replace(QLatin1Char('"'), QStringLiteral("&quot;"));
-    out.replace(QLatin1Char('<'), QStringLiteral("&lt;"));
-    out.replace(QLatin1Char('>'), QStringLiteral("&gt;"));
-    return out;
-}
-
-QString localAttr(const QXmlStreamAttributes &attrs,
-                  const QString &name) {
-    for (const auto &attr : attrs) {
-        if (attr.name() == name)
-            return attr.value().toString();
-    }
-    return {};
 }
 
 QString defaultCss() {
@@ -154,7 +137,7 @@ void fb2Node(QXmlStreamReader &reader,
         close = QStringLiteral("</%1>").arg(tag);
     } else if (tag == QLatin1String("a")) {
         open = QStringLiteral("<a href=\"%1\">").arg(
-            escapeAttr(localAttr(reader.attributes(),
+            escapeAttr(attrLocal(reader.attributes(),
                                  QStringLiteral("href"))));
         close = QStringLiteral("</a>");
     } else if (tag == QLatin1String("text-author")
@@ -163,7 +146,7 @@ void fb2Node(QXmlStreamReader &reader,
         close = QStringLiteral("</div>");
     } else if (tag == QLatin1String("image")) {
         const QString url = imgResolver(
-            localAttr(reader.attributes(), QStringLiteral("href")));
+            attrLocal(reader.attributes(), QStringLiteral("href")));
         if (!url.isEmpty())
             out += QStringLiteral("<img src=\"%1\"/>").arg(escapeAttr(url));
         while (reader.readNext() != QXmlStreamReader::EndElement) {
@@ -205,7 +188,7 @@ void fb2Node(QXmlStreamReader &reader,
 }  // namespace
 
 TextBookDocument::TextBookDocument(QObject *parent)
-    : QObject(parent)
+    : BookDocumentBase(parent)
     , m_doc(new QTextDocument(this)) {
     m_doc->setDefaultFont(QFont(QStringLiteral("Sans Serif"), m_fontSize));
 }
@@ -264,25 +247,6 @@ void TextBookDocument::setViewportHeight(int height) {
     relayout();
 }
 
-void TextBookDocument::setCurrentPage(int page) {
-    const int p = qBound(0, page, qMax(0, m_pageCount - 1));
-    if (m_currentPage == p)
-        return;
-    m_currentPage = p;
-    emit currentPageChanged();
-    emit fractionChanged();
-    emit imageChanged();
-}
-
-void TextBookDocument::goToFraction(double fraction) {
-    fraction = qBound(0.0, fraction, 1.0);
-    if (m_pageCount <= 1) {
-        setCurrentPage(0);
-        return;
-    }
-    setCurrentPage(qRound(fraction * (m_pageCount - 1)));
-}
-
 void TextBookDocument::setFontSize(qreal size) {
     size = qBound(6.0, size, 48.0);
     if (qFuzzyCompare(m_fontSize, size))
@@ -304,14 +268,6 @@ void TextBookDocument::setPageTheme(int theme) {
     m_pageTheme = theme;
     emit pageThemeChanged();
     emit imageChanged();
-}
-
-void TextBookDocument::next() {
-    setCurrentPage(m_currentPage + 1);
-}
-
-void TextBookDocument::prev() {
-    setCurrentPage(m_currentPage - 1);
 }
 
 QImage TextBookDocument::renderPage(int page) const {
@@ -342,21 +298,6 @@ QImage TextBookDocument::renderPage(int page) const {
     return image;
 }
 
-int TextBookDocument::pageCount() const {
-    return m_pageCount;
-}
-
-int TextBookDocument::currentPage() const {
-    return m_currentPage;
-}
-
-double TextBookDocument::fraction() const {
-    if (m_pageCount <= 1)
-        return 0.0;
-    return static_cast<double>(m_currentPage)
-        / static_cast<double>(m_pageCount - 1);
-}
-
 qreal TextBookDocument::fontSize() const {
     return m_fontSize;
 }
@@ -371,6 +312,10 @@ bool TextBookDocument::isReady() const {
 
 QString TextBookDocument::error() const {
     return m_error;
+}
+
+void TextBookDocument::onPageChanged() {
+    emit imageChanged();
 }
 
 void TextBookDocument::relayout() {

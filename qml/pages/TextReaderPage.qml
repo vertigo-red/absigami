@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls 2.15 as Controls
-import QtQuick.Layouts
 import abs.reader
 import org.kde.kirigami as Kirigami
 

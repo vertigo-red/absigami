@@ -4,7 +4,6 @@
 
 #include <QObject>
 #include <QLockFile>
-#include <QStandardPaths>
 #include <QStringList>
 
 QString findCallbackUrl(const QStringList &arguments);

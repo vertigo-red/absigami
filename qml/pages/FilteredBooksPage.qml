@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls 2.15 as Controls
-import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../components"
 import "../js/BookUtils.js" as U
@@ -50,30 +49,7 @@ Kirigami.ScrollablePage {
             var isEbook = U.isEbook(item)
             var trkCount = isEbook ? 1
                 : ((media.audioFiles || []).length || 1)
-            var p = item.userMediaProgress || {}
-            var pc = 0
-            var pd = 0
-            var progressCurrentPage = 0
-            var progressTotalPages = 0
-            var progressText = ""
-            if (isEbook) {
-                var fraction
-                if (p.currentPage !== undefined && p.totalPages)
-                    fraction = p.currentPage / p.totalPages
-                else if (p.ebookProgress > 0)
-                    fraction = p.ebookProgress
-                else if (p.progress > 0)
-                    fraction = p.progress
-                else
-                    fraction = p.currentTime || 0
-                progressCurrentPage = Math.round(fraction * 100)
-                progressTotalPages = 100
-                progressText = Math.round(fraction * 100) + "%"
-            } else {
-                pc = p.currentTime || 0
-                pd = p.duration || media.duration || 0
-                progressText = U.formatDuration(pc) + " / " + U.formatDuration(pd)
-            }
+            var pi = U.progressInfo(item)
             filteredModel.append({
                 id: item.id,
                 name: metadata.title || item.id,
@@ -81,12 +57,9 @@ Kirigami.ScrollablePage {
                 number: seriesNumbers.length > i ? seriesNumbers[i] : "",
                 isEbook: isEbook,
                 trackCount: trkCount,
-                progressCurrent: pc,
-                progressDuration: pd,
-                progressCurrentPage: progressCurrentPage,
-                progressTotalPages: progressTotalPages,
-                progressPages: progressTotalPages || 0,
-                progressText: progressText
+                progressDuration: pi.progressDuration,
+                progressPages: pi.progressPages,
+                progressText: pi.progressText
             })
         }
     }
