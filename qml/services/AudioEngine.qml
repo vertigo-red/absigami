@@ -26,6 +26,11 @@ Item {
     property double sleepTimerRemaining: 0
     property bool _pausedByIdle: false
 
+    property double _pendingSwitchPos: -1
+    property int _pendingSwitchTrack: -1
+    property bool _pendingSwitchResume: false
+    property int _pendingSwitchAttempts: 0
+
     Component.onCompleted: IdleDetector.trackActivity = sleepTimerTrackActivity
 
     function _updateIdleDetector() {
@@ -65,6 +70,7 @@ Item {
             Api.syncSession(bookPosition / 1000, bookDuration / 1000)
         }
         Api.closeSession()
+        _cancelPendingSwitch()
         player.stop()
         player.source = ""
         currentBookId = ""
@@ -93,7 +99,32 @@ Item {
             Api.updateProgress(currentBookId, bookPosition / 1000, bookDuration / 1000, -1)
     }
 
+    function switchToLocalIfAvailable() {
+        if (!currentBookId) return
+        if (_pendingSwitchPos >= 0) return
+        var src = String(player.source)
+        if (src.indexOf("file:") === 0) return
+        var local = Api.localTrackUrl(currentBookId, currentTrackIndex)
+        if (!local) return
+        _pendingSwitchPos = player.position
+        _pendingSwitchTrack = currentTrackIndex
+        _pendingSwitchResume = player.playing
+        _pendingSwitchAttempts = 0
+        player.source = local
+        if (_pendingSwitchResume) player.play()
+        localSwitchTimer.start()
+    }
+
+    function _cancelPendingSwitch() {
+        _pendingSwitchPos = -1
+        _pendingSwitchTrack = -1
+        _pendingSwitchResume = false
+        _pendingSwitchAttempts = 0
+        localSwitchTimer.stop()
+    }
+
     function setBookInfo(title, trackIndex, durations) {
+        _cancelPendingSwitch()
         currentTitle = title
         currentTrackIndex = trackIndex
         trackDurations = durations
@@ -152,6 +183,7 @@ Item {
         repeat: true
         running: player.playing && root.bookDuration > 0
         onTriggered: {
+            if (root._pendingSwitchPos >= 0) return
             var cum = 0
             for (var i = 0; i < root.currentTrackIndex; ++i)
                 cum += (root.trackDurations[i] || 0)
@@ -194,6 +226,45 @@ Item {
         running: false
         onTriggered: {
             root.stopPlayback()
+        }
+    }
+
+    Timer {
+        id: localSwitchTimer
+        interval: 100
+        repeat: true
+        running: false
+        onTriggered: {
+            if (root._pendingSwitchPos < 0) {
+                stop()
+                return
+            }
+            if (root._pendingSwitchTrack !== root.currentTrackIndex) {
+                root._cancelPendingSwitch()
+                return
+            }
+            if (player.position >= root._pendingSwitchPos - 500) {
+                stop()
+                root._pendingSwitchPos = -1
+                root._pendingSwitchTrack = -1
+                root._pendingSwitchResume = false
+                root._pendingSwitchAttempts = 0
+                return
+            }
+            if (++root._pendingSwitchAttempts > 100) {
+                root._cancelPendingSwitch()
+                return
+            }
+            if (!player.seekable) return
+            root.seek(root._pendingSwitchPos)
+        }
+    }
+
+    Connections {
+        target: Api
+        function onMediaCacheTrackCached(itemId, trackIndex) {
+            if (root.currentBookId === itemId && trackIndex === root.currentTrackIndex)
+                root.switchToLocalIfAvailable()
         }
     }
 
