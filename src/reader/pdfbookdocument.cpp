@@ -2,6 +2,8 @@
 
 #include "pdfbookdocument.h"
 
+#include "themeutils.h"
+
 #include <QPdfDocument>
 
 #include <QSizeF>
@@ -51,6 +53,15 @@ void PdfBookDocument::setViewportHeight(int height) {
     renderCurrent();
 }
 
+void PdfBookDocument::setPageTheme(int theme) {
+    theme = qBound(0, theme, 2);
+    if (m_pageTheme == theme)
+        return;
+    m_pageTheme = theme;
+    emit pageThemeChanged();
+    renderCurrent();
+}
+
 QImage PdfBookDocument::image() const {
     return m_image;
 }
@@ -84,8 +95,9 @@ void PdfBookDocument::renderCurrent() {
     const QImage rendered = m_doc->render(
         m_currentPage, imageSize,
         QPdfDocumentRenderOptions());
-    if (rendered == m_image)
+    const QImage themed = applyPageTheme(rendered, m_pageTheme);
+    if (themed == m_image)
         return;
-    m_image = rendered;
+    m_image = themed;
     emit imageChanged();
 }

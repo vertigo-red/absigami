@@ -29,6 +29,7 @@ Item {
     CbzReader {
         id: comic
         source: root.source
+        pageTheme: AppSettings.readerPageTheme
     }
 
     Item {

@@ -31,6 +31,7 @@ Item {
         source: root.source
         viewportWidth: viewport.width
         viewportHeight: viewport.height
+        pageTheme: AppSettings.readerPageTheme
     }
 
     Item {

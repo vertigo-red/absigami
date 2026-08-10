@@ -2,6 +2,8 @@
 
 #include "cbzreader.h"
 
+#include "themeutils.h"
+
 #include <KZip>
 
 #include <QCollator>
@@ -64,11 +66,21 @@ int CbzReader::count() const {
     return m_pageCount;
 }
 
+void CbzReader::setPageTheme(int theme) {
+    theme = qBound(0, theme, 2);
+    if (m_pageTheme == theme)
+        return;
+    m_pageTheme = theme;
+    emit pageThemeChanged();
+    emit currentPageChanged();
+}
+
 QImage CbzReader::image() const {
     if (m_entries.isEmpty())
         return {};
     const auto *file = m_zip->directory()->file(m_entries.at(m_currentPage));
     if (!file)
         return {};
-    return QImage::fromData(file->data());
+    return applyPageTheme(
+        QImage::fromData(file->data()), m_pageTheme);
 }
