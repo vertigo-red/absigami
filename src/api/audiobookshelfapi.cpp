@@ -34,6 +34,28 @@
 #include "settings.h"
 #include "sslfingerprint.h"
 
+static QStringList extractEbookInos(const QJsonObject &media) {
+    QStringList ebookInos;
+    QJsonArray ebookFilesArr = media.value(
+        QStringLiteral("ebookFiles")).toArray();
+    if (ebookFilesArr.isEmpty()) {
+        QJsonObject ebookFileObj = media.value(
+            QStringLiteral("ebookFile")).toObject();
+        if (!ebookFileObj.isEmpty()) {
+            QString ino = ebookFileObj.value(
+                QStringLiteral("ino")).toString();
+            if (!ino.isEmpty())
+                ebookInos.append(ino);
+        }
+    } else {
+        for (const QJsonValue &v : ebookFilesArr) {
+            ebookInos.append(v.toObject().value(
+                QStringLiteral("ino")).toString());
+        }
+    }
+    return ebookInos;
+}
+
 AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     : QObject(parent)
     , m_settings(settings)
@@ -74,6 +96,16 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     connect(m_mediaCache, &MediaCache::trackCached, this,
         [this](const QString &itemId, int trackIndex) {
             emit mediaCacheTrackCached(itemId, trackIndex);
+            auto it = m_pendingEbookOpen.find(itemId);
+            if (it != m_pendingEbookOpen.end()
+                && it.value() == trackIndex) {
+                int fileIndex = it.value();
+                m_pendingEbookOpen.erase(it);
+                QString localPath =
+                    m_mediaCache->localUrl(itemId, fileIndex);
+                emit ebookReaderReady(
+                    itemId, QUrl(localPath).toLocalFile());
+            }
         });
     connect(m_mediaCache, &MediaCache::itemCached, this,
         [this](const QString &itemId) {
@@ -97,6 +129,8 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
                const QString &error) {
             emit mediaCacheDownloadError(
                 itemId, trackIndex, error);
+            if (m_pendingEbookOpen.remove(itemId) > 0)
+                emit ebookReaderError(itemId, error);
         });
     connect(m_mediaCache, &MediaCache::downloadQueueProgressChanged, this,
         [this]() {
@@ -498,24 +532,7 @@ void AudiobookshelfApi::emitItem(
     if (!audioInos.isEmpty())
         m_trackInos[itemId] = audioInos;
 
-    QStringList ebookInos;
-    QJsonArray ebookFilesArr = media.value(
-        QStringLiteral("ebookFiles")).toArray();
-    if (ebookFilesArr.isEmpty()) {
-        QJsonObject ebookFileObj = media.value(
-            QStringLiteral("ebookFile")).toObject();
-        if (!ebookFileObj.isEmpty()) {
-            QString ino = ebookFileObj.value(
-                QStringLiteral("ino")).toString();
-            if (!ino.isEmpty())
-                ebookInos.append(ino);
-        }
-    } else {
-        for (const QJsonValue &v : ebookFilesArr) {
-            ebookInos.append(v.toObject().value(
-                QStringLiteral("ino")).toString());
-        }
-    }
+    QStringList ebookInos = extractEbookInos(media);
     if (!ebookInos.isEmpty())
         m_ebookInos[itemId] = ebookInos;
 
@@ -1389,24 +1406,7 @@ void AudiobookshelfApi::cacheItem(
         if (!audioInos.isEmpty())
             m_trackInos[itemId] = audioInos;
 
-        QStringList ebookInos;
-        QJsonArray ebookFilesArr = media.value(
-            QStringLiteral("ebookFiles")).toArray();
-        if (ebookFilesArr.isEmpty()) {
-            QJsonObject ebookFileObj = media.value(
-                QStringLiteral("ebookFile")).toObject();
-            if (!ebookFileObj.isEmpty()) {
-                QString ino = ebookFileObj.value(
-                    QStringLiteral("ino")).toString();
-                if (!ino.isEmpty())
-                    ebookInos.append(ino);
-            }
-        } else {
-            for (const QJsonValue &v : ebookFilesArr) {
-                ebookInos.append(v.toObject().value(
-                    QStringLiteral("ino")).toString());
-            }
-        }
+        QStringList ebookInos = extractEbookInos(media);
         if (!ebookInos.isEmpty())
             m_ebookInos[itemId] = ebookInos;
 
@@ -1519,6 +1519,38 @@ QString AudiobookshelfApi::streamUrl(
 
 void AudiobookshelfApi::prepareEbookReader(
     const QString &itemId, int fileIndex) {
+    // 1. Already cached: serve the local file immediately.
+    QString localPath = m_mediaCache->localUrl(itemId, fileIndex);
+    if (!localPath.isEmpty()) {
+        if (m_settings->autoCacheEbookEnabled()) {
+            QStringList inos = m_ebookInos.value(itemId);
+            if (!inos.isEmpty()
+                && m_mediaCache->itemProgress(itemId) < 1.0) {
+                m_mediaCache->cacheItem(
+                    itemId, inos.size(), inos);
+            }
+        }
+        emit ebookReaderReady(
+            itemId, QUrl(localPath).toLocalFile());
+        return;
+    }
+
+    // 2. Auto-cache enabled: cache the ebook, then open from cache.
+    if (m_settings->autoCacheEbookEnabled()) {
+        m_pendingEbookOpen[itemId] = fileIndex;
+        m_mediaCache->setServerUrl(m_serverUrl);
+        m_mediaCache->setToken(m_token);
+        QStringList inos = m_ebookInos.value(itemId);
+        if (inos.isEmpty()) {
+            fetchEbookInos(itemId);
+        } else {
+            m_mediaCache->cacheItem(
+                itemId, inos.size(), inos);
+        }
+        return;
+    }
+
+    // 3. Auto-cache disabled: stream to a temporary file (legacy).
     QString remoteUrl = ebookFileUrl(itemId, fileIndex);
     if (remoteUrl.isEmpty()) {
         emit ebookReaderError(
@@ -1575,8 +1607,36 @@ void AudiobookshelfApi::prepareEbookReader(
     });
 }
 
+void AudiobookshelfApi::fetchEbookInos(const QString &itemId) {
+    QString path = QStringLiteral(
+        "/api/items/%1?expanded=1").arg(itemId);
+    makeGetRequest(path,
+        [this, itemId](const QJsonDocument &doc) {
+            QJsonObject media = doc.object().value(
+                QStringLiteral("media")).toObject();
+            QStringList ebookInos = extractEbookInos(media);
+            if (ebookInos.isEmpty()) {
+                if (m_pendingEbookOpen.remove(itemId) > 0)
+                    emit ebookReaderError(
+                        itemId, QStringLiteral(
+                            "No ebook files found"));
+                return;
+            }
+            m_ebookInos[itemId] = ebookInos;
+            if (!m_pendingEbookOpen.contains(itemId))
+                return;
+            m_mediaCache->cacheItem(
+                itemId, ebookInos.size(), ebookInos);
+        },
+        [this, itemId](const QString &error) {
+            if (m_pendingEbookOpen.remove(itemId) > 0)
+                emit ebookReaderError(itemId, error);
+        });
+}
+
 void AudiobookshelfApi::unregisterEbookForReading(
     const QString &itemId) {
+    m_pendingEbookOpen.remove(itemId);
     QString tmpPath = m_tmpEbookPaths.take(itemId);
     if (!tmpPath.isEmpty())
         QFile::remove(tmpPath);

@@ -31,6 +31,9 @@ Settings::Settings(QObject *parent)
         QStringLiteral("sleepTimerTrackActivity"), true).toBool();
     m_readerPageTheme = qBound(0,
         loadValue(QStringLiteral("readerPageTheme"), 0).toInt(), 2);
+    m_autoCacheMode = qBound(0,
+        loadValue(QStringLiteral("autoCacheMode"), AutoCacheAll).toInt(),
+        3);
 
     m_deviceId = m_settings->value(
         QStringLiteral("deviceId")).toString();
@@ -189,6 +192,28 @@ void Settings::setReaderPageTheme(int theme) {
     }
 }
 
+// ─── Cache ────────────────────────────────────────────────────────
+
+int Settings::autoCacheMode() const { return m_autoCacheMode; }
+
+void Settings::setAutoCacheMode(int mode) {
+    mode = qBound(0, mode, 3);
+    if (m_autoCacheMode != mode) {
+        m_autoCacheMode = mode;
+        emit autoCacheModeChanged();
+    }
+}
+
+bool Settings::autoCacheAudioEnabled() const {
+    return m_autoCacheMode == AutoCacheAll
+        || m_autoCacheMode == AutoCacheAudioOnly;
+}
+
+bool Settings::autoCacheEbookEnabled() const {
+    return m_autoCacheMode == AutoCacheAll
+        || m_autoCacheMode == AutoCacheTextOnly;
+}
+
 // ─── Device ID ────────────────────────────────────────────────────
 
 QString Settings::deviceId() const {
@@ -307,6 +332,20 @@ void Settings::resetReaderPageTheme() {
     resetStoredValue(QStringLiteral("readerPageTheme"),
                      m_readerPageTheme, 0,
                      [this] { emit readerPageThemeChanged(); });
+}
+
+int Settings::savedAutoCacheMode() const {
+    return storedValue(QStringLiteral("autoCacheMode"), AutoCacheAll);
+}
+
+void Settings::saveAutoCacheMode() {
+    storeValue(QStringLiteral("autoCacheMode"), m_autoCacheMode);
+}
+
+void Settings::resetAutoCacheMode() {
+    resetStoredValue(QStringLiteral("autoCacheMode"),
+                     m_autoCacheMode, static_cast<int>(AutoCacheAll),
+                     [this] { emit autoCacheModeChanged(); });
 }
 
 // ─── SSL pinned certificates ──────────────────────────────────────

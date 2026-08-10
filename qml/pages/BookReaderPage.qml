@@ -13,6 +13,8 @@ Kirigami.Page {
 
     property string bookPath: ""
     property string bookFormat: ""
+    property string requestedFormat: ""
+    property string textFormat: "epub"
     property bool loadingReader: true
     property string errorMessage: ""
 
@@ -72,6 +74,7 @@ Kirigami.Page {
                 TextReaderPage {
                     id: textReader
                     source: page.bookFormat === "text" ? page.bookPath : ""
+                    format: page.textFormat
                     targetFraction: page.targetFraction
                 }
 
@@ -134,11 +137,18 @@ Kirigami.Page {
             if (itemId !== page.bookId)
                 return
             page.bookPath = path
-            var suffix = path.substring(path.lastIndexOf('.') + 1).toLowerCase()
-            page.bookFormat = suffix === "pdf" ? "pdf"
-                : suffix === "cbz" ? "cbz" : "text"
-            page.activeReader = suffix === "pdf" ? pdfReader
-                : suffix === "cbz" ? comicReader : textReader
+            var fmt = page.requestedFormat ? String(page.requestedFormat).toLowerCase() : ""
+            if (fmt === "" || fmt === "text") {
+                var suffix = path.substring(path.lastIndexOf('.') + 1).toLowerCase()
+                fmt = suffix === "pdf" ? "pdf"
+                    : suffix === "cbz" ? "cbz"
+                    : suffix === "fb2" ? "fb2" : "epub"
+            }
+            page.textFormat = fmt
+            page.bookFormat = fmt === "pdf" ? "pdf"
+                : fmt === "cbz" ? "cbz" : "text"
+            page.activeReader = page.bookFormat === "pdf" ? pdfReader
+                : page.bookFormat === "cbz" ? comicReader : textReader
             page.loadingReader = false
             page.scheduleSave()
         }

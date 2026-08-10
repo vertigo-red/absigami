@@ -133,6 +133,10 @@ Item {
             total += durations[i]
         bookDuration = total
 
+        if (currentBookId && AppSettings.autoCacheAudioEnabled()
+                && Api.itemCacheProgress(currentBookId) < 1.0)
+            Api.cacheItem(currentBookId, durations.length)
+
         Mpris.setTitle(title)
         Mpris.setAlbum(title)
         Mpris.setArtist(root.currentAuthor)

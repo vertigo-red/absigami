@@ -240,6 +240,7 @@ class AudiobookshelfApi : public QObject {
     void emitPlaylists(const QJsonDocument &doc);
     void emitCollections(const QJsonDocument &doc);
     void emitItem(const QString &itemId, const QJsonDocument &doc);
+    void fetchEbookInos(const QString &itemId);
 
     QVariantList jsonArrayToVariantList(
         const QJsonArray &arr) const;
@@ -262,6 +263,7 @@ class AudiobookshelfApi : public QObject {
     QMap<QString, QStringList> m_trackInos;
     QMap<QString, QStringList> m_ebookInos;
     QMap<QString, QString> m_tmpEbookPaths;
+    QMap<QString, int> m_pendingEbookOpen;
     QVariantList m_userProgress;
     QVariantList m_currentLibraryItems;
     CredentialStore *m_credentialStore;

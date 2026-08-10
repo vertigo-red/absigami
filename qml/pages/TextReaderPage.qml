@@ -7,6 +7,7 @@ Item {
     id: root
 
     property string source: ""
+    property string format: ""
     property double targetFraction: 0.0
     property double fraction: doc.ready ? doc.fraction : 0.0
     property bool supportsFontSize: true
@@ -37,8 +38,9 @@ Item {
     TextBookDocument {
         id: doc
         source: root.source
-        format: root.source.length > 4
-            && root.source.slice(-4).toLowerCase() === ".fb2" ? "fb2" : "epub"
+        format: root.format !== "" ? root.format
+            : (root.source.length > 4
+                && root.source.slice(-4).toLowerCase() === ".fb2" ? "fb2" : "epub")
         viewportWidth: viewport.width
         viewportHeight: viewport.height
         pageTheme: AppSettings.readerPageTheme

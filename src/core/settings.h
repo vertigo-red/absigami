@@ -32,9 +32,18 @@ class Settings : public QObject {
                NOTIFY sleepTimerTrackActivityChanged)
     Q_PROPERTY(int readerPageTheme READ readerPageTheme
                WRITE setReaderPageTheme NOTIFY readerPageThemeChanged)
+    Q_PROPERTY(int autoCacheMode READ autoCacheMode
+               WRITE setAutoCacheMode NOTIFY autoCacheModeChanged)
     Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
 
  public:
+    enum AutoCacheMode {
+        AutoCacheOff = 0,
+        AutoCacheAll = 1,
+        AutoCacheTextOnly = 2,
+        AutoCacheAudioOnly = 3
+    };
+    Q_ENUM(AutoCacheMode)
     explicit Settings(QObject *parent = nullptr);
 
     // Account — auto-save
@@ -63,6 +72,12 @@ class Settings : public QObject {
     // Reader
     int readerPageTheme() const;
     void setReaderPageTheme(int theme);
+
+    // Cache
+    int autoCacheMode() const;
+    void setAutoCacheMode(int mode);
+    Q_INVOKABLE bool autoCacheAudioEnabled() const;
+    Q_INVOKABLE bool autoCacheEbookEnabled() const;
 
     // Device ID — auto-generated, read-only
     QString deviceId() const;
@@ -100,6 +115,10 @@ class Settings : public QObject {
     Q_INVOKABLE void saveReaderPageTheme();
     Q_INVOKABLE void resetReaderPageTheme();
 
+    Q_INVOKABLE int savedAutoCacheMode() const;
+    Q_INVOKABLE void saveAutoCacheMode();
+    Q_INVOKABLE void resetAutoCacheMode();
+
     // SSL pinned certificates
     Q_INVOKABLE void pinSslFingerprint(
         const QString &host, const QString &fingerprint);
@@ -118,6 +137,7 @@ class Settings : public QObject {
     void sleepTimerMinutesChanged();
     void sleepTimerTrackActivityChanged();
     void readerPageThemeChanged();
+    void autoCacheModeChanged();
 
  private:
     void saveValue(const QString &key, const QVariant &value);
@@ -148,6 +168,7 @@ class Settings : public QObject {
     int m_sleepTimerMinutes = 30;
     bool m_sleepTimerTrackActivity = true;
     int m_readerPageTheme = 0;
+    int m_autoCacheMode = AutoCacheAll;
     QString m_deviceId;
     QMap<QString, QString> m_sslPins;
 };

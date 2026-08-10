@@ -99,6 +99,7 @@ Kirigami.ApplicationWindow {
                 property int savedSleepTimerMinutes: AppSettings.savedSleepTimerMinutes()
                 property bool savedSleepTimerTrackActivity: AppSettings.savedSleepTimerTrackActivity()
                 property int savedReaderTheme: AppSettings.savedReaderPageTheme()
+                property int savedAutoCacheMode: AppSettings.savedAutoCacheMode()
                 property bool intervalDirty: intervalSpin.value !== saved
                 property bool progressIntervalDirty: progressIntervalSpin.value !== savedProgress
                 property bool playerLockDirty: playerLockCheck.checked !== savedPlayerLock
@@ -107,6 +108,7 @@ Kirigami.ApplicationWindow {
                 property bool sleepTimerDirty: sleepTimerSpin.value !== savedSleepTimerMinutes
                 property bool sleepTimerTrackDirty: sleepTimerTrackCheck.checked !== savedSleepTimerTrackActivity
                 property bool readerThemeDirty: themeCombo.currentIndex !== savedReaderTheme
+                property bool autoCacheModeDirty: autoCacheCombo.currentIndex !== savedAutoCacheMode
             }
 
             RowLayout {
@@ -309,6 +311,78 @@ Kirigami.ApplicationWindow {
 
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
+            Kirigami.Separator { Layout.fillWidth: true }
+
+            Kirigami.Heading {
+                text: qsTr("Media Cache")
+                level: 3
+                leftPadding: Kirigami.Units.largeSpacing
+                topPadding: Kirigami.Units.largeSpacing
+                bottomPadding: 0
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Label {
+                    text: qsTr("Automatically cache:")
+                }
+
+                Controls.ComboBox {
+                    id: autoCacheCombo
+                    model: [qsTr("Off"), qsTr("On"), qsTr("Text books only"), qsTr("Audio books only")]
+                    Layout.fillWidth: true
+                    font.bold: settingsState.autoCacheModeDirty
+                    Component.onCompleted: currentIndex = settingsState.savedAutoCacheMode
+
+                    onActivated: AppSettings.autoCacheMode = currentIndex
+                }
+            }
+
+            Controls.Label {
+                text: qsTr("Cached: %1").arg(formatBytes(Api.mediaCacheSize))
+                leftPadding: Kirigami.Units.largeSpacing
+                rightPadding: Kirigami.Units.largeSpacing
+                color: Kirigami.Theme.disabledTextColor
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Button {
+                    icon.name: "edit-delete"
+                    text: qsTr("Clear Cache")
+                    Layout.fillWidth: true
+                    onClicked: {
+                        Api.clearMediaCache()
+                    }
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Button {
+                    icon.name: "media-playback-stop"
+                    text: qsTr("Clear Finished Cache")
+                    Layout.fillWidth: true
+                    onClicked: {
+                        Api.clearFinishedMediaCache()
+                    }
+                }
+            }
+
+            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
+
             RowLayout {
                 Layout.fillWidth: true
                 Layout.leftMargin: Kirigami.Units.largeSpacing
@@ -317,7 +391,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     text: qsTr("Save")
-                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.seekStepDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty || settingsState.sleepTimerTrackDirty || settingsState.readerThemeDirty
+                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.seekStepDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty || settingsState.sleepTimerTrackDirty || settingsState.readerThemeDirty || settingsState.autoCacheModeDirty
                     Layout.fillWidth: true
                     onClicked: {
                         if (settingsState.intervalDirty) {
@@ -358,6 +432,11 @@ Kirigami.ApplicationWindow {
                             AppSettings.readerPageTheme = themeCombo.currentIndex
                             AppSettings.saveReaderPageTheme()
                         }
+                        if (settingsState.autoCacheModeDirty) {
+                            settingsState.savedAutoCacheMode = autoCacheCombo.currentIndex
+                            AppSettings.autoCacheMode = autoCacheCombo.currentIndex
+                            AppSettings.saveAutoCacheMode()
+                        }
                     }
                 }
 
@@ -388,57 +467,9 @@ Kirigami.ApplicationWindow {
                         themeCombo.currentIndex = 0
                         AppSettings.resetReaderPageTheme()
                         settingsState.savedReaderTheme = 0
-                    }
-                }
-            }
-
-            Item { height: Kirigami.Units.smallSpacing; width: parent.width }
-
-            Kirigami.Separator { Layout.fillWidth: true }
-
-            Kirigami.Heading {
-                text: qsTr("Media Cache")
-                level: 3
-                leftPadding: Kirigami.Units.largeSpacing
-                topPadding: Kirigami.Units.largeSpacing
-                bottomPadding: 0
-            }
-
-            Controls.Label {
-                text: qsTr("Cached: %1").arg(formatBytes(Api.mediaCacheSize))
-                leftPadding: Kirigami.Units.largeSpacing
-                rightPadding: Kirigami.Units.largeSpacing
-                color: Kirigami.Theme.disabledTextColor
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Kirigami.Units.largeSpacing
-                Layout.rightMargin: Kirigami.Units.largeSpacing
-                spacing: Kirigami.Units.smallSpacing
-
-                Controls.Button {
-                    icon.name: "edit-delete"
-                    text: qsTr("Clear Cache")
-                    Layout.fillWidth: true
-                    onClicked: {
-                        Api.clearMediaCache()
-                    }
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.leftMargin: Kirigami.Units.largeSpacing
-                Layout.rightMargin: Kirigami.Units.largeSpacing
-                spacing: Kirigami.Units.smallSpacing
-
-                Controls.Button {
-                    icon.name: "media-playback-stop"
-                    text: qsTr("Clear Finished Cache")
-                    Layout.fillWidth: true
-                    onClicked: {
-                        Api.clearFinishedMediaCache()
+                        autoCacheCombo.currentIndex = 1
+                        AppSettings.resetAutoCacheMode()
+                        settingsState.savedAutoCacheMode = 1
                     }
                 }
             }

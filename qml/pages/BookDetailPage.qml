@@ -13,6 +13,7 @@ Kirigami.ScrollablePage {
     property string bookAuthor: ""
 
     property bool isEbook: false
+    property string bookFormat: ""
     property int currentPage: 0
     property int totalPages: 0
     property string narratorName: ""
@@ -179,7 +180,8 @@ Kirigami.ScrollablePage {
                                 bookId: bookId,
                                 bookName: bookName,
                                 currentPage: currentPage,
-                                totalPages: totalPages
+                                totalPages: totalPages,
+                                requestedFormat: bookFormat
                             })
                         }
                     }
@@ -372,7 +374,8 @@ Kirigami.ScrollablePage {
                                 bookId: bookId,
                                 bookName: bookName,
                                 currentPage: currentPage,
-                                totalPages: totalPages
+                                totalPages: totalPages,
+                                requestedFormat: bookFormat
                             })
                         }
                     }
@@ -427,6 +430,14 @@ Kirigami.ScrollablePage {
 
             isEbook = U.isEbook(item)
             if (isEbook) {
+                bookFormat = media.ebookFormat || ""
+                if (bookFormat === "") {
+                    var firstFile = (media.ebookFiles && media.ebookFiles.length > 0)
+                        ? media.ebookFiles[0] : (media.ebookFile || {})
+                    var fname = (firstFile.metadata && firstFile.metadata.filename) || ""
+                    if (fname.indexOf('.') >= 0)
+                        bookFormat = fname.substring(fname.lastIndexOf('.') + 1).toLowerCase()
+                }
                 if (progress.currentPage !== undefined) {
                     currentPage = progress.currentPage
                     totalPages = progress.totalPages || 100
