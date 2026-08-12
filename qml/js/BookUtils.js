@@ -81,6 +81,35 @@ function isEbook(item) {
     return typeof ebookFormat === "string" && ebookFormat.length > 0
 }
 
+function isFinished(item, progressMap) {
+    var p = progressMap && progressMap[item.id]
+    if (!p || Object.keys(p).length === 0)
+        p = item.userMediaProgress
+    if (!p || Object.keys(p).length === 0)
+        p = ((item.media || {}).progress || {})
+    if (!p || Object.keys(p).length === 0)
+        return false
+    if (p.isFinished === true)
+        return true
+    if (isEbook(item))
+        return progressFraction(p, true) >= 1.0
+    var current = p.currentTime || 0
+    var duration = p.duration || 0
+    if (duration > 0 && current >= duration - 5)
+        return true
+    return (p.progress || 0) >= 1.0
+}
+
+function itemTrackCount(item) {
+    var media = item.media || {}
+    if (isEbook(item)) {
+        var ebookFiles = media.ebookFiles || []
+        return ebookFiles.length || 1
+    }
+    var audioFiles = media.audioFiles || []
+    return audioFiles.length || 1
+}
+
 function formatDuration(secs) {
     if (!secs || secs <= 0) return "0:00"
     var h = Math.floor(secs / 3600)
