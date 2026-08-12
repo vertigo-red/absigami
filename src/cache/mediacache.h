@@ -38,6 +38,9 @@ class MediaCache : public QObject {
     Q_INVOKABLE void removeItem(const QString &itemId);
     Q_INVOKABLE void clearCache();
     Q_INVOKABLE void resumePendingDownloads();
+    Q_INVOKABLE void cacheCover(const QString &itemId);
+    Q_INVOKABLE QString localCoverUrl(
+        const QString &itemId) const;
     qint64 totalSize() const;
 
     double downloadQueueProgress() const;
@@ -57,6 +60,7 @@ class MediaCache : public QObject {
         const QString &error);
     void downloadQueueProgressChanged();
     void downloadSpeedChanged();
+    void coverCached(const QString &itemId);
 
  private:
     void cancelDownload(const QString &itemId);
@@ -67,6 +71,7 @@ class MediaCache : public QObject {
     QString itemDirPath(const QString &itemId) const;
     QString trackFilePath(
         const QString &itemId, int trackIndex) const;
+    QString coverFilePath(const QString &itemId) const;
     void downloadNextTrack();
     void updateDownloadSpeed();
     QString cacheBasePath() const;
@@ -83,6 +88,7 @@ class MediaCache : public QObject {
         int totalTracks = 0;
         QSet<int> cachedTracks;
         QHash<int, qint64> trackSizes;
+        qint64 coverSize = 0;
     };
     QHash<QString, ItemCacheState> m_manifest;
 
@@ -102,6 +108,7 @@ class MediaCache : public QObject {
         QNetworkReply *reply = nullptr;
     };
     QList<ActiveDownload> m_activeDownloads;
+    QHash<QString, QNetworkReply *> m_coverDownloads;
     static constexpr int MAX_CONCURRENT_DOWNLOADS = 2;
 
     qint64 m_totalBytesDownloaded = 0;

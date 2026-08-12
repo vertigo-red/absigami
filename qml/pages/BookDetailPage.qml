@@ -54,6 +54,7 @@ Kirigami.ScrollablePage {
                 spacing: Kirigami.Units.largeSpacing
 
                 Image {
+                    id: coverImage
                     source: Api.coverUrl(bookId)
                     sourceSize.width: 200
                     sourceSize.height: 200
@@ -532,6 +533,10 @@ Kirigami.ScrollablePage {
                 cacheProgress = Api.itemCacheProgress(bookId)
                 console.warn("Cache error for track", trackIndex, ":", error)
             }
+        }
+        function onMediaCacheCoverCached(itemId) {
+            if (itemId === bookId)
+                coverImage.source = Api.coverUrl(bookId)
         }
     }
 

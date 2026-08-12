@@ -55,6 +55,10 @@ Kirigami.AbstractCard {
                     Api.itemCacheProgress(bookId)
             }
         }
+        function onMediaCacheCoverCached(itemId) {
+            if (itemId === bookId)
+                coverImg.source = Api.coverUrl(bookId)
+        }
     }
 
     contentItem: RowLayout {

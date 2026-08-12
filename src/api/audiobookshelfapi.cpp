@@ -140,6 +140,10 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
         [this]() {
             emit downloadSpeedChanged();
         });
+    connect(m_mediaCache, &MediaCache::coverCached, this,
+        [this](const QString &itemId) {
+            emit mediaCacheCoverCached(itemId);
+        });
 
     connect(this, &AudiobookshelfApi::tokenRefreshed, this, [this]() {
         m_retryingAuth = false;
@@ -1066,6 +1070,7 @@ void AudiobookshelfApi::fetchLibraryItems(
             "/api/libraries/%1/items").arg(libraryId);
         m_cache->save(cacheKey(cachePath), doc);
         emitLibraryItems(doc);
+        ensureCachedCovers();
     }, [](const QString &) {});
 }
 
@@ -1382,17 +1387,25 @@ void AudiobookshelfApi::cacheItem(
     QStringList inos = m_trackInos.value(itemId);
     if (inos.isEmpty())
         inos = m_ebookInos.value(itemId);
-    if (!inos.isEmpty()) {
+
+    QString itemPath = QStringLiteral(
+        "/api/items/%1").arg(itemId);
+    bool jsonCached = emitCached(itemPath,
+        [](const QJsonDocument &) {});
+
+    if (!inos.isEmpty() && jsonCached) {
         int realCount = qMax(trackCount, inos.size());
         m_mediaCache->cacheItem(
             itemId, realCount, inos);
         return;
     }
+
     QString path = QStringLiteral(
         "/api/items/%1?expanded=1").arg(itemId);
     makeGetRequest(path,
-        [this, itemId](
+        [this, itemId, itemPath](
             const QJsonDocument &doc) {
+        m_cache->save(cacheKey(itemPath), doc);
         QJsonObject root = doc.object();
         QJsonObject media = root.value(
             QStringLiteral("media")).toObject();
@@ -1464,6 +1477,14 @@ void AudiobookshelfApi::clearFinishedMediaCache() {
     }
 }
 
+void AudiobookshelfApi::ensureCachedCovers() {
+    m_mediaCache->setServerUrl(m_serverUrl);
+    m_mediaCache->setToken(m_token);
+    const QStringList cached = m_mediaCache->cachedItems();
+    for (const QString &itemId : cached)
+        m_mediaCache->cacheCover(itemId);
+}
+
 void AudiobookshelfApi::setPlayerEngine(QObject *engine) {
     if (m_playerEngine != engine) {
         m_playerEngine = engine;
@@ -1498,7 +1519,12 @@ QString AudiobookshelfApi::ebookFileUrl(
 
 QString AudiobookshelfApi::coverUrl(
     const QString &itemId) const {
-    if (m_serverUrl.isEmpty() || itemId.isEmpty())
+    if (itemId.isEmpty())
+        return {};
+    QString local = m_mediaCache->localCoverUrl(itemId);
+    if (!local.isEmpty())
+        return local;
+    if (m_serverUrl.isEmpty())
         return {};
     return addTokenParam(m_serverUrl + QStringLiteral(
         "/api/items/%1/cover").arg(itemId),

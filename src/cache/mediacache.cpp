@@ -68,6 +68,11 @@ QString MediaCache::trackFilePath(
         + QString::number(trackIndex);
 }
 
+QString MediaCache::coverFilePath(
+    const QString &itemId) const {
+    return itemDirPath(itemId) + QStringLiteral("/cover");
+}
+
 void MediaCache::loadManifest() {
     m_manifest.clear();
     m_totalSize = 0;
@@ -94,6 +99,8 @@ void MediaCache::loadManifest() {
         ItemCacheState state;
         state.totalTracks = entry.value(
             QStringLiteral("totalTracks")).toInt();
+        state.coverSize = entry.value(
+            QStringLiteral("coverSize")).toVariant().toLongLong();
 
         QJsonArray cached = entry.value(
             QStringLiteral("cachedTracks")).toArray();
@@ -144,6 +151,9 @@ void MediaCache::saveManifest() {
         QJsonObject entry;
         entry[QStringLiteral("totalTracks")]
             = it.value().totalTracks;
+        if (it.value().coverSize > 0)
+            entry[QStringLiteral("coverSize")]
+                = it.value().coverSize;
 
         QJsonArray cached;
         QJsonObject sizes;
@@ -213,6 +223,7 @@ void MediaCache::cacheItem(
     emit itemCacheProgress(itemId, itemProgress(itemId));
     emit downloadQueueProgressChanged();
 
+    cacheCover(itemId);
     downloadNextTrack();
 }
 
@@ -230,6 +241,85 @@ QString MediaCache::localUrl(
     if (QFile::exists(path))
         return QUrl::fromLocalFile(path).toString();
     return {};
+}
+
+QString MediaCache::localCoverUrl(
+    const QString &itemId) const {
+    QString path = coverFilePath(itemId);
+    if (QFile::exists(path))
+        return QUrl::fromLocalFile(path).toString();
+    return {};
+}
+
+void MediaCache::cacheCover(const QString &itemId) {
+    if (itemId.isEmpty() || !m_nam
+        || m_serverUrl.isEmpty() || m_token.isEmpty())
+        return;
+    if (m_coverDownloads.contains(itemId))
+        return;
+    QString path = coverFilePath(itemId);
+    if (QFile::exists(path))
+        return;
+
+    QString urlStr = m_serverUrl + QStringLiteral(
+        "/api/items/%1/cover?token=%2")
+        .arg(itemId, m_token);
+    QUrl reqUrl(urlStr);
+    QNetworkRequest req(reqUrl);
+    req.setRawHeader("Authorization",
+        ("Bearer " + m_token).toUtf8());
+
+    QNetworkReply *reply = m_nam->get(req);
+    m_coverDownloads.insert(itemId, reply);
+
+    connect(reply, &QNetworkReply::sslErrors, this,
+        [this, reply, itemId](
+            const QList<QSslError> &errors) {
+        QString hostname = reply->url().host();
+        bool canTrust = m_trustedHosts.contains(hostname);
+        if (!canTrust && m_settings) {
+            for (const auto &e : errors) {
+                if (m_settings->isSslPinned(hostname,
+                        certFingerprint(e))) {
+                    canTrust = true;
+                    break;
+                }
+            }
+        }
+        if (canTrust) {
+            reply->ignoreSslErrors();
+        } else {
+            m_coverDownloads.remove(itemId);
+            reply->abort();
+            reply->deleteLater();
+        }
+    });
+
+    connect(reply, &QNetworkReply::finished, this,
+        [this, reply, itemId, path]() {
+        m_coverDownloads.remove(itemId);
+        reply->deleteLater();
+
+        if (reply->error() != QNetworkReply::NoError)
+            return;
+
+        QByteArray data = reply->readAll();
+        if (data.isEmpty())
+            return;
+
+        QDir().mkpath(itemDirPath(itemId));
+        QFile file(path);
+        if (!file.open(QIODevice::WriteOnly))
+            return;
+        file.write(data);
+        file.close();
+
+        ItemCacheState &state = m_manifest[itemId];
+        state.coverSize = data.size();
+        saveManifest();
+        recalculateTotalSize();
+        emit coverCached(itemId);
+    });
 }
 
 double MediaCache::itemProgress(const QString &itemId) const {
@@ -257,6 +347,15 @@ void MediaCache::removeItem(const QString &itemId) {
     if (dir.exists())
         dir.removeRecursively();
 
+    if (auto it = m_coverDownloads.find(itemId);
+        it != m_coverDownloads.end()) {
+        if (it.value()) {
+            it.value()->abort();
+            it.value()->deleteLater();
+        }
+        m_coverDownloads.erase(it);
+    }
+
     m_trackInos.remove(itemId);
     m_activeDownloadItems.remove(itemId);
 
@@ -270,6 +369,15 @@ void MediaCache::removeItem(const QString &itemId) {
 void MediaCache::clearCache() {
     for (const auto &ad : m_activeDownloads)
         cancelDownload(ad.itemId);
+
+    for (auto it = m_coverDownloads.begin();
+         it != m_coverDownloads.end(); ++it) {
+        if (it.value()) {
+            it.value()->abort();
+            it.value()->deleteLater();
+        }
+    }
+    m_coverDownloads.clear();
 
     m_downloadQueue.clear();
     m_trackInos.clear();
@@ -346,6 +454,15 @@ void MediaCache::recalculateTotalSize() {
             state.cachedTracks -= toRemove;
             m_activeDownloadItems.remove(it.key());
         }
+
+        QFileInfo coverFi(coverFilePath(it.key()));
+        if (coverFi.exists() && coverFi.size() > 0) {
+            state.coverSize = coverFi.size();
+            total += coverFi.size();
+        } else {
+            state.coverSize = 0;
+        }
+
         if (state.cachedTracks.isEmpty() && state.totalTracks == 0) {
             it = m_manifest.erase(it);
         } else {
