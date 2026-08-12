@@ -73,6 +73,7 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     m_nam->setTransferTimeout(30000);
     m_serverUrl = m_settings->serverUrl();
     m_webPath = m_settings->webPath();
+    restoreUserProgressCache();
     m_syncTimer->setInterval(m_settings->syncInterval() * 1000);
     m_offlineTimer->setInterval(10000);
     connect(m_offlineTimer, &QTimer::timeout,
@@ -493,6 +494,53 @@ void AudiobookshelfApi::setUserProgress(
     emit userProgressData(m_userProgress);
 }
 
+void AudiobookshelfApi::restoreUserProgressCache() {
+    QJsonDocument doc = m_cache->load(
+        cacheKey(QStringLiteral("/api/me")));
+    if (doc.isNull())
+        return;
+    setUserProgress(doc.object()[
+        QStringLiteral("mediaProgress")].toArray());
+}
+
+void AudiobookshelfApi::saveUserProgressCache() {
+    QJsonObject obj;
+    obj[QStringLiteral("mediaProgress")] =
+        QJsonArray::fromVariantList(m_userProgress);
+    m_cache->save(cacheKey(QStringLiteral("/api/me")),
+                  QJsonDocument(obj));
+}
+
+void AudiobookshelfApi::syncPendingProgress() {
+    if (m_pendingSync.isEmpty())
+        return;
+    const QVariantList pending = m_pendingSync;
+    m_pendingSync.clear();
+    for (const QVariant &v : pending) {
+        QVariantMap p = v.toMap();
+        QString id = p.value(
+            QStringLiteral("libraryItemId")).toString();
+        if (id.isEmpty())
+            continue;
+        double currentTime = p.value(
+            QStringLiteral("currentTime")).toDouble();
+        double duration = p.value(
+            QStringLiteral("duration")).toDouble();
+        double finished = p.value(
+            QStringLiteral("isFinished")).toBool() ? 1.0 : -1.0;
+        int currentPage = -1;
+        int totalPages = -1;
+        if (p.contains(QStringLiteral("currentPage"))) {
+            currentPage = p.value(
+                QStringLiteral("currentPage")).toInt();
+            totalPages = p.value(
+                QStringLiteral("totalPages")).toInt();
+        }
+        updateProgress(id, currentTime, duration, finished,
+                       currentPage, totalPages);
+    }
+}
+
 bool AudiobookshelfApi::emitCached(const QString &path,
     std::function<void(const QJsonDocument &)> onCached) {
     QJsonDocument doc = m_cache->load(cacheKey(path));
@@ -626,6 +674,7 @@ void AudiobookshelfApi::login(
                 m_username = username;
             setUserProgress(user[
                 QStringLiteral("mediaProgress")].toArray());
+            saveUserProgressCache();
             emit loggedInChanged();
             emit loginSuccess(m_token);
             m_mediaCache->setServerUrl(m_serverUrl);
@@ -650,6 +699,7 @@ void AudiobookshelfApi::pingServer() {
             QJsonObject obj = doc.object();
             if (obj.value(QStringLiteral("success")).toBool()) {
                 if (m_offlineMode) {
+                    m_pendingSync = m_userProgress;
                     exitOfflineMode();
                     authorize();
                 }
@@ -769,6 +819,8 @@ void AudiobookshelfApi::authorize() {
                 .toString();
             setUserProgress(obj[
                 QStringLiteral("mediaProgress")].toArray());
+            saveUserProgressCache();
+            syncPendingProgress();
             emit loggedInChanged();
             emit authorizeSuccess();
         },
@@ -1098,6 +1150,7 @@ void AudiobookshelfApi::refreshUserProgress() {
             QJsonObject obj = doc.object();
             setUserProgress(obj[
                 QStringLiteral("mediaProgress")].toArray());
+            saveUserProgressCache();
         },
         [](const QString &) {});
 }
@@ -1222,6 +1275,42 @@ void AudiobookshelfApi::updateProgress(
     QNetworkReply *reply = m_nam->sendCustomRequest(
         req, "PATCH", requestBody);
 
+    auto applyLocalProgress = [this, libraryItemId, currentPage,
+                               totalPages, currentTime, duration,
+                               finished]() {
+        QVariantMap updatedMap;
+        if (currentPage >= 0) {
+            updatedMap[QStringLiteral("currentPage")] = currentPage;
+            updatedMap[QStringLiteral("totalPages")] = totalPages;
+            updatedMap[QStringLiteral("isFinished")]
+                = finished >= 0 ? finished > 0 : false;
+        } else {
+            updatedMap[QStringLiteral("currentTime")] = currentTime;
+            updatedMap[QStringLiteral("duration")] = duration;
+            updatedMap[QStringLiteral("isFinished")]
+                = finished >= 0 ? finished > 0 : false;
+        }
+        updatedMap[QStringLiteral("libraryItemId")]
+            = libraryItemId;
+        bool found = false;
+        for (int i = 0; i < m_userProgress.size(); ++i) {
+            QString id = m_userProgress[i].toMap()
+                .value(QStringLiteral("libraryItemId"))
+                .toString();
+            if (id == libraryItemId) {
+                m_userProgress[i] = updatedMap;
+                found = true;
+                break;
+            }
+        }
+        if (!found)
+            m_userProgress.append(updatedMap);
+        emit userProgressData(m_userProgress);
+        saveUserProgressCache();
+    };
+
+    applyLocalProgress();
+
     handleReply(reply,
         [this, libraryItemId, currentPage, totalPages,
          currentTime, duration, finished](
@@ -1279,7 +1368,9 @@ void AudiobookshelfApi::updateProgress(
                 m_userProgress.append(updatedMap);
         }
         emit userProgressData(m_userProgress);
-    });
+        saveUserProgressCache();
+    },
+        [](const QString &) {});
 }
 
 void AudiobookshelfApi::startSession(

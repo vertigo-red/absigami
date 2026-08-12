@@ -258,6 +258,9 @@ class AudiobookshelfApi : public QObject {
     QVariantList jsonArrayToVariantList(
         const QJsonArray &arr) const;
     void setUserProgress(const QJsonArray &arr);
+    void restoreUserProgressCache();
+    void saveUserProgressCache();
+    void syncPendingProgress();
 
     QString cacheKey(const QString &path) const;
 
@@ -280,6 +283,7 @@ class AudiobookshelfApi : public QObject {
     QMap<QString, int> m_pendingEbookOpen;
     QVariantList m_userProgress;
     QVariantList m_currentLibraryItems;
+    QVariantList m_pendingSync;
     CredentialStore *m_credentialStore;
     QString m_sessionId;
     QString m_sessionItemId;
