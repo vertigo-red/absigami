@@ -11,6 +11,7 @@ Kirigami.ScrollablePage {
     property bool serverVerified: false
     property bool loggingIn: false
     property bool autoLoggingIn: false
+    property bool isLoginPage: true
 
     function startServerCheck() {
         if (urlField.text.trim() === "")

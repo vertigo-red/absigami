@@ -210,6 +210,13 @@ static bool isRetryableError(QNetworkReply::NetworkError err) {
     }
 }
 
+static bool isServerUnavailable(QNetworkReply::NetworkError err,
+                                int httpStatus) {
+    return isRetryableError(err)
+        || (httpStatus >= 500 && httpStatus < 600)
+        || err == QNetworkReply::UnknownServerError;
+}
+
 static QString serverErrorMessage(QNetworkReply *reply,
                                   const QByteArray &body) {
     QString msg = reply->errorString();
@@ -285,13 +292,16 @@ void AudiobookshelfApi::makeGetRequest(
             }
 
             m_lastErrorWasNetwork =
-                isRetryableError(reply->error());
+                isServerUnavailable(reply->error(), httpStatus);
+            if (m_lastErrorWasNetwork)
+                maybeEnterOfflineAfterNetworkError(true);
             if (*err) (*err)(msg);
             else emit requestError(msg);
             return;
         }
 
         QJsonDocument doc = QJsonDocument::fromJson(body);
+        m_consecutiveNetworkErrors = 0;
         if (*succ) (*succ)(doc);
     });
 }
@@ -320,7 +330,9 @@ void AudiobookshelfApi::handleReply(
                     .arg(msg)
                     .arg(requestedUrl);
             m_lastErrorWasNetwork =
-                isRetryableError(reply->error());
+                isServerUnavailable(reply->error(), httpStatus);
+            if (m_lastErrorWasNetwork)
+                maybeEnterOfflineAfterNetworkError(false);
             if (onError)
                 onError(msg);
             else
@@ -329,6 +341,7 @@ void AudiobookshelfApi::handleReply(
         }
         QByteArray data = reply->readAll();
         QJsonDocument doc = QJsonDocument::fromJson(data);
+        m_consecutiveNetworkErrors = 0;
         if (onSuccess)
             onSuccess(doc);
     });
@@ -888,7 +901,24 @@ void AudiobookshelfApi::exitOfflineMode() {
         return;
     m_offlineMode = false;
     m_offlineTimer->stop();
+    m_consecutiveNetworkErrors = 0;
     emit offlineModeChanged();
+}
+
+void AudiobookshelfApi::maybeEnterOfflineAfterNetworkError(
+    bool confirmed) {
+    if (m_offlineMode || !isLoggedIn() || !offlineAvailable())
+        return;
+    if (confirmed) {
+        m_consecutiveNetworkErrors = 0;
+        enterOfflineMode();
+        return;
+    }
+    if (++m_consecutiveNetworkErrors
+        >= kOfflineNetworkErrorThreshold) {
+        m_consecutiveNetworkErrors = 0;
+        enterOfflineMode();
+    }
 }
 
 void AudiobookshelfApi::completeOidcLogin(
@@ -1162,7 +1192,9 @@ void AudiobookshelfApi::fetchLibraries() {
             cacheKey(QStringLiteral("/api/libraries")),
             doc);
         emitLibraries(doc);
-    }, [](const QString &) {});
+    }, [this](const QString &msg) {
+        emit requestError(msg);
+    });
 }
 
 void AudiobookshelfApi::fetchLibraryItems(
@@ -1177,7 +1209,9 @@ void AudiobookshelfApi::fetchLibraryItems(
         m_cache->save(cacheKey(cachePath), doc);
         emitLibraryItems(doc);
         ensureCachedCovers();
-    }, [](const QString &) {});
+    }, [this](const QString &msg) {
+        emit requestError(msg);
+    });
 }
 
 void AudiobookshelfApi::fetchItem(
@@ -1190,7 +1224,9 @@ void AudiobookshelfApi::fetchItem(
             "/api/items/%1").arg(itemId);
         m_cache->save(cacheKey(cachePath), doc);
         emitItem(itemId, doc);
-    }, [](const QString &) {});
+    }, [this](const QString &msg) {
+        emit requestError(msg);
+    });
 }
 
 void AudiobookshelfApi::fetchPersonalized(
@@ -1204,7 +1240,9 @@ void AudiobookshelfApi::fetchPersonalized(
         QJsonArray arr = doc.array();
         emit personalizedFetched(
             jsonArrayToVariantList(arr));
-    }, [](const QString &) {});
+    }, [this](const QString &msg) {
+        emit requestError(msg);
+    });
 }
 
 void AudiobookshelfApi::fetchPlaylists() {
@@ -1214,7 +1252,9 @@ void AudiobookshelfApi::fetchPlaylists() {
             cacheKey(QStringLiteral("/api/playlists")),
             doc);
         emitPlaylists(doc);
-    }, [](const QString &) {});
+    }, [this](const QString &msg) {
+        emit requestError(msg);
+    });
 }
 
 void AudiobookshelfApi::fetchCollections(
@@ -1230,7 +1270,9 @@ void AudiobookshelfApi::fetchCollections(
             .arg(libraryId);
         m_cache->save(cacheKey(cachePath), doc);
         emitCollections(doc);
-    }, [](const QString &) {});
+    }, [this](const QString &msg) {
+        emit requestError(msg);
+    });
 }
 
 void AudiobookshelfApi::updateProgress(

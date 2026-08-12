@@ -237,6 +237,7 @@ class AudiobookshelfApi : public QObject {
         std::function<void(const QJsonDocument &)> onSuccess,
         std::function<void(const QString &)> onError,
         int retriesLeft = 3);
+    void maybeEnterOfflineAfterNetworkError(bool confirmed);
     void connectSslErrorHandling(QNetworkReply *reply,
         const QString &itemId, int trackIndex,
         std::function<void()> onTrusted);
@@ -301,6 +302,8 @@ class AudiobookshelfApi : public QObject {
     // Offline mode
     bool m_offlineMode = false;
     bool m_lastErrorWasNetwork = false;
+    int m_consecutiveNetworkErrors = 0;
+    static constexpr int kOfflineNetworkErrorThreshold = 3;
 
     // OIDC login state
     QString m_oidcState;

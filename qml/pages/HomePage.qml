@@ -19,6 +19,7 @@ Kirigami.Page {
     property bool updatingLibraries: false
     property var progressMap: ({})
     property var personalizedEntities: []
+    property string lastErrorMessage: ""
     onIsAudiobookLibraryChanged: rebuildContentTabModel()
 
     actions: [
@@ -140,6 +141,18 @@ Kirigami.Page {
             indeterminate: true
             visible: page.isLoading
             height: Kirigami.Units.smallSpacing
+        }
+
+        Controls.Label {
+            Layout.fillWidth: true
+            visible: page.lastErrorMessage.length > 0 && !page.isLoading
+            text: page.lastErrorMessage
+            color: Kirigami.Theme.negativeTextColor
+            wrapMode: Text.Wrap
+            leftPadding: Kirigami.Units.largeSpacing
+            rightPadding: Kirigami.Units.largeSpacing
+            topPadding: Kirigami.Units.smallSpacing
+            bottomPadding: Kirigami.Units.smallSpacing
         }
 
         ColumnLayout {
@@ -481,6 +494,20 @@ Kirigami.Page {
 
     Connections {
         target: Api
+        function onOfflineModeChanged() {
+            if (!Api.offlineMode)
+                return
+            rebuildContentTabModel()
+            if (currentLibraryId) {
+                Api.emitCachedLibraryItems(currentLibraryId)
+                Api.emitCachedPlaylists()
+                Api.emitCachedCollections(currentLibraryId)
+            } else {
+                Api.emitCachedLibraries()
+            }
+            pendingRequests = 0
+            isLoading = false
+        }
         function onLibrariesFetched(libs) {
             var prevId = currentLibraryId
             var prevIndex = libraryTabs.currentIndex
@@ -560,6 +587,10 @@ Kirigami.Page {
         }
         function onRequestError(msg) {
             console.warn("API error:", msg)
+            pendingRequests = Math.max(0, pendingRequests - 1)
+            if (pendingRequests <= 0)
+                isLoading = false
+            lastErrorMessage = msg
         }
         function onUserProgressData(progressList) {
             progressMap = Models.buildProgressMap(progressList)

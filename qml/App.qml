@@ -572,8 +572,11 @@ Kirigami.ApplicationWindow {
             pageStack.push(Qt.resolvedUrl("pages/HomePage.qml"))
         }
         function onAuthorizeError(msg) {
-            if (Api.offlineMode)
+            if (Api.offlineMode) {
+                if (!pageStack.currentItem || pageStack.currentItem.isLoginPage)
+                    pageStack.push(Qt.resolvedUrl("pages/HomePage.qml"))
                 return
+            }
             if (Api.offlineAvailable) {
                 refreshAttempted = false
                 pageStack.clear()
