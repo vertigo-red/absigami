@@ -724,11 +724,16 @@ Kirigami.Page {
     }
 
     function booksByIds(ids, extraId) {
+        var byId = {}
+        for (var i = 0; i < allItems.length; ++i)
+            byId[allItems[i].id] = allItems[i]
         var books = []
-        for (var i = 0; i < allItems.length; ++i) {
-            if (ids.indexOf(allItems[i].id) >= 0 || allItems[i].id === extraId)
-                books.push(allItems[i])
+        for (var i = 0; i < ids.length; ++i) {
+            if (byId[ids[i]])
+                books.push(byId[ids[i]])
         }
+        if (extraId && byId[extraId] && ids.indexOf(extraId) < 0)
+            books.push(byId[extraId])
         return books
     }
 
