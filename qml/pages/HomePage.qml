@@ -19,8 +19,6 @@ Kirigami.Page {
     property bool updatingLibraries: false
     property var progressMap: ({})
     property var personalizedEntities: []
-    readonly property int contentBaseTabCount: 5
-    readonly property int contentAudioTabCount: 2
     onIsAudiobookLibraryChanged: rebuildContentTabModel()
 
     actions: [
@@ -713,16 +711,16 @@ Kirigami.Page {
     function rebuildContentTabModel() {
         var prevIndex = contentTabs.currentIndex
         contentTabModel.clear()
-        contentTabModel.append({ text: qsTr("In Progress"), iconName: "media-playback-start" })
-        contentTabModel.append({ text: qsTr("All"), iconName: "view-list-details" })
-        contentTabModel.append({ text: qsTr("Series"), iconName: "view-list-tree" })
-        contentTabModel.append({ text: qsTr("Authors"), iconName: "user-properties" })
-        contentTabModel.append({ text: qsTr("Collections"), iconName: "folder" })
+        contentTabModel.append({ text: qsTr("In Progress"), iconName: "media-playback-start", viewIndex: 0 })
+        contentTabModel.append({ text: qsTr("All"), iconName: "view-list-details", viewIndex: 1 })
+        contentTabModel.append({ text: qsTr("Series"), iconName: "view-list-tree", viewIndex: 2 })
+        contentTabModel.append({ text: qsTr("Authors"), iconName: "user-properties", viewIndex: 3 })
+        contentTabModel.append({ text: qsTr("Collections"), iconName: "folder", viewIndex: 4 })
         if (isAudiobookLibrary) {
-            contentTabModel.append({ text: qsTr("Playlists"), iconName: "media-playlist-shuffle" })
-            contentTabModel.append({ text: qsTr("Narrators"), iconName: "view-media-artist" })
+            contentTabModel.append({ text: qsTr("Playlists"), iconName: "media-playlist-shuffle", viewIndex: 5 })
+            contentTabModel.append({ text: qsTr("Narrators"), iconName: "view-media-artist", viewIndex: 6 })
         }
-        contentTabModel.append({ text: qsTr("Cached"), iconName: "folder-download" })
+        contentTabModel.append({ text: qsTr("Cached"), iconName: "folder-download", viewIndex: 7 })
         if (prevIndex >= 0 && prevIndex < contentTabModel.count)
             contentTabs.currentIndex = prevIndex
         if (contentTabs.currentIndex >= contentTabModel.count)
@@ -774,8 +772,8 @@ Kirigami.Page {
     }
 
     function contentViewIndex(tabIndex) {
-        if (!isAudiobookLibrary && tabIndex >= contentBaseTabCount)
-            return tabIndex + contentAudioTabCount
-        return tabIndex
+        if (tabIndex < 0 || tabIndex >= contentTabModel.count)
+            return 0
+        return contentTabModel.get(tabIndex).viewIndex
     }
 }
