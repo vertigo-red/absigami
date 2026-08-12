@@ -79,6 +79,11 @@ Kirigami.ScrollablePage {
     }
 
     Component.onCompleted: {
+        var progressMap = {}
+        var up = Api.userProgress()
+        for (var j = 0; j < up.length; ++j)
+            progressMap[up[j].libraryItemId] = up[j]
+
         for (var i = 0; i < books.length; ++i) {
             var item = books[i]
             var media = item.media || {}
@@ -87,7 +92,7 @@ Kirigami.ScrollablePage {
             var isEbook = U.isEbook(item)
             var trkCount = isEbook ? 1
                 : ((media.audioFiles || []).length || 1)
-            var pi = U.progressInfo(item)
+            var pi = U.progressInfo(item, progressMap)
             filteredModel.append({
                 id: item.id,
                 name: metadata.title || item.id,

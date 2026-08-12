@@ -139,9 +139,9 @@ function progressFraction(p, ebook) {
 
 function progressInfo(item, progressMap) {
     var p = progressMap && progressMap[item.id]
-    if (!p)
+    if (!p || Object.keys(p).length === 0)
         p = item.userMediaProgress
-    if (!p)
+    if (!p || Object.keys(p).length === 0)
         p = ((item.media || {}).progress || {})
     var media = item.media || {}
     if (isEbook(item)) {
