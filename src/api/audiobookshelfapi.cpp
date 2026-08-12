@@ -63,6 +63,7 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     , m_cache(new JsonCache(this))
     , m_mediaCache(new MediaCache(this))
     , m_syncTimer(new QTimer(this))
+    , m_offlineTimer(new QTimer(this))
     , m_credentialStore(new CredentialStore(this)) {
     auto *diskCache = new QNetworkDiskCache(this);
     diskCache->setCacheDirectory(
@@ -73,6 +74,9 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     m_serverUrl = m_settings->serverUrl();
     m_webPath = m_settings->webPath();
     m_syncTimer->setInterval(m_settings->syncInterval() * 1000);
+    m_offlineTimer->setInterval(10000);
+    connect(m_offlineTimer, &QTimer::timeout,
+        this, &AudiobookshelfApi::pingServer);
     connect(m_syncTimer, &QTimer::timeout,
         this, &AudiobookshelfApi::fetchLibraries);
     connect(m_syncTimer, &QTimer::timeout, this, [this]() {
@@ -110,6 +114,7 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     connect(m_mediaCache, &MediaCache::itemCached, this,
         [this](const QString &itemId) {
             emit mediaCacheItemCached(itemId);
+            emit offlineAvailableChanged();
         });
     connect(m_mediaCache, &MediaCache::itemCacheProgress, this,
         [this](const QString &itemId, double progress) {
@@ -122,6 +127,7 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     connect(m_mediaCache, &MediaCache::cacheCleared, this,
         [this]() {
             emit mediaCacheCleared();
+            emit offlineAvailableChanged();
         });
     connect(m_mediaCache, &MediaCache::downloadError, this,
         [this](const QString &itemId,
@@ -277,6 +283,8 @@ void AudiobookshelfApi::makeGetRequest(
                 return;
             }
 
+            m_lastErrorWasNetwork =
+                isRetryableError(reply->error());
             if (*err) (*err)(msg);
             else emit requestError(msg);
             return;
@@ -310,6 +318,8 @@ void AudiobookshelfApi::handleReply(
                     .arg(httpStatus)
                     .arg(msg)
                     .arg(requestedUrl);
+            m_lastErrorWasNetwork =
+                isRetryableError(reply->error());
             if (onError)
                 onError(msg);
             else
@@ -638,11 +648,16 @@ void AudiobookshelfApi::pingServer() {
     handleReply(reply,
         [this](const QJsonDocument &doc) {
             QJsonObject obj = doc.object();
-            if (obj.value(QStringLiteral("success")).toBool())
+            if (obj.value(QStringLiteral("success")).toBool()) {
+                if (m_offlineMode) {
+                    exitOfflineMode();
+                    authorize();
+                }
                 emit pingSuccess();
-            else
+            } else {
                 emit pingError(QStringLiteral(
                     "Ping returned unsuccessful"));
+            }
         },
         [this](const QString &msg) {
             emit pingError(msg);
@@ -733,9 +748,15 @@ void AudiobookshelfApi::refreshToken() {
             }
         },
         [this](const QString &msg) {
+            if (m_lastErrorWasNetwork) {
+                emit authorizeError(msg);
+                return;
+            }
             m_token.clear();
             m_refreshToken.clear();
             emit loggedInChanged();
+            if (m_offlineMode)
+                exitOfflineMode();
             emit authorizeError(msg);
         });
 }
@@ -752,8 +773,14 @@ void AudiobookshelfApi::authorize() {
             emit authorizeSuccess();
         },
         [this](const QString &msg) {
+            if (m_lastErrorWasNetwork) {
+                emit authorizeError(msg);
+                return;
+            }
             m_token.clear();
             emit loggedInChanged();
+            if (m_offlineMode)
+                exitOfflineMode();
             emit authorizeError(msg);
         });
 }
@@ -785,6 +812,31 @@ void AudiobookshelfApi::restoreCredentials() {
 
 void AudiobookshelfApi::clearPersistedCredentials() {
     m_credentialStore->clear();
+}
+
+bool AudiobookshelfApi::offlineAvailable() const {
+    return hasCachedItems();
+}
+
+bool AudiobookshelfApi::hasCachedItems() const {
+    return !m_mediaCache->cachedItems().isEmpty();
+}
+
+void AudiobookshelfApi::enterOfflineMode() {
+    if (m_offlineMode)
+        return;
+    m_offlineMode = true;
+    stopAutoSync();
+    emit offlineModeChanged();
+    m_offlineTimer->start();
+}
+
+void AudiobookshelfApi::exitOfflineMode() {
+    if (!m_offlineMode)
+        return;
+    m_offlineMode = false;
+    m_offlineTimer->stop();
+    emit offlineModeChanged();
 }
 
 void AudiobookshelfApi::completeOidcLogin(
@@ -1034,6 +1086,7 @@ void AudiobookshelfApi::logout() {
     m_mediaCache->clearCache();
     emit loggedInChanged();
     stopAutoSync();
+    exitOfflineMode();
     m_cache->clear();
 }
 

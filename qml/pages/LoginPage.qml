@@ -160,6 +160,25 @@ Kirigami.ScrollablePage {
                 })
             }
         }
+
+        Kirigami.Separator {
+            Layout.fillWidth: true
+            visible: Api.offlineAvailable
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            Layout.bottomMargin: Kirigami.Units.smallSpacing
+        }
+
+        Controls.Button {
+            text: qsTr("Offline mode")
+            icon.name: "network-offline"
+            visible: Api.offlineAvailable
+            Layout.fillWidth: true
+            onClicked: {
+                errorLabel.text = ""
+                Api.enterOfflineMode()
+                pageStack.push(Qt.resolvedUrl("HomePage.qml"))
+            }
+        }
     }
 
     Connections {

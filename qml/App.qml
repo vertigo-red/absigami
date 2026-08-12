@@ -61,7 +61,7 @@ Kirigami.ApplicationWindow {
                 text: qsTr("User: %1").arg(Api.username)
                 font.weight: Font.Bold
                 elide: Text.ElideRight
-                visible: Api.loggedIn
+                visible: Api.loggedIn || Api.offlineMode
             }
 
             Controls.Label {
@@ -72,12 +72,12 @@ Kirigami.ApplicationWindow {
                 onLinkActivated: Qt.openUrlExternally(link)
                 font.weight: Font.Bold
                 elide: Text.ElideRight
-                visible: Api.loggedIn
+                visible: Api.loggedIn || Api.offlineMode
             }
 
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
-            Kirigami.Separator { Layout.fillWidth: true; visible: Api.loggedIn }
+            Kirigami.Separator { Layout.fillWidth: true; visible: Api.loggedIn || Api.offlineMode }
 
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
@@ -536,7 +536,7 @@ Kirigami.ApplicationWindow {
         Api.restoreCredentials()
     }
 
-    footer: Api.loggedIn && (root.player.bookDuration > 0 || Api.downloadQueueActive)
+    footer: (Api.loggedIn || Api.offlineMode) && (root.player.bookDuration > 0 || Api.downloadQueueActive)
         ? downloadFooter : null
 
     readonly property QtObject downloadFooter: ColumnLayout {
@@ -572,7 +572,13 @@ Kirigami.ApplicationWindow {
             pageStack.push(Qt.resolvedUrl("pages/HomePage.qml"))
         }
         function onAuthorizeError(msg) {
-            if (refreshAttempted) {
+            if (Api.offlineMode)
+                return
+            if (Api.offlineAvailable) {
+                refreshAttempted = false
+                pageStack.clear()
+                pageStack.push(Qt.resolvedUrl("pages/LoginPage.qml"), { errorMessage: msg })
+            } else if (refreshAttempted) {
                 refreshAttempted = false
                 pageStack.clear()
                 pageStack.push(Qt.resolvedUrl("pages/LoginPage.qml"), { errorMessage: msg })

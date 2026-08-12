@@ -27,6 +27,7 @@ Kirigami.Page {
             text: qsTr("Search")
             checkable: true
             checked: searchVisible
+            visible: !Api.offlineMode
             onTriggered: {
                 searchVisible = !searchVisible
                 if (searchVisible)
@@ -36,6 +37,7 @@ Kirigami.Page {
         Kirigami.Action {
             icon.name: "view-refresh"
             text: qsTr("Sync")
+            visible: !Api.offlineMode
             enabled: pendingRequests === 0
             onTriggered: forceSync()
         }
@@ -88,6 +90,18 @@ Kirigami.Page {
     ColumnLayout {
         anchors.fill: parent
         spacing: 0
+
+        Controls.Label {
+            Layout.fillWidth: true
+            visible: Api.offlineMode
+            text: qsTr("Offline mode — server unavailable. Showing cached books. Reconnecting automatically…")
+            color: Kirigami.Theme.neutralTextColor
+            wrapMode: Text.Wrap
+            leftPadding: Kirigami.Units.largeSpacing
+            rightPadding: Kirigami.Units.largeSpacing
+            topPadding: Kirigami.Units.smallSpacing
+            bottomPadding: Kirigami.Units.smallSpacing
+        }
 
         Controls.TabBar {
             id: libraryTabs
@@ -599,15 +613,30 @@ Kirigami.Page {
     }
 
     Component.onCompleted: {
+        if (Api.offlineMode)
+            Api.setServerUrl(AppSettings.serverUrl)
         rebuildContentTabModel()
         Api.emitCachedLibraries()
-        Api.fetchLibraries()
+        if (Api.offlineMode) {
+            pendingRequests = 0
+            isLoading = false
+        } else {
+            Api.fetchLibraries()
+        }
     }
 
     function loadLibrary(libId) {
         if (libId === currentLibraryId || !libId) return
         currentLibraryId = libId
         Api.setCurrentLibraryId(libId)
+        if (Api.offlineMode) {
+            Api.emitCachedLibraryItems(libId)
+            Api.emitCachedPlaylists()
+            Api.emitCachedCollections(libId)
+            pendingRequests = 0
+            isLoading = false
+            return
+        }
         Api.emitCachedLibraryItems(libId)
         Api.emitCachedPlaylists()
         Api.emitCachedCollections(libId)
@@ -711,6 +740,11 @@ Kirigami.Page {
     function rebuildContentTabModel() {
         var prevIndex = contentTabs.currentIndex
         contentTabModel.clear()
+        if (Api.offlineMode) {
+            contentTabModel.append({ text: qsTr("Cached"), iconName: "folder-download", viewIndex: 7 })
+            contentTabs.currentIndex = 0
+            return
+        }
         contentTabModel.append({ text: qsTr("In Progress"), iconName: "media-playback-start", viewIndex: 0 })
         contentTabModel.append({ text: qsTr("All"), iconName: "view-list-details", viewIndex: 1 })
         contentTabModel.append({ text: qsTr("Series"), iconName: "view-list-tree", viewIndex: 2 })

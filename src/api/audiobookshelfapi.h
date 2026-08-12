@@ -23,6 +23,10 @@ class AudiobookshelfApi : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool loggedIn READ isLoggedIn NOTIFY loggedInChanged)
     Q_PROPERTY(QString username READ username NOTIFY loggedInChanged)
+    Q_PROPERTY(bool offlineMode READ offlineMode
+               NOTIFY offlineModeChanged)
+    Q_PROPERTY(bool offlineAvailable READ offlineAvailable
+               NOTIFY offlineAvailableChanged)
 
  public:
     explicit AudiobookshelfApi(Settings *settings,
@@ -30,6 +34,8 @@ class AudiobookshelfApi : public QObject {
 
     bool isLoggedIn() const;
     QString username() const { return m_username; }
+    bool offlineMode() const { return m_offlineMode; }
+    bool offlineAvailable() const;
 
     Q_INVOKABLE void setServerUrl(const QString &url);
 
@@ -75,6 +81,9 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void persistCredentials();
     Q_INVOKABLE void restoreCredentials();
     Q_INVOKABLE void clearPersistedCredentials();
+    Q_INVOKABLE void enterOfflineMode();
+    Q_INVOKABLE void exitOfflineMode();
+    Q_INVOKABLE bool hasCachedItems() const;
     Q_INVOKABLE void updateProgress(
         const QString &libraryItemId,
         double currentTime, double duration,
@@ -178,6 +187,8 @@ class AudiobookshelfApi : public QObject {
     void loggedInChanged();
     void playerEngineChanged();
     void credentialsRestored();
+    void offlineModeChanged();
+    void offlineAvailableChanged();
 
     // Media cache signals
     void mediaCacheTrackCached(
@@ -256,6 +267,7 @@ class AudiobookshelfApi : public QObject {
     MediaCache *m_mediaCache;
     QObject *m_playerEngine = nullptr;
     QTimer *m_syncTimer;
+    QTimer *m_offlineTimer;
     QString m_serverUrl;
     QString m_webPath;
     QString m_token;
@@ -281,6 +293,10 @@ class AudiobookshelfApi : public QObject {
     // Auth retry on 401
     AuthRetryContext m_pendingAuthRetry;
     bool m_retryingAuth = false;
+
+    // Offline mode
+    bool m_offlineMode = false;
+    bool m_lastErrorWasNetwork = false;
 
     // OIDC login state
     QString m_oidcState;
