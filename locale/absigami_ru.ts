@@ -593,6 +593,16 @@
         <source>Narrators</source>
         <translation>Чтецы</translation>
     </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="723"/>
+        <source>Cached</source>
+        <translation>Закешированные</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/HomePage.qml" line="461"/>
+        <source>No cached books</source>
+        <translation>Нет закешированных книг</translation>
+    </message>
 </context>
 <context>
     <name>LoginPage</name>

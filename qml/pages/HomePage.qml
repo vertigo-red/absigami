@@ -19,6 +19,8 @@ Kirigami.Page {
     property bool updatingLibraries: false
     property var progressMap: ({})
     property var personalizedEntities: []
+    readonly property int contentBaseTabCount: 5
+    readonly property int contentAudioTabCount: 2
     onIsAudiobookLibraryChanged: rebuildContentTabModel()
 
     actions: [
@@ -56,6 +58,7 @@ Kirigami.Page {
     ListModel { id: searchCollectionsModel }
     ListModel { id: searchPlaylistsModel }
     ListModel { id: contentTabModel }
+    ListModel { id: cachedBooksModel }
 
     Timer {
         id: rebuildTimer
@@ -260,7 +263,7 @@ Kirigami.Page {
             visible: !searchVisible
 
             StackLayout {
-                currentIndex: contentTabs.currentIndex
+                currentIndex: contentViewIndex(contentTabs.currentIndex)
                 anchors.fill: parent
 
                 ColumnLayout {
@@ -449,6 +452,17 @@ Kirigami.Page {
                     text: qsTr("No narrators")
                 }
             }
+
+            Kirigami.CardsListView {
+                clip: true
+                model: cachedBooksModel
+                delegate: bookDelegate
+                Kirigami.PlaceholderMessage {
+                    anchors.centerIn: parent
+                    visible: cachedBooksModel.count === 0
+                    text: qsTr("No cached books")
+                }
+            }
             }
         }
     }
@@ -567,6 +581,22 @@ Kirigami.Page {
             personalizedEntities = personalItems
             if (personalItems.length > 0)
                 rebuildTimer.start()
+        }
+    }
+
+    Connections {
+        target: Api
+        function onMediaCacheItemProgress() {
+            rebuildCachedModel()
+        }
+        function onMediaCacheItemCached() {
+            rebuildCachedModel()
+        }
+        function onMediaCacheTrackCached() {
+            rebuildCachedModel()
+        }
+        function onDownloadQueueProgressChanged() {
+            rebuildCachedModel()
         }
     }
 
@@ -692,6 +722,7 @@ Kirigami.Page {
             contentTabModel.append({ text: qsTr("Playlists"), iconName: "media-playlist-shuffle" })
             contentTabModel.append({ text: qsTr("Narrators"), iconName: "view-media-artist" })
         }
+        contentTabModel.append({ text: qsTr("Cached"), iconName: "folder-download" })
         if (prevIndex >= 0 && prevIndex < contentTabModel.count)
             contentTabs.currentIndex = prevIndex
         if (contentTabs.currentIndex >= contentTabModel.count)
@@ -730,5 +761,21 @@ Kirigami.Page {
             inProgressBooksModel.append(data.inProgressBooks[ipi])
 
         isAudiobookLibrary = data.hasAudiobooks
+        rebuildCachedModel()
+    }
+
+    function rebuildCachedModel() {
+        cachedBooksModel.clear()
+        for (var i = 0; i < bookModel.count; ++i) {
+            var entry = bookModel.get(i)
+            if (Api.itemCacheProgress(entry.id) > 0)
+                cachedBooksModel.append(entry)
+        }
+    }
+
+    function contentViewIndex(tabIndex) {
+        if (!isAudiobookLibrary && tabIndex >= contentBaseTabCount)
+            return tabIndex + contentAudioTabCount
+        return tabIndex
     }
 }
