@@ -107,11 +107,15 @@ sudo zypper install --no-confirm absigami
 
 SSO login opens the sign-in page in your system browser. After a successful
 login the browser hands the result back to Absigami through the
-`audiobookshelf://oauth` URL scheme. The `absigami.desktop` file registers
+`absigami://oauth` URL scheme. The `absigami.desktop` file registers
 this scheme, so make sure the `.desktop` file is installed (the package does
-this automatically) and that `xdg-open` is available. This matches the
-redirect URI that Audiobookshelf allows by default, so no server-side
-configuration is required.
+this automatically) and that `xdg-open` is available.
+
+Because `absigami://oauth` is not an Audiobookshelf default, the server must
+explicitly allow this redirect. In the Audiobookshelf server settings
+(`Settings → Authentication → OpenID Connect`) add `absigami://oauth` to the
+**Allowed Mobile Redirect URIs** field. Without this the server rejects
+the login redirect.
 
 ## License
 

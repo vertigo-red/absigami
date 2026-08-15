@@ -32,6 +32,7 @@ Kirigami.ScrollablePage {
 
     property bool oidcEnabled: false
     property bool localEnabled: true
+    property bool infoVisible: false
 
     ColumnLayout {
         anchors.centerIn: parent
@@ -148,18 +149,41 @@ Kirigami.ScrollablePage {
             Layout.bottomMargin: Kirigami.Units.smallSpacing
         }
 
-        Controls.Button {
-            text: qsTr("Login with SSO")
-            icon.name: "network-connect"
+        RowLayout {
             visible: oidcEnabled && serverVerified
             Layout.fillWidth: true
-            enabled: !loggingIn
-            onClicked: {
-                errorLabel.text = ""
-                pageStack.push(Qt.resolvedUrl("OidcAuthPage.qml"), {
-                    serverUrl: AppSettings.serverUrl
-                })
+            spacing: Kirigami.Units.smallSpacing
+
+            Controls.Button {
+                text: qsTr("Login with SSO")
+                icon.name: "network-connect"
+                Layout.fillWidth: true
+                enabled: !loggingIn
+                onClicked: {
+                    errorLabel.text = ""
+                    pageStack.push(Qt.resolvedUrl("OidcAuthPage.qml"), {
+                        serverUrl: AppSettings.serverUrl
+                    })
+                }
             }
+
+            Controls.ToolButton {
+                icon.name: "dialog-information"
+                text: qsTr("SSO setup information")
+                display: Controls.AbstractButton.IconOnly
+                enabled: !loggingIn
+                onClicked: infoVisible = !infoVisible
+            }
+        }
+
+        Controls.Label {
+            text: qsTr("SSO login requires the server to allow "
+                       + "authentication from this app. Add "
+                       + "absigami://oauth to the allowed mobile redirect "
+                       + "URIs in the Audiobookshelf server settings.")
+            visible: infoVisible && oidcEnabled && serverVerified
+            wrapMode: Text.Wrap
+            Layout.fillWidth: true
         }
 
         Kirigami.Separator {

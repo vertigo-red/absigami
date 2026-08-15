@@ -984,7 +984,7 @@ void AudiobookshelfApi::startOidcLogin() {
     q.addQueryItem(QStringLiteral("response_type"),
                    QStringLiteral("code"));
     q.addQueryItem(QStringLiteral("redirect_uri"),
-                   QStringLiteral("audiobookshelf://oauth"));
+                   QStringLiteral("absigami://oauth"));
     q.addQueryItem(QStringLiteral("state"), m_oidcState);
     q.addQueryItem(QStringLiteral("code_challenge"),
                    m_oidcChallenge);

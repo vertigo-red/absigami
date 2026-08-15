@@ -408,17 +408,17 @@
 <context>
     <name>FilteredBooksPage</name>
     <message>
-        <location filename="../qml/pages/FilteredBooksPage.qml" line="22"/>
+        <location filename="../qml/pages/FilteredBooksPage.qml" line="33"/>
         <source>Cache all</source>
         <translation>Всё</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FilteredBooksPage.qml" line="33"/>
+        <location filename="../qml/pages/FilteredBooksPage.qml" line="47"/>
         <source>Cache unfinished</source>
         <translation>Незавершённые</translation>
     </message>
     <message>
-        <location filename="../qml/pages/FilteredBooksPage.qml" line="66"/>
+        <location filename="../qml/pages/FilteredBooksPage.qml" line="77"/>
         <source>No books</source>
         <translation>Нет книг</translation>
     </message>
@@ -467,7 +467,7 @@
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="226"/>
-        <location filename="../qml/pages/HomePage.qml" line="781"/>
+        <location filename="../qml/pages/HomePage.qml" line="786"/>
         <source>Series</source>
         <translation>Серии</translation>
     </message>
@@ -493,7 +493,7 @@
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="252"/>
-        <location filename="../qml/pages/HomePage.qml" line="785"/>
+        <location filename="../qml/pages/HomePage.qml" line="790"/>
         <source>Playlists</source>
         <translation>Плейлисты</translation>
     </message>
@@ -584,33 +584,33 @@
         <translation>Нет чтецов</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="779"/>
+        <location filename="../qml/pages/HomePage.qml" line="784"/>
         <source>In Progress</source>
         <translation>В процессе</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="780"/>
+        <location filename="../qml/pages/HomePage.qml" line="785"/>
         <source>All</source>
         <translation>Все</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="782"/>
+        <location filename="../qml/pages/HomePage.qml" line="787"/>
         <source>Authors</source>
         <translation>Авторы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="783"/>
+        <location filename="../qml/pages/HomePage.qml" line="788"/>
         <source>Collections</source>
         <translation>Коллекции</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="786"/>
+        <location filename="../qml/pages/HomePage.qml" line="791"/>
         <source>Narrators</source>
         <translation>Чтецы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="775"/>
-        <location filename="../qml/pages/HomePage.qml" line="788"/>
+        <location filename="../qml/pages/HomePage.qml" line="780"/>
+        <location filename="../qml/pages/HomePage.qml" line="793"/>
         <source>Cached</source>
         <translation>Закешированные</translation>
     </message>
@@ -624,62 +624,72 @@
     <name>LoginPage</name>
     <message>
         <location filename="../qml/pages/LoginPage.qml" line="7"/>
-        <location filename="../qml/pages/LoginPage.qml" line="128"/>
+        <location filename="../qml/pages/LoginPage.qml" line="129"/>
         <source>Login</source>
         <translation>Войти</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="43"/>
+        <location filename="../qml/pages/LoginPage.qml" line="44"/>
         <source>Absigami</source>
         <translation>Absigami</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="56"/>
+        <location filename="../qml/pages/LoginPage.qml" line="57"/>
         <source>https://server.audiobookshelf.com</source>
         <translation>https://server.audiobookshelf.com</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="81"/>
+        <location filename="../qml/pages/LoginPage.qml" line="82"/>
         <source>Username</source>
         <translation>Имя пользователя</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="97"/>
+        <location filename="../qml/pages/LoginPage.qml" line="98"/>
         <source>Password</source>
         <translation>Пароль</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="126"/>
+        <location filename="../qml/pages/LoginPage.qml" line="127"/>
         <source>Connecting...</source>
         <translation>Подключение...</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="127"/>
+        <location filename="../qml/pages/LoginPage.qml" line="128"/>
         <source>Logging in...</source>
         <translation>Вход в систему...</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="152"/>
+        <location filename="../qml/pages/LoginPage.qml" line="158"/>
         <source>Login with SSO</source>
         <translation>Войти через SSO</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="173"/>
+        <location filename="../qml/pages/LoginPage.qml" line="172"/>
+        <source>SSO setup information</source>
+        <translation>Информация о настройке SSO</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LoginPage.qml" line="180"/>
+        <source>SSO login requires the server to allow authentication from this app. Add absigami://oauth to the allowed mobile redirect URIs in the Audiobookshelf server settings.</source>
+        <translation>Для входа через SSO сервер должен разрешать аутентификацию с этого приложения. Добавьте absigami://oauth в поле «Разрешенные URI перенаправления с мобильных устройств» в настройках сервера Audiobookshelf.</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LoginPage.qml" line="197"/>
         <source>Offline mode</source>
         <translation>Офлайн-режим</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="193"/>
+        <location filename="../qml/pages/LoginPage.qml" line="217"/>
         <source>Server ping failed: %1</source>
         <translation>Сервер не отвечает: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="199"/>
+        <location filename="../qml/pages/LoginPage.qml" line="223"/>
         <source>Server is not initialized</source>
         <translation>Сервер не инициализирован</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="212"/>
+        <location filename="../qml/pages/LoginPage.qml" line="236"/>
         <source>Server check failed: %1</source>
         <translation>Проверка сервера не удалась: %1</translation>
     </message>

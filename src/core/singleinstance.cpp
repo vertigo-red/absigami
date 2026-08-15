@@ -21,7 +21,7 @@ static QString normalizedCallbackUrl(const QString &input) {
     if (s.startsWith(QStringLiteral("url:"), Qt::CaseInsensitive))
         s = s.mid(4);
 
-    const QString marker = QStringLiteral("audiobookshelf");
+    const QString marker = QStringLiteral("absigami");
     int idx = s.indexOf(marker, Qt::CaseInsensitive);
     if (idx > 0)
         s = s.mid(idx);
@@ -29,14 +29,14 @@ static QString normalizedCallbackUrl(const QString &input) {
     if (s.startsWith(marker, Qt::CaseInsensitive)) {
         const QString rest = s.mid(marker.size());
         if (rest.startsWith(QStringLiteral("://")))
-            return QStringLiteral("audiobookshelf://")
+            return QStringLiteral("absigami://")
                 + rest.mid(3);
         if (rest.startsWith(QStringLiteral("%3a"),
                            Qt::CaseInsensitive)) {
             const QString decoded = QUrl::fromPercentEncoding(
-                (QStringLiteral("audiobookshelf") + rest).toUtf8());
+                (QStringLiteral("absigami") + rest).toUtf8());
             if (decoded.startsWith(
-                    QStringLiteral("audiobookshelf://")))
+                    QStringLiteral("absigami://")))
                 return decoded;
         }
     }
@@ -87,7 +87,7 @@ SingleInstance::SingleInstance(const QStringList &arguments,
                             QByteArray payload =
                                 socket->readAll().trimmed();
                             if (payload.startsWith(
-                                    QByteArray("audiobookshelf://")))
+                                    QByteArray("absigami://")))
                                 emit urlReceived(
                                     QString::fromUtf8(payload));
                             else if (payload == QByteArray("raise"))
