@@ -8,6 +8,10 @@
 
 [KDE Kirigami](https://develop.kde.org/frameworks/kirigami/) client for [Audiobookshelf](https://www.audiobookshelf.org/) — a self-hosted ebooks, audiobook and podcast server.
 
+Absigami is an independent third-party client for Audiobookshelf and is not
+affiliated with or endorsed by the Audiobookshelf project. Made with love for
+native software.
+
 ## Features
 
 - Browse and search your Audiobookshelf library
