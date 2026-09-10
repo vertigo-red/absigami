@@ -507,6 +507,24 @@ void AudiobookshelfApi::setUserProgress(
     emit userProgressData(m_userProgress);
 }
 
+void AudiobookshelfApi::applyUserData(
+    const QJsonObject &user) {
+    QJsonObject permissions =
+        user[QStringLiteral("permissions")].toObject();
+    bool canDownload = true;
+    if (permissions.contains(QStringLiteral("download")))
+        canDownload = permissions.value(
+            QStringLiteral("download")).toBool();
+    else if (permissions.contains(
+                 QStringLiteral("canDownload")))
+        canDownload = permissions.value(
+            QStringLiteral("canDownload")).toBool();
+    if (m_canDownload != canDownload) {
+        m_canDownload = canDownload;
+        emit canDownloadChanged();
+    }
+}
+
 void AudiobookshelfApi::restoreUserProgressCache() {
     QJsonDocument doc = m_cache->load(
         cacheKey(QStringLiteral("/api/me")));
@@ -685,6 +703,7 @@ void AudiobookshelfApi::login(
                 QStringLiteral("username")].toString();
             if (m_username.isEmpty())
                 m_username = username;
+            applyUserData(user);
             setUserProgress(user[
                 QStringLiteral("mediaProgress")].toArray());
             saveUserProgressCache();
@@ -830,6 +849,7 @@ void AudiobookshelfApi::authorize() {
             QJsonObject obj = doc.object();
             m_username = obj[QStringLiteral("username")]
                 .toString();
+            applyUserData(obj);
             setUserProgress(obj[
                 QStringLiteral("mediaProgress")].toArray());
             saveUserProgressCache();
@@ -943,6 +963,7 @@ void AudiobookshelfApi::completeOidcLogin(
             QJsonObject obj = doc.object();
             m_username = obj[QStringLiteral("username")]
                 .toString();
+            applyUserData(obj);
             setUserProgress(obj[
                 QStringLiteral("mediaProgress")].toArray());
             emit loggedInChanged();
@@ -1164,6 +1185,10 @@ void AudiobookshelfApi::logout() {
     m_refreshToken.clear();
     m_username.clear();
     m_trackInos.clear();
+    if (m_canDownload) {
+        m_canDownload = false;
+        emit canDownloadChanged();
+    }
     m_mediaCache->setToken(QString());
     m_mediaCache->clearCache();
     emit loggedInChanged();

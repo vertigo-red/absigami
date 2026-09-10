@@ -23,6 +23,8 @@ class AudiobookshelfApi : public QObject {
     Q_OBJECT
     Q_PROPERTY(bool loggedIn READ isLoggedIn NOTIFY loggedInChanged)
     Q_PROPERTY(QString username READ username NOTIFY loggedInChanged)
+    Q_PROPERTY(bool canDownload READ canDownload
+               NOTIFY canDownloadChanged)
     Q_PROPERTY(bool offlineMode READ offlineMode
                NOTIFY offlineModeChanged)
     Q_PROPERTY(bool offlineAvailable READ offlineAvailable
@@ -34,6 +36,7 @@ class AudiobookshelfApi : public QObject {
 
     bool isLoggedIn() const;
     QString username() const { return m_username; }
+    bool canDownload() const { return m_canDownload; }
     bool offlineMode() const { return m_offlineMode; }
     bool offlineAvailable() const;
 
@@ -190,6 +193,7 @@ class AudiobookshelfApi : public QObject {
     void userProgressData(const QVariantList &progressData);
     void requestError(const QString &message);
     void loggedInChanged();
+    void canDownloadChanged();
     void playerEngineChanged();
     void credentialsRestored();
     void offlineModeChanged();
@@ -275,6 +279,7 @@ class AudiobookshelfApi : public QObject {
     QVariantList jsonArrayToVariantList(
         const QJsonArray &arr) const;
     void setUserProgress(const QJsonArray &arr);
+    void applyUserData(const QJsonObject &user);
     void restoreUserProgressCache();
     void saveUserProgressCache();
     void syncPendingProgress();
@@ -293,6 +298,7 @@ class AudiobookshelfApi : public QObject {
     QString m_token;
     QString m_refreshToken;
     QString m_username;
+    bool m_canDownload = false;
     QString m_currentLibraryId;
     QMap<QString, QStringList> m_trackInos;
     QMap<QString, QStringList> m_ebookInos;

@@ -408,6 +408,7 @@ Kirigami.ScrollablePage {
                     }
                     Controls.ToolButton {
                         icon.name: (index in exportStates) ? "view-refresh" : "document-save-as"
+                        visible: Api.canDownload
                         enabled: !(index in exportStates) && bookId !== ""
                         Controls.ToolTip.text: qsTr("Save file")
                         onClicked: {
