@@ -408,7 +408,7 @@ Kirigami.ScrollablePage {
                     }
                     Controls.ToolButton {
                         icon.name: savingIndex === index ? "view-refresh" : "document-save-as"
-                        enabled: savingIndex !== index && bookId !== ""
+                        enabled: savingIndex < 0 && bookId !== ""
                         Controls.ToolTip.text: qsTr("Save file")
                         onClicked: {
                             page.pendingSaveIndex = index
@@ -433,6 +433,8 @@ Kirigami.ScrollablePage {
             return "file://" + folder + "/" + safe.split("/").map(encodeURIComponent).join("/")
         }
         onAccepted: {
+            if (page.savingIndex >= 0)
+                return
             page.savingIndex = page.pendingSaveIndex
             page.exportProgress = 0.0
             page.exportBytesReceived = 0.0
