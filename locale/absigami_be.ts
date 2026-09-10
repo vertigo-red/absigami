@@ -222,136 +222,154 @@
 <context>
     <name>BookDetailPage</name>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="8"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="11"/>
         <source>Book</source>
         <translation>Кніга</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="109"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="114"/>
         <source>Series: %1</source>
         <translation>Серыя: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="129"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="134"/>
         <source>Narrated by %1</source>
         <translation>Агучана %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="155"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="160"/>
         <source>Finished</source>
         <translation>Завершана</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="157"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="162"/>
         <source>%1 of %2</source>
         <translation>%1 з %2</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="176"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="181"/>
         <source>Read</source>
         <translation>Чытаць</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="194"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="199"/>
         <source>Pause</source>
         <translation>Паўза</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="194"/>
-        <location filename="../qml/pages/BookDetailPage.qml" line="197"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="199"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="202"/>
         <source>Play</source>
         <translation>Прайграць</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="195"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="200"/>
         <source>Replay</source>
         <translation>Спачатку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="196"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="201"/>
         <source>Resume</source>
         <translation>Працягнуць</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="215"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="220"/>
         <source>Downloading...</source>
         <translation>Запампоўка...</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="216"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="221"/>
         <source>Remove cache</source>
         <translation>Выдаліць кэш</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="217"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="222"/>
         <source>Cache offline</source>
         <translation>Кэшаваць</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="249"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="255"/>
         <source> files</source>
         <translation> файлаў</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="249"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="255"/>
         <source> tracks</source>
         <translation> трэкаў</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="251"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="257"/>
         <source>Cached offline</source>
         <translation>Кэшавана</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="265"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="270"/>
         <source>Open in Web</source>
         <translation>Адкрыць у браўзэры</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="281"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="286"/>
         <source>Genres:</source>
         <translation>Жанры:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="299"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="304"/>
         <source>Published:</source>
         <translation>Апублікавана:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="302"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="307"/>
         <source>Publisher:</source>
         <translation>Выдавец:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="305"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="310"/>
         <source>Language:</source>
         <translation>Мова:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="308"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="313"/>
         <source>ISBN:</source>
         <translation>ISBN:</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="321"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="326"/>
         <source>Files</source>
         <translation>Файлы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="321"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="326"/>
         <source>Tracks</source>
         <translation>Трэкі</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="335"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="340"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="417"/>
         <source>Ebook %1</source>
         <translation>Электронная кніга %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookDetailPage.qml" line="335"/>
-        <location filename="../qml/pages/BookDetailPage.qml" line="363"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="340"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="368"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="417"/>
         <source>Track %1</source>
         <translation>Трэк %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/BookDetailPage.qml" line="413"/>
+        <location filename="../qml/pages/BookDetailPage.qml" line="428"/>
+        <source>Save file</source>
+        <translation>Захаваць файл</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/BookDetailPage.qml" line="613"/>
+        <source>File saved: %1</source>
+        <translation>Файл захаваны: %1</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/BookDetailPage.qml" line="616"/>
+        <source>Failed to save %1: %2</source>
+        <translation>Не атрымалася захаваць %1: %2</translation>
     </message>
 </context>
 <context>
@@ -516,7 +534,7 @@
     <message>
         <location filename="../qml/pages/HomePage.qml" line="98"/>
         <source>Offline mode — server unavailable. Showing cached books. Reconnecting automatically…</source>
-        <translation type="unfinished"></translation>
+        <translation>Афлайн-рэжым — сервер недаступны. Паказаны закешаваныя кнігі. Аўтаматычнае перападключэнне…</translation>
     </message>
     <message>
         <location filename="../qml/pages/HomePage.qml" line="299"/>
@@ -676,7 +694,7 @@
     <message>
         <location filename="../qml/pages/LoginPage.qml" line="197"/>
         <source>Offline mode</source>
-        <translation type="unfinished"></translation>
+        <translation>Афлайн-рэжым</translation>
     </message>
     <message>
         <location filename="../qml/pages/LoginPage.qml" line="217"/>
