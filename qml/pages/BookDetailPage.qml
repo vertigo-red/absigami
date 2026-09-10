@@ -434,9 +434,11 @@ Kirigami.ScrollablePage {
         }
         onAccepted: {
             var idx = page.pendingSaveIndex
-            var states = page.exportStates
-            states[idx] = { bytesReceived: 0, totalBytes: 0 }
-            page.exportStates = states
+            var copy = {}
+            var old = page.exportStates
+            for (var k in old) copy[k] = old[k]
+            copy[idx] = { bytesReceived: 0, totalBytes: 0 }
+            page.exportStates = copy
             Api.exportItemFile(bookId, idx, String(selectedFile))
         }
     }
@@ -597,9 +599,12 @@ Kirigami.ScrollablePage {
         function onItemFileExported(itemId, fileIndex, destPath, ok, error) {
             if (itemId !== bookId)
                 return
-            var states = page.exportStates
-            delete states[fileIndex]
-            page.exportStates = states
+            var copy = {}
+            var old = page.exportStates
+            for (var k in old) {
+                if (Number(k) !== fileIndex) copy[k] = old[k]
+            }
+            page.exportStates = copy
             var parts = String(destPath).replace(/^file:\/\//, "").split("/")
             var name = parts.length > 1 ? parts[parts.length - 1] : String(destPath)
             if (ok) {
@@ -613,10 +618,12 @@ Kirigami.ScrollablePage {
         function onItemFileExportProgress(itemId, fileIndex, bytesReceived, totalBytes) {
             if (itemId !== bookId)
                 return
-            var states = page.exportStates
-            if (!(fileIndex in states)) return
-            states[fileIndex] = { bytesReceived: bytesReceived, totalBytes: totalBytes }
-            page.exportStates = states
+            var old = page.exportStates
+            if (!(fileIndex in old)) return
+            var copy = {}
+            for (var k in old) copy[k] = old[k]
+            copy[fileIndex] = { bytesReceived: bytesReceived, totalBytes: totalBytes }
+            page.exportStates = copy
         }
     }
 
