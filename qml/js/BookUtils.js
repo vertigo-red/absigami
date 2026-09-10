@@ -118,6 +118,17 @@ function safeFileName(name) {
     return name
 }
 
+function formatBytes(bytes) {
+    if (!bytes || bytes <= 0) return "0 B"
+    var units = ["B", "KB", "MB", "GB"]
+    var i = 0
+    while (bytes >= 1024 && i < units.length - 1) {
+        bytes /= 1024
+        i++
+    }
+    return (i === 0 ? Math.round(bytes) : bytes.toFixed(1)) + " " + units[i]
+}
+
 function formatDuration(secs) {
     if (!secs || secs <= 0) return "0:00"
     var h = Math.floor(secs / 3600)

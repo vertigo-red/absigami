@@ -221,6 +221,9 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId, int fileIndex,
         const QString &destPath, bool ok,
         const QString &error);
+    void itemFileExportProgress(
+        const QString &itemId, int fileIndex,
+        qint64 bytesReceived, qint64 totalBytes);
 
     // SSL certificate trust signals
     void sslErrorRequested(int decisionId,

@@ -36,6 +36,9 @@ Kirigami.ScrollablePage {
     property double cacheProgress: 0.0
     property int savingIndex: -1
     property int pendingSaveIndex: -1
+    property real exportProgress: 0.0
+    property real exportBytesReceived: 0.0
+    property real exportTotalBytes: 0.0
     property bool isCurrentBook: {
         if (!Api.playerEngine) return false
         var src = String(Api.playerEngine.source)
@@ -249,6 +252,7 @@ Kirigami.ScrollablePage {
                     Controls.Label {
                         Layout.fillWidth: true
                         horizontalAlignment: Qt.AlignHCenter
+                        visible: text !== ""
                         text: {
                             if (isCaching && cacheProgress < 1.0)
                                 return Math.round(cacheProgress * trackCount) + " / " + trackCount + (isEbook ? qsTr(" files") : qsTr(" tracks"))
@@ -258,7 +262,24 @@ Kirigami.ScrollablePage {
                         }
                         color: Kirigami.Theme.disabledTextColor
                         font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
-                        visible: text !== ""
+                    }
+
+                    Controls.ProgressBar {
+                        Layout.fillWidth: true
+                        visible: savingIndex >= 0
+                        value: exportProgress
+                        from: 0.0; to: 1.0
+                    }
+
+                    Controls.Label {
+                        Layout.fillWidth: true
+                        horizontalAlignment: Qt.AlignHCenter
+                        visible: savingIndex >= 0
+                        text: exportTotalBytes > 0
+                            ? U.formatBytes(exportBytesReceived) + " / " + U.formatBytes(exportTotalBytes)
+                            : qsTr("Saving file…")
+                        color: Kirigami.Theme.disabledTextColor
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
                     }
 
                     RowLayout {
@@ -413,6 +434,9 @@ Kirigami.ScrollablePage {
         }
         onAccepted: {
             page.savingIndex = page.pendingSaveIndex
+            page.exportProgress = 0.0
+            page.exportBytesReceived = 0.0
+            page.exportTotalBytes = 0.0
             Api.exportItemFile(bookId, page.pendingSaveIndex, String(selectedFile))
         }
         onRejected: {
@@ -577,6 +601,8 @@ Kirigami.ScrollablePage {
             if (itemId !== bookId || fileIndex !== savingIndex)
                 return
             savingIndex = -1
+            exportProgress = 0.0
+            exportTotalBytes = 0.0
             var parts = String(destPath).replace(/^file:\/\//, "").split("/")
             var name = parts.length > 1 ? parts[parts.length - 1] : String(destPath)
             if (ok) {
@@ -586,6 +612,13 @@ Kirigami.ScrollablePage {
                 applicationWindow().showPassiveNotification(
                     qsTr("Failed to save %1: %2").arg(name).arg(error), 5000)
             }
+        }
+        function onItemFileExportProgress(itemId, fileIndex, bytesReceived, totalBytes) {
+            if (itemId !== bookId || fileIndex !== savingIndex)
+                return
+            exportBytesReceived = bytesReceived
+            exportTotalBytes = totalBytes
+            exportProgress = totalBytes > 0 ? bytesReceived / totalBytes : 0.0
         }
     }
 

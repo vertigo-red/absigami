@@ -1931,6 +1931,14 @@ void AudiobookshelfApi::exportItemFile(
 
     connectSslErrorHandling(reply, QString(), -1, nullptr);
 
+    connect(reply, &QNetworkReply::downloadProgress, this,
+        [this, reply, itemId, fileIndex](
+            qint64 received, qint64 total) {
+            Q_UNUSED(reply)
+            emit itemFileExportProgress(
+                itemId, fileIndex, received, total);
+        });
+
     auto *file = new QFile(localDest, this);
     if (!file->open(QIODevice::WriteOnly)) {
         fail(QStringLiteral(
