@@ -34,11 +34,8 @@ Kirigami.ScrollablePage {
     property int trackCount: 0
     property bool isCaching: false
     property double cacheProgress: 0.0
-    property int savingIndex: -1
     property int pendingSaveIndex: -1
-    property real exportProgress: 0.0
-    property real exportBytesReceived: 0.0
-    property real exportTotalBytes: 0.0
+    property var exportStates: ({})
     property bool isCurrentBook: {
         if (!Api.playerEngine) return false
         var src = String(Api.playerEngine.source)
@@ -264,24 +261,6 @@ Kirigami.ScrollablePage {
                         font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
                     }
 
-                    Controls.ProgressBar {
-                        Layout.fillWidth: true
-                        visible: savingIndex >= 0
-                        value: exportProgress
-                        from: 0.0; to: 1.0
-                    }
-
-                    Controls.Label {
-                        Layout.fillWidth: true
-                        horizontalAlignment: Qt.AlignHCenter
-                        visible: savingIndex >= 0
-                        text: exportTotalBytes > 0
-                            ? U.formatBytes(exportBytesReceived) + " / " + U.formatBytes(exportTotalBytes)
-                            : qsTr("Saving file…")
-                        color: Kirigami.Theme.disabledTextColor
-                        font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
-                    }
-
                     RowLayout {
                         Layout.fillWidth: true
                         spacing: Kirigami.Units.smallSpacing
@@ -406,9 +385,30 @@ Kirigami.ScrollablePage {
                             })
                         }
                     }
+                    Controls.Label {
+                        visible: index in exportStates
+                        text: {
+                            var s = exportStates[index]
+                            if (!s) return ""
+                            return s.totalBytes > 0
+                                ? U.formatBytes(s.bytesReceived) + " / " + U.formatBytes(s.totalBytes)
+                                : ""
+                        }
+                        color: Kirigami.Theme.disabledTextColor
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize - 2
+                    }
+                    Controls.ProgressBar {
+                        visible: index in exportStates
+                        Layout.preferredWidth: Kirigami.Units.gridUnit * 4
+                        from: 0.0; to: 1.0
+                        value: {
+                            var s = exportStates[index]
+                            return s && s.totalBytes > 0 ? s.bytesReceived / s.totalBytes : 0.0
+                        }
+                    }
                     Controls.ToolButton {
-                        icon.name: savingIndex === index ? "view-refresh" : "document-save-as"
-                        enabled: savingIndex < 0 && bookId !== ""
+                        icon.name: (index in exportStates) ? "view-refresh" : "document-save-as"
+                        enabled: !(index in exportStates) && bookId !== ""
                         Controls.ToolTip.text: qsTr("Save file")
                         onClicked: {
                             page.pendingSaveIndex = index
@@ -433,16 +433,11 @@ Kirigami.ScrollablePage {
             return "file://" + folder + "/" + safe.split("/").map(encodeURIComponent).join("/")
         }
         onAccepted: {
-            if (page.savingIndex >= 0)
-                return
-            page.savingIndex = page.pendingSaveIndex
-            page.exportProgress = 0.0
-            page.exportBytesReceived = 0.0
-            page.exportTotalBytes = 0.0
-            Api.exportItemFile(bookId, page.pendingSaveIndex, String(selectedFile))
-        }
-        onRejected: {
-            page.savingIndex = -1
+            var idx = page.pendingSaveIndex
+            var states = page.exportStates
+            states[idx] = { bytesReceived: 0, totalBytes: 0 }
+            page.exportStates = states
+            Api.exportItemFile(bookId, idx, String(selectedFile))
         }
     }
 
@@ -600,11 +595,11 @@ Kirigami.ScrollablePage {
                 coverImage.source = Api.coverUrl(bookId)
         }
         function onItemFileExported(itemId, fileIndex, destPath, ok, error) {
-            if (itemId !== bookId || fileIndex !== savingIndex)
+            if (itemId !== bookId)
                 return
-            savingIndex = -1
-            exportProgress = 0.0
-            exportTotalBytes = 0.0
+            var states = page.exportStates
+            delete states[fileIndex]
+            page.exportStates = states
             var parts = String(destPath).replace(/^file:\/\//, "").split("/")
             var name = parts.length > 1 ? parts[parts.length - 1] : String(destPath)
             if (ok) {
@@ -616,11 +611,12 @@ Kirigami.ScrollablePage {
             }
         }
         function onItemFileExportProgress(itemId, fileIndex, bytesReceived, totalBytes) {
-            if (itemId !== bookId || fileIndex !== savingIndex)
+            if (itemId !== bookId)
                 return
-            exportBytesReceived = bytesReceived
-            exportTotalBytes = totalBytes
-            exportProgress = totalBytes > 0 ? bytesReceived / totalBytes : 0.0
+            var states = page.exportStates
+            if (!(fileIndex in states)) return
+            states[fileIndex] = { bytesReceived: bytesReceived, totalBytes: totalBytes }
+            page.exportStates = states
         }
     }
 
