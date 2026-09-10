@@ -1854,4 +1854,121 @@ void AudiobookshelfApi::unregisterEbookForReading(
         QFile::remove(tmpPath);
 }
 
+QString AudiobookshelfApi::fileIno(
+    const QString &itemId, int fileIndex) const {
+    QStringList inos = m_trackInos.value(itemId);
+    if (inos.isEmpty())
+        inos = m_ebookInos.value(itemId);
+    if (fileIndex < 0 || fileIndex >= inos.size())
+        return {};
+    return inos.at(fileIndex);
+}
+
+void AudiobookshelfApi::exportItemFile(
+    const QString &itemId, int fileIndex,
+    const QString &destPath) {
+    auto fail = [this, itemId, fileIndex,
+                 destPath](const QString &error) {
+        emit itemFileExported(
+            itemId, fileIndex, destPath, false, error);
+    };
+
+    if (itemId.isEmpty() || destPath.isEmpty()) {
+        fail(QStringLiteral("Invalid export arguments"));
+        return;
+    }
+
+    // destPath arrives as a file URL from QML (e.g. file:///home/...).
+    QString localDest = QUrl(destPath).toLocalFile();
+    if (localDest.isEmpty()) {
+        fail(QStringLiteral("Invalid destination path"));
+        return;
+    }
+
+    // If the destination already exists, replace it (the FileDialog
+    // confirms overwrites before we get here).
+    if (QFile::exists(localDest))
+        QFile::remove(localDest);
+
+    // 1. Serve from cache immediately, without network.
+    QString localPath = m_mediaCache->localUrl(itemId, fileIndex);
+    if (!localPath.isEmpty()) {
+        QString src = QUrl(localPath).toLocalFile();
+        if (QFile::copy(src, localDest)) {
+            emit itemFileExported(
+                itemId, fileIndex, destPath, true, QString());
+        } else {
+            fail(QStringLiteral("Cannot copy cached file"));
+        }
+        return;
+    }
+
+    // 2. Not cached — stream from the server to the destination.
+    if (m_serverUrl.isEmpty() || m_token.isEmpty()) {
+        fail(QStringLiteral(
+            "File is not cached and server is unavailable"));
+        return;
+    }
+
+    QString ino = fileIno(itemId, fileIndex);
+    if (ino.isEmpty()) {
+        fail(QStringLiteral("Unknown file"));
+        return;
+    }
+
+    QString urlStr = m_serverUrl + QStringLiteral(
+        "/api/items/%1/file/%2?token=%3")
+        .arg(itemId, ino, m_token);
+
+    QUrl reqUrl(urlStr);
+    QNetworkRequest req(reqUrl);
+    req.setRawHeader("User-Agent",
+        ("Absigami/" + aboutVersion()).toUtf8());
+    req.setRawHeader("Authorization",
+        ("Bearer " + m_token).toUtf8());
+
+    QNetworkReply *reply = m_nam->get(req);
+
+    connectSslErrorHandling(reply, QString(), -1, nullptr);
+
+    auto *file = new QFile(localDest, this);
+    if (!file->open(QIODevice::WriteOnly)) {
+        fail(QStringLiteral(
+            "Cannot open destination file for writing: %1")
+            .arg(localDest));
+        delete file;
+        reply->abort();
+        reply->deleteLater();
+        return;
+    }
+
+    connect(reply, &QNetworkReply::readyRead, this,
+        [this, reply, file]() {
+            if (file && reply->bytesAvailable() > 0)
+                file->write(reply->readAll());
+        });
+
+    connect(reply, &QNetworkReply::finished, this,
+        [this, reply, file, itemId, fileIndex, destPath]() {
+            bool success = reply->error()
+                == QNetworkReply::NoError;
+
+            if (!success) {
+                file->close();
+                file->remove();
+                QString err = reply->errorString();
+                emit itemFileExported(
+                    itemId, fileIndex, destPath, false, err);
+            } else {
+                file->flush();
+                file->close();
+                emit itemFileExported(
+                    itemId, fileIndex, destPath, true, QString());
+            }
+
+            reply->deleteLater();
+            file->deleteLater();
+        });
+}
+
 

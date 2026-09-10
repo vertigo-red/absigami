@@ -1,10 +1,13 @@
+import QtCore
 import QtQuick
 import QtQuick.Controls 2.15 as Controls
+import QtQuick.Dialogs
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import "../js/BookUtils.js" as U
 
 Kirigami.ScrollablePage {
+    id: page
     title: bookName || qsTr("Book")
 
     property string bookId: ""
@@ -31,6 +34,8 @@ Kirigami.ScrollablePage {
     property int trackCount: 0
     property bool isCaching: false
     property double cacheProgress: 0.0
+    property int savingIndex: -1
+    property int pendingSaveIndex: -1
     property bool isCurrentBook: {
         if (!Api.playerEngine) return false
         var src = String(Api.playerEngine.source)
@@ -380,8 +385,38 @@ Kirigami.ScrollablePage {
                             })
                         }
                     }
+                    Controls.ToolButton {
+                        icon.name: savingIndex === index ? "view-refresh" : "document-save-as"
+                        enabled: savingIndex !== index && bookId !== ""
+                        Controls.ToolTip.text: qsTr("Save file")
+                        onClicked: {
+                            page.pendingSaveIndex = index
+                            saveDialog.selectedFile = saveDialog.suggestedFileUrl(
+                                model.title || (isEbook ? qsTr("Ebook %1").arg(index + 1) : qsTr("Track %1").arg(index + 1)))
+                            saveDialog.open()
+                        }
+                    }
                 }
             }
+        }
+    }
+
+    FileDialog {
+        id: saveDialog
+        title: qsTr("Save file")
+        fileMode: FileDialog.SaveFile
+        currentFolder: StandardPaths.standardLocations(StandardPaths.DownloadLocation)[0]
+        function suggestedFileUrl(name) {
+            var folder = String(currentFolder).replace(/^file:\/\//, "").replace(/\/$/, "")
+            var safe = U.safeFileName(name)
+            return "file://" + folder + "/" + safe.split("/").map(encodeURIComponent).join("/")
+        }
+        onAccepted: {
+            page.savingIndex = page.pendingSaveIndex
+            Api.exportItemFile(bookId, page.pendingSaveIndex, String(selectedFile))
+        }
+        onRejected: {
+            page.savingIndex = -1
         }
     }
 
@@ -537,6 +572,20 @@ Kirigami.ScrollablePage {
         function onMediaCacheCoverCached(itemId) {
             if (itemId === bookId)
                 coverImage.source = Api.coverUrl(bookId)
+        }
+        function onItemFileExported(itemId, fileIndex, destPath, ok, error) {
+            if (itemId !== bookId || fileIndex !== savingIndex)
+                return
+            savingIndex = -1
+            var parts = String(destPath).replace(/^file:\/\//, "").split("/")
+            var name = parts.length > 1 ? parts[parts.length - 1] : String(destPath)
+            if (ok) {
+                applicationWindow().showPassiveNotification(
+                    qsTr("File saved: %1").arg(name), 4000)
+            } else {
+                applicationWindow().showPassiveNotification(
+                    qsTr("Failed to save %1: %2").arg(name).arg(error), 5000)
+            }
         }
     }
 

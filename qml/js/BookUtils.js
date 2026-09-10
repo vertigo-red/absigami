@@ -110,6 +110,14 @@ function itemTrackCount(item) {
     return audioFiles.length || 1
 }
 
+function safeFileName(name) {
+    if (!name) return "file"
+    name = String(name).replace(/[\\/:*?"<>|]/g, "_").trim()
+    if (name.length === 0) return "file"
+    if (name === "." || name === "..") return "file"
+    return name
+}
+
 function formatDuration(secs) {
     if (!secs || secs <= 0) return "0:00"
     var h = Math.floor(secs / 3600)

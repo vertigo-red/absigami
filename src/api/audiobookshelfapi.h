@@ -161,6 +161,11 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void unregisterEbookForReading(
         const QString &itemId);
 
+    // Export file to a user-chosen destination
+    Q_INVOKABLE void exportItemFile(
+        const QString &itemId, int fileIndex,
+        const QString &destPath);
+
     // SSL certificate trust decisions
     Q_INVOKABLE void resolveSslDecision(int decisionId, int decision);
 
@@ -211,6 +216,12 @@ class AudiobookshelfApi : public QObject {
     void ebookReaderError(
         const QString &itemId, const QString &error);
 
+    // Export signals
+    void itemFileExported(
+        const QString &itemId, int fileIndex,
+        const QString &destPath, bool ok,
+        const QString &error);
+
     // SSL certificate trust signals
     void sslErrorRequested(int decisionId,
         const QString &hostname, const QString &errorMessage);
@@ -241,6 +252,8 @@ class AudiobookshelfApi : public QObject {
     void connectSslErrorHandling(QNetworkReply *reply,
         const QString &itemId, int trackIndex,
         std::function<void()> onTrusted);
+    QString fileIno(
+        const QString &itemId, int fileIndex) const;
     QNetworkRequest makeRequest(const QString &path) const;
     void handleReply(QNetworkReply *reply,
         std::function<void(const QJsonDocument &)> onSuccess,
