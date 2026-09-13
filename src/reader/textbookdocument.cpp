@@ -212,10 +212,15 @@ bool TextBookDocument::maybeOpen() {
     const bool ok = m_format == QLatin1String("fb2")
         ? loadFb2() : loadEpub();
     if (!ok) {
+        m_ready = false;
+        m_openStarted = false;
         m_error = QStringLiteral("Cannot open book file");
+        emit readyChanged();
         emit errorChanged();
         return false;
     }
+    m_error.clear();
+    emit errorChanged();
     relayout();
     return true;
 }
@@ -224,7 +229,12 @@ void TextBookDocument::setSource(const QString &path) {
     if (m_source == path)
         return;
     m_source = path;
+    m_openStarted = false;
+    m_ready = false;
+    m_doc->clear();
+    m_pageCount = 0;
     emit sourceChanged();
+    emit readyChanged();
     maybeOpen();
 }
 

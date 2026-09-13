@@ -73,8 +73,11 @@ int main(int argc, char *argv[]) {
         "abs", 1, 0, "AppSettings", settings);
     qmlRegisterSingletonInstance<AudiobookshelfApi>(
         "abs", 1, 0, "Api", api);
+    auto *mpris = new MprisPlayer(&app);
+    QObject::connect(mpris, &MprisPlayer::quitRequested,
+        &QApplication::quit);
     qmlRegisterSingletonInstance<MprisPlayer>("abs", 1, 0, "Mpris",
-        new MprisPlayer(&app));
+        mpris);
     qmlRegisterSingletonInstance<IdleDetector>("abs", 1, 0, "IdleDetector",
         new IdleDetector(&app));
 

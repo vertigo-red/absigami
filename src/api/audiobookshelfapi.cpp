@@ -1471,7 +1471,6 @@ void AudiobookshelfApi::startSession(
         QJsonDocument(body).toJson(
             QJsonDocument::Compact));
 
-    m_sessionItemId = libraryItemId;
     m_lastSyncTimeMs = QDateTime::currentMSecsSinceEpoch();
 
     handleReply(reply,
@@ -1487,7 +1486,6 @@ void AudiobookshelfApi::startSession(
         },
         [this](const QString &) {
             m_sessionId.clear();
-            m_sessionItemId.clear();
         });
 }
 
@@ -1528,20 +1526,15 @@ void AudiobookshelfApi::closeSession() {
 
     QString sid = m_sessionId;
     m_sessionId.clear();
-    m_sessionItemId.clear();
 
     handleReply(reply,
         [this, sid](const QJsonDocument &) {
-            if (m_sessionId == sid) {
+            if (m_sessionId == sid)
                 m_sessionId.clear();
-                m_sessionItemId.clear();
-            }
         },
         [this, sid](const QString &) {
-            if (m_sessionId == sid) {
+            if (m_sessionId == sid)
                 m_sessionId.clear();
-                m_sessionItemId.clear();
-            }
         });
 }
 

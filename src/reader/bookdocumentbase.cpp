@@ -39,10 +39,6 @@ int BookDocumentBase::pageCount() const {
     return m_pageCount;
 }
 
-int BookDocumentBase::currentPage() const {
-    return m_currentPage;
-}
-
 double BookDocumentBase::fraction() const {
     if (m_pageCount <= 1)
         return 0.0;

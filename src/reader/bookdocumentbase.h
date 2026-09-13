@@ -18,7 +18,6 @@ class BookDocumentBase : public QObject {
     Q_INVOKABLE void prev();
 
     int pageCount() const;
-    int currentPage() const;
     double fraction() const;
 
  signals:

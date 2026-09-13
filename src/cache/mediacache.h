@@ -10,6 +10,7 @@
 #include <QSet>
 #include <QTimer>
 
+class QSslError;
 class Settings;
 
 class MediaCache : public QObject {
@@ -75,6 +76,9 @@ class MediaCache : public QObject {
     void downloadNextTrack();
     void updateDownloadSpeed();
     QString cacheBasePath() const;
+    bool isSslTrusted(
+        const QString &hostname,
+        const QList<QSslError> &errors) const;
 
     QNetworkAccessManager *m_nam = nullptr;
     QString m_serverUrl;

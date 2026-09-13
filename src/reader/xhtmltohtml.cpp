@@ -97,7 +97,7 @@ QString buildAttrs(const QXmlStreamAttributes &attrs,
         if (!href.isEmpty()) {
             const QString url = resolver(href);
             if (url.isEmpty()) {
-                return QStringLiteral("__SKIP__");
+                return {};
             }
             out += QStringLiteral(" src=\"%1\"").arg(escapeAttr(url));
         }

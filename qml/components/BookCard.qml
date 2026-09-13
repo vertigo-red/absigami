@@ -181,10 +181,7 @@ Kirigami.AbstractCard {
                     !isCaching
                     && cacheProgress < 1.0
                 onClicked: {
-                    if (cacheProgress >= 1.0) {
-                        Api.removeCachedItem(bookId)
-                        cacheProgress = 0.0
-                    } else if (trackCount > 0) {
+                    if (trackCount > 0) {
                         isCaching = true
                         Api.cacheItem(
                             bookId, trackCount)

@@ -60,7 +60,7 @@ Controls.Control {
                 radius: 2
                 anchors.verticalCenter: parent.verticalCenter
                 Rectangle {
-                    width: parent.width * (parent.parent.position)
+                    width: parent.width * (parent.parent.visualPosition)
                     height: parent.height
                     color: Kirigami.Theme.highlightColor
                     radius: 2

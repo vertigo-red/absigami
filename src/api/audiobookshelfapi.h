@@ -309,7 +309,6 @@ class AudiobookshelfApi : public QObject {
     QVariantList m_pendingSync;
     CredentialStore *m_credentialStore;
     QString m_sessionId;
-    QString m_sessionItemId;
     qint64 m_lastSyncTimeMs = 0;
 
     // SSL decision pending

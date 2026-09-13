@@ -36,6 +36,9 @@ class MprisRoot : public QDBusAbstractAdaptor {
  public slots:
     void Quit();
     void Raise();
+
+ private:
+    MprisPlayer *m_player;
 };
 
 class MprisPlayerInterface : public QDBusAbstractAdaptor {
@@ -95,7 +98,6 @@ class MprisPlayerInterface : public QDBusAbstractAdaptor {
     void Play();
     void Seek(qint64 Offset);
     void SetPosition(const QDBusObjectPath &TrackId, qint64 Position);
-    void OpenUri(const QString &Uri);
 
  signals:
     void playbackStatusChanged();
@@ -155,6 +157,7 @@ class MprisPlayer : public QObject {
     void nextRequested();
     void previousRequested();
     void seekRequested(qint64 offsetUs);
+    void quitRequested();
 
  private:
     friend class MprisRoot;

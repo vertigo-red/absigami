@@ -9,7 +9,8 @@
 // ─── MprisRoot ───────────────────────────────────────────────────
 
 MprisRoot::MprisRoot(MprisPlayer *parent)
-    : QDBusAbstractAdaptor(parent) {
+    : QDBusAbstractAdaptor(parent)
+    , m_player(parent) {
 }
 
 bool MprisRoot::CanQuit() const { return true; }
@@ -25,6 +26,7 @@ QStringList MprisRoot::SupportedUriSchemes() const { return {}; }
 QStringList MprisRoot::SupportedMimeTypes() const { return {}; }
 
 void MprisRoot::Quit() {
+    emit m_player->quitRequested();
 }
 
 void MprisRoot::Raise() {
@@ -130,10 +132,6 @@ void MprisPlayerInterface::SetPosition(
         return;
     m_p->m_positionUs = Position;
     emit Seeked(Position);
-}
-
-void MprisPlayerInterface::OpenUri(const QString &Uri) {
-    Q_UNUSED(Uri)
 }
 
 // ─── MprisPlayer ──────────────────────────────────────────────────

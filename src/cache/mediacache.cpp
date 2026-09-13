@@ -49,6 +49,19 @@ void MediaCache::addTrustedHost(const QString &host) {
     m_trustedHosts.insert(host);
 }
 
+bool MediaCache::isSslTrusted(
+    const QString &hostname, const QList<QSslError> &errors) const {
+    if (m_trustedHosts.contains(hostname))
+        return true;
+    if (!m_settings)
+        return false;
+    for (const auto &e : errors) {
+        if (m_settings->isSslPinned(hostname, certFingerprint(e)))
+            return true;
+    }
+    return false;
+}
+
 QString MediaCache::cacheBasePath() const {
     return QStandardPaths::writableLocation(
         QStandardPaths::CacheLocation) + QStringLiteral("/media");
@@ -276,17 +289,7 @@ void MediaCache::cacheCover(const QString &itemId) {
         [this, reply, itemId](
             const QList<QSslError> &errors) {
         QString hostname = reply->url().host();
-        bool canTrust = m_trustedHosts.contains(hostname);
-        if (!canTrust && m_settings) {
-            for (const auto &e : errors) {
-                if (m_settings->isSslPinned(hostname,
-                        certFingerprint(e))) {
-                    canTrust = true;
-                    break;
-                }
-            }
-        }
-        if (canTrust) {
+        if (isSslTrusted(hostname, errors)) {
             reply->ignoreSslErrors();
         } else {
             m_coverDownloads.remove(itemId);
@@ -563,17 +566,7 @@ void MediaCache::downloadNextTrack() {
         connect(reply, &QNetworkReply::sslErrors, this,
             [this, reply, next](const QList<QSslError> &errors) {
             QString hostname = reply->url().host();
-            bool canTrust = m_trustedHosts.contains(hostname);
-            if (!canTrust && m_settings) {
-                for (const auto &e : errors) {
-                    if (m_settings->isSslPinned(hostname,
-                            certFingerprint(e))) {
-                        canTrust = true;
-                        break;
-                    }
-                }
-            }
-            if (canTrust) {
+            if (isSslTrusted(hostname, errors)) {
                 reply->ignoreSslErrors();
             } else {
                 emit downloadError(next.itemId, next.trackIndex,

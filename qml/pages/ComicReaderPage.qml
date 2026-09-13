@@ -43,13 +43,13 @@ Item {
 
         Controls.BusyIndicator {
             anchors.centerIn: parent
-            visible: comic.count === 0
+            visible: comic.loading && comic.count === 0
         }
 
         Controls.Label {
             anchors.centerIn: parent
             text: qsTr("No images found in archive")
-            visible: comic.count === 0
+            visible: !comic.loading && comic.count === 0
             wrapMode: Text.Wrap
             color: Kirigami.Theme.disabledTextColor
         }
