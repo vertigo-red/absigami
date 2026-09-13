@@ -239,9 +239,11 @@ Kirigami.Page {
                             subtitle: qsTr("%n book(s)", "", model.count)
                             unnamedText: qsTr("(unnamed series)")
                             onActivated: {
+                                var res = seriesBooks(model.name)
                                 pageStack.push(Qt.resolvedUrl("FilteredBooksPage.qml"), {
                                     filterName: model.name,
-                                    books: booksByIds(JSON.parse(model.itemIds || "[]"), model.id),
+                                    books: res.books,
+                                    seriesNumbers: res.numbers,
                                     filterLibraryId: currentLibraryId
                                 })
                             }

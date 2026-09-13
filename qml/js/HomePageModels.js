@@ -232,10 +232,7 @@ function doSearchData(query, allItems, seriesList, authorList, collectionsList, 
     for (var si = 0; si < seriesList.length; ++si) {
         var s = seriesList[si]
         if (s.name.toLowerCase().indexOf(q) >= 0)
-            series.push({
-                name: s.name, count: s.count,
-                id: s.id || "", itemIds: s.itemIds || ""
-            })
+            series.push({ name: s.name, count: s.count })
     }
 
     for (var ai = 0; ai < authorList.length; ++ai) {
