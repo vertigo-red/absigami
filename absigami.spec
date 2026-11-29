@@ -41,7 +41,7 @@ BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(Qt6Keychain)
 BuildRequires:  cmake(Qt6LinguistTools)
 %if 0%{?suse_version} != 1600
-BuildRequires:  python314-cpplint
+BuildRequires:  python313-cpplint
 %endif
 
 %description
