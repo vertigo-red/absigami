@@ -51,19 +51,13 @@ Kirigami client for Audiobookshelf
 %autosetup -p1
 
 %build
-# Workaround: cpplint not available in Leap 16, remove from default target
-%if 0%{?suse_version} == 1600
-	sed -i 's/^all: label lint build$/all: label build/' Makefile
-%endif
 %make_build VERSION=%version
 
 %install
 %make_install
 
-%if 0%{?suse_version} != 1600
 %check
 %make_build lint
-%endif
 
 %files
 %{_bindir}/%{name}
