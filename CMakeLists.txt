@@ -102,10 +102,19 @@ target_include_directories(absigami PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/reader
 )
 
+# NO_GENERATE_QTCONF exists only since Qt 6.12, where qt_add_qml_module
+# started generating a qt.conf that shadows system QML imports and breaks
+# the Plasma desktop theme. Older Qt (Leap) does not generate qt.conf at
+# all and rejects the unknown argument, so pass it conditionally.
+set(ABS_QML_MODULE_EXTRA "")
+if(Qt6_VERSION VERSION_GREATER_EQUAL 6.12)
+    list(APPEND ABS_QML_MODULE_EXTRA NO_GENERATE_QTCONF)
+endif()
+
 qt_add_qml_module(absigami
     URI abs
     VERSION 1.0
-    NO_GENERATE_QTCONF
+    ${ABS_QML_MODULE_EXTRA}
     QML_FILES
         qml/App.qml
         qml/pages/AboutPage.qml
