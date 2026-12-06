@@ -6,6 +6,7 @@
 #include <QCryptographicHash>
 #include <QDir>
 #include <QFile>
+#include <QSaveFile>
 #include <QStandardPaths>
 
 JsonCache::JsonCache(QObject *parent) : QObject(parent) {
@@ -26,9 +27,11 @@ QString JsonCache::filePath(const QString &key) const {
 }
 
 void JsonCache::save(const QString &key, const QJsonDocument &doc) {
-    QFile file(filePath(key));
-    if (file.open(QIODevice::WriteOnly))
-        file.write(doc.toJson(QJsonDocument::Compact));
+    QSaveFile file(filePath(key));
+    if (!file.open(QIODevice::WriteOnly))
+        return;
+    file.write(doc.toJson(QJsonDocument::Compact));
+    file.commit();
 }
 
 QJsonDocument JsonCache::load(const QString &key) const {

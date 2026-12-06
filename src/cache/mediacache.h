@@ -119,4 +119,8 @@ class MediaCache : public QObject {
     qint64 m_lastSpeedSample = 0;
     double m_downloadSpeed = 0.0;
     QTimer *m_speedTimer = nullptr;
+
+    // Suppress auto-starting new downloads while the cache is being
+    // cleared, so aborting replies cannot refill the queue mid-clear.
+    bool m_suppressAutoDownload = false;
 };

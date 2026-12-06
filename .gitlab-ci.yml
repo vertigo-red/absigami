@@ -19,7 +19,6 @@ build_job:
       'cmake(KF6Kirigami)'
       'cmake(KF6IdleTime)'
       'cmake(KF6Archive)'
-      'cmake(KF6Wallet)'
       'cmake(Qt6Core)'
       'cmake(Qt6DBus)'
       'cmake(Qt6Multimedia)'

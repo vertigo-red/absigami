@@ -74,6 +74,7 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     m_serverUrl = m_settings->serverUrl();
     m_webPath = m_settings->webPath();
     restoreUserProgressCache();
+    restorePendingProgressCache();
     m_syncTimer->setInterval(m_settings->syncInterval() * 1000);
     m_offlineTimer->setInterval(10000);
     connect(m_offlineTimer, &QTimer::timeout,
@@ -154,11 +155,11 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
 
     connect(this, &AudiobookshelfApi::tokenRefreshed, this, [this]() {
         m_retryingAuth = false;
-        if (!m_pendingAuthRetry.path.isEmpty()) {
-            auto pr = m_pendingAuthRetry;
-            m_pendingAuthRetry = {};
-            makeGetRequest(pr.path, pr.onSuccess, pr.onError);
-        }
+        const QList<AuthRetryContext> pending = m_pendingAuthRetries;
+        m_pendingAuthRetries.clear();
+        for (const AuthRetryContext &pr : pending)
+            makeGetRequest(pr.path, pr.onSuccess, pr.onError,
+                           3, false);
     });
 
     if (m_mediaCache->downloadQueueActive())
@@ -242,7 +243,8 @@ void AudiobookshelfApi::makeGetRequest(
     const QString &path,
     std::function<void(const QJsonDocument &)> onSuccess,
     std::function<void(const QString &)> onError,
-    int retriesLeft) {
+    int retriesLeft,
+    bool allowAuthRetry) {
     QNetworkReply *reply = m_nam->get(makeRequest(path));
     connectSslErrorHandling(reply, QString(), -1, nullptr);
 
@@ -254,20 +256,23 @@ void AudiobookshelfApi::makeGetRequest(
     auto retries = std::make_shared<int>(retriesLeft);
 
     connect(reply, &QNetworkReply::finished, this,
-        [this, reply, ctx, succ, err, retries]() {
+        [this, reply, ctx, succ, err, retries, allowAuthRetry]() {
         reply->deleteLater();
         int httpStatus = reply->attribute(
             QNetworkRequest::HttpStatusCodeAttribute).toInt();
         QByteArray body = reply->readAll();
 
-        // 401 — try token refresh
-        if (httpStatus == 401 && !m_refreshToken.isEmpty()
-            && !m_retryingAuth) {
-            m_retryingAuth = true;
-            m_pendingAuthRetry = {
-                *ctx, *succ, *err
-            };
-            refreshToken();
+        // 401 — refresh the access token once and retry every
+        // request that failed while the refresh was in flight.
+        if (httpStatus == 401 && allowAuthRetry
+            && !m_refreshToken.isEmpty()) {
+            m_pendingAuthRetries.append({
+                *ctx, *succ, *err, false
+            });
+            if (!m_retryingAuth) {
+                m_retryingAuth = true;
+                refreshToken();
+            }
             return;
         }
 
@@ -285,8 +290,10 @@ void AudiobookshelfApi::makeGetRequest(
                 (*retries)--;
                 QTimer::singleShot(
                     std::chrono::milliseconds(delay),
-                    [this, ctx, succ, err, retries]() {
-                        makeGetRequest(*ctx, *succ, *err, *retries);
+                    [this, ctx, succ, err, retries,
+                     allowAuthRetry]() {
+                        makeGetRequest(*ctx, *succ, *err, *retries,
+                                       allowAuthRetry);
                     });
                 return;
             }
@@ -542,33 +549,182 @@ void AudiobookshelfApi::saveUserProgressCache() {
                   QJsonDocument(obj));
 }
 
-void AudiobookshelfApi::syncPendingProgress() {
-    if (m_pendingSync.isEmpty())
+void AudiobookshelfApi::restorePendingProgressCache() {
+    QJsonDocument doc = m_cache->load(
+        cacheKey(QStringLiteral("/api/me/pending")));
+    if (doc.isNull())
         return;
-    const QVariantList pending = m_pendingSync;
-    m_pendingSync.clear();
-    for (const QVariant &v : pending) {
-        QVariantMap p = v.toMap();
-        QString id = p.value(
+    const QJsonArray arr = doc.array();
+    for (const QJsonValue &v : arr) {
+        QVariantMap progress = v.toObject().toVariantMap();
+        QString id = progress.value(
             QStringLiteral("libraryItemId")).toString();
-        if (id.isEmpty())
-            continue;
-        double currentTime = p.value(
-            QStringLiteral("currentTime")).toDouble();
-        double duration = p.value(
-            QStringLiteral("duration")).toDouble();
-        double finished = p.value(
-            QStringLiteral("isFinished")).toBool() ? 1.0 : -1.0;
-        int currentPage = -1;
-        int totalPages = -1;
-        if (p.contains(QStringLiteral("currentPage"))) {
-            currentPage = p.value(
-                QStringLiteral("currentPage")).toInt();
-            totalPages = p.value(
-                QStringLiteral("totalPages")).toInt();
+        if (!id.isEmpty())
+            m_pendingProgress.insert(id, progress);
+    }
+}
+
+void AudiobookshelfApi::savePendingProgressCache() {
+    QJsonArray arr;
+    for (auto it = m_pendingProgress.begin();
+         it != m_pendingProgress.end(); ++it) {
+        arr.append(QJsonObject::fromVariantMap(it.value()));
+    }
+    m_cache->save(cacheKey(QStringLiteral("/api/me/pending")),
+                  QJsonDocument(arr));
+}
+
+void AudiobookshelfApi::applyLocalProgress(
+    const QVariantMap &progress) {
+    QString id = progress.value(
+        QStringLiteral("libraryItemId")).toString();
+    if (id.isEmpty())
+        return;
+
+    bool found = false;
+    for (int i = 0; i < m_userProgress.size(); ++i) {
+        QVariantMap existing = m_userProgress[i].toMap();
+        if (existing.value(
+                QStringLiteral("libraryItemId")).toString() == id) {
+            for (auto it = progress.begin();
+                 it != progress.end(); ++it) {
+                existing[it.key()] = it.value();
+            }
+            m_userProgress[i] = existing;
+            found = true;
+            break;
         }
-        updateProgress(id, currentTime, duration, finished,
-                       currentPage, totalPages);
+    }
+    if (!found)
+        m_userProgress.append(progress);
+    emit userProgressData(m_userProgress);
+    saveUserProgressCache();
+}
+
+void AudiobookshelfApi::sendProgressUpdate(
+    const QVariantMap &progress) {
+    QString id = progress.value(
+        QStringLiteral("libraryItemId")).toString();
+    if (id.isEmpty() || m_serverUrl.isEmpty())
+        return;
+
+    QJsonObject body = QJsonObject::fromVariantMap(progress);
+    body.remove(QStringLiteral("currentPage"));
+    body.remove(QStringLiteral("totalPages"));
+    body.remove(QStringLiteral("lastUpdate"));
+
+    QString path = QStringLiteral(
+        "/api/me/progress/%1").arg(id);
+    QByteArray requestBody =
+        QJsonDocument(body).toJson(QJsonDocument::Compact);
+    QNetworkRequest req = makeRequest(path);
+    req.setHeader(QNetworkRequest::ContentLengthHeader,
+                  requestBody.size());
+    req.setRawHeader("Content-Type",
+                     "application/json; charset=utf-8");
+    QNetworkReply *reply = m_nam->sendCustomRequest(
+        req, "PATCH", requestBody);
+
+    const qint64 localUpdate = progress.value(
+        QStringLiteral("lastUpdate")).toLongLong();
+
+    handleReply(reply,
+        [this, id, localUpdate, progress](
+            const QJsonDocument &json) {
+        QVariantMap updated = progress;
+
+        if (json.isObject()) {
+            QJsonObject obj = json.object();
+            QJsonObject serverProgress;
+            if (obj.contains(
+                    QStringLiteral("userMediaProgress")))
+                serverProgress = obj.value(
+                    QStringLiteral("userMediaProgress")).toObject();
+            else
+                serverProgress = obj;
+            for (auto it = serverProgress.begin();
+                 it != serverProgress.end(); ++it) {
+                updated[it.key()] = it.value().toVariant();
+            }
+        }
+        updated[QStringLiteral("lastUpdate")] = localUpdate;
+
+        auto it = m_pendingProgress.find(id);
+        if (it != m_pendingProgress.end()
+            && it.value().value(
+                   QStringLiteral("lastUpdate")).toLongLong()
+                   == localUpdate) {
+            m_pendingProgress.erase(it);
+            savePendingProgressCache();
+        }
+
+        // Only apply this snapshot if it is not older than what is
+        // currently shown: a newer local update or a fresher server
+        // fetch may have arrived while the request was in flight.
+        qint64 currentUpdate = 0;
+        for (const QVariant &v : m_userProgress) {
+            QVariantMap cur = v.toMap();
+            if (cur.value(
+                    QStringLiteral("libraryItemId")).toString() == id) {
+                currentUpdate = cur.value(
+                    QStringLiteral("lastUpdate")).toLongLong();
+                break;
+            }
+        }
+        if (localUpdate >= currentUpdate)
+            applyLocalProgress(updated);
+    },
+        [](const QString &) {});
+}
+
+void AudiobookshelfApi::flushPendingProgress() {
+    if (m_pendingProgress.isEmpty())
+        return;
+
+    QList<QVariantMap> toSend;
+    for (auto it = m_pendingProgress.begin();
+         it != m_pendingProgress.end();) {
+        const QVariantMap local = it.value();
+        const qint64 localUpdate = local.value(
+            QStringLiteral("lastUpdate")).toLongLong();
+
+        QVariantMap server;
+        for (const QVariant &v : m_userProgress) {
+            QVariantMap candidate = v.toMap();
+            if (candidate.value(
+                    QStringLiteral("libraryItemId")).toString()
+                == it.key()) {
+                server = candidate;
+                break;
+            }
+        }
+        const qint64 serverUpdate = server.value(
+            QStringLiteral("lastUpdate")).toLongLong();
+
+        // Drop local updates that are not newer than the server.
+        if (!server.isEmpty() && serverUpdate >= localUpdate) {
+            it = m_pendingProgress.erase(it);
+            continue;
+        }
+        toSend.append(local);
+        ++it;
+    }
+
+    savePendingProgressCache();
+    for (const QVariantMap &progress : toSend)
+        sendProgressUpdate(progress);
+}
+
+void AudiobookshelfApi::failPendingAuthRetries(
+    const QString &message) {
+    m_retryingAuth = false;
+    const QList<AuthRetryContext> pending = m_pendingAuthRetries;
+    m_pendingAuthRetries.clear();
+    for (const AuthRetryContext &pr : pending) {
+        if (pr.onError)
+            pr.onError(message);
+        else
+            emit requestError(message);
     }
 }
 
@@ -731,7 +887,6 @@ void AudiobookshelfApi::pingServer() {
             QJsonObject obj = doc.object();
             if (obj.value(QStringLiteral("success")).toBool()) {
                 if (m_offlineMode) {
-                    m_pendingSync = m_userProgress;
                     exitOfflineMode();
                     authorize();
                 }
@@ -795,8 +950,10 @@ void AudiobookshelfApi::refreshToken() {
     if (m_refreshToken.isEmpty() || m_serverUrl.isEmpty()) {
         m_token.clear();
         emit loggedInChanged();
-        emit authorizeError(QStringLiteral(
-            "No refresh token available"));
+        QString msg = QStringLiteral(
+            "No refresh token available");
+        failPendingAuthRetries(msg);
+        emit authorizeError(msg);
         return;
     }
 
@@ -827,10 +984,16 @@ void AudiobookshelfApi::refreshToken() {
                 m_mediaCache->setServerUrl(m_serverUrl);
                 m_mediaCache->setToken(m_token);
                 m_mediaCache->resumePendingDownloads();
+            } else {
+                failPendingAuthRetries(QStringLiteral(
+                    "Token refresh returned no access token"));
+                emit authorizeError(QStringLiteral(
+                    "Token refresh returned no access token"));
             }
         },
         [this](const QString &msg) {
             if (m_lastErrorWasNetwork) {
+                failPendingAuthRetries(msg);
                 emit authorizeError(msg);
                 return;
             }
@@ -839,6 +1002,7 @@ void AudiobookshelfApi::refreshToken() {
             emit loggedInChanged();
             if (m_offlineMode)
                 exitOfflineMode();
+            failPendingAuthRetries(msg);
             emit authorizeError(msg);
         });
 }
@@ -853,7 +1017,7 @@ void AudiobookshelfApi::authorize() {
             setUserProgress(obj[
                 QStringLiteral("mediaProgress")].toArray());
             saveUserProgressCache();
-            syncPendingProgress();
+            flushPendingProgress();
             emit loggedInChanged();
             emit authorizeSuccess();
         },
@@ -1167,6 +1331,8 @@ void AudiobookshelfApi::copyToClipboard(
 }
 
 void AudiobookshelfApi::logout() {
+    closeSession();
+
     if (!m_refreshToken.isEmpty() && !m_serverUrl.isEmpty()) {
         QUrl url(m_serverUrl + QStringLiteral("/logout"));
         QNetworkRequest req(url);
@@ -1185,6 +1351,11 @@ void AudiobookshelfApi::logout() {
     m_refreshToken.clear();
     m_username.clear();
     m_trackInos.clear();
+    m_ebookInos.clear();
+    m_sessionId.clear();
+    m_pendingProgress.clear();
+    m_pendingAuthRetries.clear();
+    m_retryingAuth = false;
     if (m_canDownload) {
         m_canDownload = false;
         emit canDownloadChanged();
@@ -1200,14 +1371,24 @@ void AudiobookshelfApi::logout() {
 void AudiobookshelfApi::refreshUserProgress() {
     if (!isLoggedIn())
         return;
-    makeGetRequest(QStringLiteral("/api/me"),
-        [this](const QJsonDocument &doc) {
-            QJsonObject obj = doc.object();
-            setUserProgress(obj[
-                QStringLiteral("mediaProgress")].toArray());
-            saveUserProgressCache();
-        },
-        [](const QString &) {});
+
+    auto applyProgress = [this](const QJsonDocument &doc) {
+        QJsonObject obj = doc.object();
+        setUserProgress(obj[
+            QStringLiteral("mediaProgress")].toArray());
+        saveUserProgressCache();
+        flushPendingProgress();
+    };
+
+    // /api/me/progress is much lighter than the full /api/me
+    // payload (available since server v2.36).
+    makeGetRequest(QStringLiteral("/api/me/progress"),
+        applyProgress,
+        [this, applyProgress](const QString &) {
+            makeGetRequest(QStringLiteral("/api/me"),
+                applyProgress,
+                [](const QString &) {});
+        });
 }
 
 void AudiobookshelfApi::fetchLibraries() {
@@ -1224,9 +1405,10 @@ void AudiobookshelfApi::fetchLibraries() {
 
 void AudiobookshelfApi::fetchLibraryItems(
     const QString &libraryId) {
+    // The list endpoint always returns minified objects and ignores
+    // expanded/include=progress, so do not send misleading params.
     QString path = QStringLiteral(
-        "/api/libraries/%1/items?expanded=1&include=progress")
-        .arg(libraryId);
+        "/api/libraries/%1/items").arg(libraryId);
     makeGetRequest(path,
         [this, libraryId](const QJsonDocument &doc) {
         QString cachePath = QStringLiteral(
@@ -1284,10 +1466,10 @@ void AudiobookshelfApi::fetchPlaylists() {
 
 void AudiobookshelfApi::fetchCollections(
     const QString &libraryId) {
+    // Collections are always returned expanded; the old
+    // minified/expanded query params had no effect.
     QString path = QStringLiteral(
-        "/api/libraries/%1/collections"
-        "?minified=0&expanded=1")
-        .arg(libraryId);
+        "/api/libraries/%1/collections").arg(libraryId);
     makeGetRequest(path,
         [this, libraryId](const QJsonDocument &doc) {
         QString cachePath = QStringLiteral(
@@ -1308,136 +1490,41 @@ void AudiobookshelfApi::updateProgress(
     int currentPage,
     int totalPages) {
 
-    QJsonObject body;
+    QVariantMap progress;
 
     if (currentPage >= 0) {
         double ebookProgress = totalPages > 0
             ? static_cast<double>(currentPage)
                 / static_cast<double>(totalPages)
             : 0.0;
-        body[QStringLiteral("progress")] = ebookProgress;
-        body[QStringLiteral("ebookLocation")] =
+        progress[QStringLiteral("progress")] = ebookProgress;
+        progress[QStringLiteral("ebookLocation")] =
             QString::number(currentPage);
-        body[QStringLiteral("ebookProgress")] = ebookProgress;
-        if (finished >= 0)
-            body[QStringLiteral("isFinished")] =
-                finished > 0;
+        progress[QStringLiteral("ebookProgress")] = ebookProgress;
+        progress[QStringLiteral("currentPage")] = currentPage;
+        progress[QStringLiteral("totalPages")] = totalPages;
+        progress[QStringLiteral("isFinished")] =
+            finished >= 0 ? finished > 0 : false;
     } else {
-        body[QStringLiteral("duration")] = duration;
-        body[QStringLiteral("currentTime")] = currentTime;
-        bool isFinished = finished >= 0
-            ? finished > 0
-            : (duration > 0 && currentTime >= duration - 5);
-        body[QStringLiteral("isFinished")] = isFinished;
+        progress[QStringLiteral("duration")] = duration;
+        progress[QStringLiteral("currentTime")] = currentTime;
+        progress[QStringLiteral("isFinished")] =
+            finished >= 0
+                ? finished > 0
+                : (duration > 0 && currentTime >= duration - 5);
     }
+    progress[QStringLiteral("libraryItemId")] = libraryItemId;
+    progress[QStringLiteral("lastUpdate")] =
+        QDateTime::currentMSecsSinceEpoch();
 
-    QString path = QStringLiteral(
-        "/api/me/progress/%1").arg(libraryItemId);
-    QByteArray requestBody = QJsonDocument(body).toJson(QJsonDocument::Compact);
-    QNetworkRequest req = makeRequest(path);
-    req.setHeader(QNetworkRequest::ContentLengthHeader,
-                  requestBody.size());
-    req.setRawHeader("Content-Type",
-                     "application/json; charset=utf-8");
-    QNetworkReply *reply = m_nam->sendCustomRequest(
-        req, "PATCH", requestBody);
+    m_pendingProgress.insert(libraryItemId, progress);
+    savePendingProgressCache();
+    applyLocalProgress(progress);
 
-    auto applyLocalProgress = [this, libraryItemId, currentPage,
-                               totalPages, currentTime, duration,
-                               finished]() {
-        QVariantMap updatedMap;
-        if (currentPage >= 0) {
-            updatedMap[QStringLiteral("currentPage")] = currentPage;
-            updatedMap[QStringLiteral("totalPages")] = totalPages;
-            updatedMap[QStringLiteral("isFinished")]
-                = finished >= 0 ? finished > 0 : false;
-        } else {
-            updatedMap[QStringLiteral("currentTime")] = currentTime;
-            updatedMap[QStringLiteral("duration")] = duration;
-            updatedMap[QStringLiteral("isFinished")]
-                = finished >= 0 ? finished > 0 : false;
-        }
-        updatedMap[QStringLiteral("libraryItemId")]
-            = libraryItemId;
-        bool found = false;
-        for (int i = 0; i < m_userProgress.size(); ++i) {
-            QString id = m_userProgress[i].toMap()
-                .value(QStringLiteral("libraryItemId"))
-                .toString();
-            if (id == libraryItemId) {
-                m_userProgress[i] = updatedMap;
-                found = true;
-                break;
-            }
-        }
-        if (!found)
-            m_userProgress.append(updatedMap);
-        emit userProgressData(m_userProgress);
-        saveUserProgressCache();
-    };
-
-    applyLocalProgress();
-
-    handleReply(reply,
-        [this, libraryItemId, currentPage, totalPages,
-         currentTime, duration, finished](
-            const QJsonDocument &json) {
-        QJsonObject updated;
-        if (json.isObject()) {
-            QJsonObject obj = json.object();
-            if (obj.contains(
-                    QStringLiteral("userMediaProgress")))
-                updated = obj.value(
-                    QStringLiteral(
-                        "userMediaProgress")).toObject();
-            else
-                updated = obj;
-        }
-        QVariantMap updatedMap;
-        if (!updated.isEmpty())
-            updatedMap = updated.toVariantMap();
-        if (currentPage >= 0) {
-            updatedMap[QStringLiteral("currentPage")]
-                = currentPage;
-            updatedMap[QStringLiteral("totalPages")]
-                = totalPages;
-            updatedMap[QStringLiteral("isFinished")]
-                = finished >= 0 ? finished > 0 : false;
-        } else {
-            updatedMap[QStringLiteral("currentTime")] = currentTime;
-            updatedMap[QStringLiteral("duration")] = duration;
-            updatedMap[QStringLiteral("isFinished")]
-                = finished >= 0 ? finished > 0 : false;
-        }
-        if (updatedMap.isEmpty() && currentPage >= 0) {
-            updatedMap[QStringLiteral("libraryItemId")]
-                = libraryItemId;
-            updatedMap[QStringLiteral("currentPage")] = currentPage;
-            updatedMap[QStringLiteral("totalPages")] = totalPages;
-            updatedMap[QStringLiteral("isFinished")]
-                = finished >= 0 ? finished > 0 : false;
-        }
-        if (!updatedMap.isEmpty()) {
-            updatedMap[QStringLiteral("libraryItemId")]
-                = libraryItemId;
-            bool found = false;
-            for (int i = 0; i < m_userProgress.size(); ++i) {
-                QString id = m_userProgress[i].toMap()
-                    .value(QStringLiteral("libraryItemId"))
-                    .toString();
-                if (id == libraryItemId) {
-                    m_userProgress[i] = updatedMap;
-                    found = true;
-                    break;
-                }
-            }
-            if (!found)
-                m_userProgress.append(updatedMap);
-        }
-        emit userProgressData(m_userProgress);
-        saveUserProgressCache();
-    },
-        [](const QString &) {});
+    // Offline changes are queued and flushed after reconnecting.
+    if (m_offlineMode)
+        return;
+    sendProgressUpdate(progress);
 }
 
 void AudiobookshelfApi::startSession(
@@ -1703,7 +1790,7 @@ QObject* AudiobookshelfApi::playerEngine() const {
 static QString addTokenParam(const QString &baseUrl,
                              const QString &token) {
     QUrl url(baseUrl);
-    QUrlQuery q;
+    QUrlQuery q(url);
     q.addQueryItem(QStringLiteral("token"), token);
     url.setQuery(q);
     return url.toString();
@@ -1731,7 +1818,7 @@ QString AudiobookshelfApi::coverUrl(
     if (m_serverUrl.isEmpty())
         return {};
     return addTokenParam(m_serverUrl + QStringLiteral(
-        "/api/items/%1/cover").arg(itemId),
+        "/api/items/%1/cover?width=600").arg(itemId),
         m_token);
 }
 
@@ -1935,8 +2022,8 @@ void AudiobookshelfApi::exportItemFile(
     }
 
     QString urlStr = m_serverUrl + QStringLiteral(
-        "/api/items/%1/file/%2?token=%3")
-        .arg(itemId, ino, m_token);
+        "/api/items/%1/file/%2/download")
+        .arg(itemId, ino);
 
     QUrl reqUrl(urlStr);
     QNetworkRequest req(reqUrl);

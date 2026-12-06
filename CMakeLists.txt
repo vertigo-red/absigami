@@ -19,7 +19,7 @@ endif()
 
 project(absigami VERSION "${GIT_VERSION}")
 
-find_package(Qt6 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus Pdf)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus Pdf)
 find_package(KF6Kirigami REQUIRED)
 find_package(KF6IdleTime REQUIRED)
 find_package(KF6Archive REQUIRED)
@@ -105,6 +105,7 @@ target_include_directories(absigami PRIVATE
 qt_add_qml_module(absigami
     URI abs
     VERSION 1.0
+    NO_GENERATE_QTCONF
     QML_FILES
         qml/App.qml
         qml/pages/AboutPage.qml

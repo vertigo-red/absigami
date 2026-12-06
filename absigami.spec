@@ -29,7 +29,6 @@ BuildRequires:  make
 BuildRequires:  cmake(KF6IdleTime)
 BuildRequires:  cmake(KF6Archive)
 BuildRequires:  cmake(KF6Kirigami)
-BuildRequires:  cmake(KF6Wallet)
 BuildRequires:  cmake(Qt6Core)
 BuildRequires:  cmake(Qt6DBus)
 BuildRequires:  cmake(Qt6Multimedia)

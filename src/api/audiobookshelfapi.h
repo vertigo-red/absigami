@@ -2,8 +2,10 @@
 
 #pragma once
 
+#include <QHash>
 #include <QJsonArray>
 #include <QJsonDocument>
+#include <QList>
 #include <QMap>
 #include <QNetworkAccessManager>
 #include <QNetworkReply>
@@ -11,6 +13,7 @@
 #include <QSet>
 #include <QSslError>
 #include <QStringList>
+#include <QVariantMap>
 #include <functional>
 
 class JsonCache;
@@ -249,12 +252,13 @@ class AudiobookshelfApi : public QObject {
         QString path;
         std::function<void(const QJsonDocument &)> onSuccess;
         std::function<void(const QString &)> onError;
+        bool allowAuthRetry = true;
     };
 
     void makeGetRequest(const QString &path,
         std::function<void(const QJsonDocument &)> onSuccess,
         std::function<void(const QString &)> onError,
-        int retriesLeft = 3);
+        int retriesLeft = 3, bool allowAuthRetry = true);
     void maybeEnterOfflineAfterNetworkError(bool confirmed);
     void connectSslErrorHandling(QNetworkReply *reply,
         const QString &itemId, int trackIndex,
@@ -282,7 +286,12 @@ class AudiobookshelfApi : public QObject {
     void applyUserData(const QJsonObject &user);
     void restoreUserProgressCache();
     void saveUserProgressCache();
-    void syncPendingProgress();
+    void restorePendingProgressCache();
+    void savePendingProgressCache();
+    void applyLocalProgress(const QVariantMap &progress);
+    void sendProgressUpdate(const QVariantMap &progress);
+    void flushPendingProgress();
+    void failPendingAuthRetries(const QString &message);
 
     QString cacheKey(const QString &path) const;
 
@@ -306,7 +315,7 @@ class AudiobookshelfApi : public QObject {
     QMap<QString, int> m_pendingEbookOpen;
     QVariantList m_userProgress;
     QVariantList m_currentLibraryItems;
-    QVariantList m_pendingSync;
+    QHash<QString, QVariantMap> m_pendingProgress;
     CredentialStore *m_credentialStore;
     QString m_sessionId;
     qint64 m_lastSyncTimeMs = 0;
@@ -317,7 +326,7 @@ class AudiobookshelfApi : public QObject {
     QSet<QString> m_sessionTrustedHosts;
 
     // Auth retry on 401
-    AuthRetryContext m_pendingAuthRetry;
+    QList<AuthRetryContext> m_pendingAuthRetries;
     bool m_retryingAuth = false;
 
     // Offline mode

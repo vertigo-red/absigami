@@ -10,6 +10,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QSaveFile>
 #include <QSslError>
 #include <QStandardPaths>
 #include <QUrl>
@@ -25,7 +26,6 @@ MediaCache::MediaCache(QObject *parent) : QObject(parent) {
     m_speedTimer->setInterval(2000);
     connect(m_speedTimer, &QTimer::timeout,
         this, &MediaCache::updateDownloadSpeed);
-    m_speedTimer->start();
 }
 
 void MediaCache::setNetworkAccessManager(
@@ -190,10 +190,12 @@ void MediaCache::saveManifest() {
         root[it.key()] = entry;
     }
 
-    QFile file(manifestFilePath());
-    if (file.open(QIODevice::WriteOnly))
+    QSaveFile file(manifestFilePath());
+    if (file.open(QIODevice::WriteOnly)) {
         file.write(
             QJsonDocument(root).toJson(QJsonDocument::Compact));
+        file.commit();
+    }
 }
 
 void MediaCache::cacheItem(
@@ -208,6 +210,14 @@ void MediaCache::cacheItem(
 
     if (!trackInos.isEmpty())
         m_trackInos[itemId] = trackInos;
+
+    // Nothing to download (e.g. item without audio/ebook files).
+    // Do not leave the item marked as an active download, otherwise
+    // the download indicator would stay visible forever.
+    if (trackCount <= 0) {
+        cacheCover(itemId);
+        return;
+    }
 
     m_activeDownloadItems.insert(itemId);
     ItemCacheState &state = m_manifest[itemId];
@@ -275,8 +285,7 @@ void MediaCache::cacheCover(const QString &itemId) {
         return;
 
     QString urlStr = m_serverUrl + QStringLiteral(
-        "/api/items/%1/cover?token=%2")
-        .arg(itemId, m_token);
+        "/api/items/%1/cover?width=600").arg(itemId);
     QUrl reqUrl(urlStr);
     QNetworkRequest req(reqUrl);
     req.setRawHeader("Authorization",
@@ -346,17 +355,20 @@ QStringList MediaCache::cachedItems() const {
 }
 
 void MediaCache::removeItem(const QString &itemId) {
+    cancelDownload(itemId);
+
     QDir dir(itemDirPath(itemId));
     if (dir.exists())
         dir.removeRecursively();
 
     if (auto it = m_coverDownloads.find(itemId);
         it != m_coverDownloads.end()) {
-        if (it.value()) {
-            it.value()->abort();
-            it.value()->deleteLater();
-        }
+        QNetworkReply *reply = it.value();
         m_coverDownloads.erase(it);
+        if (reply) {
+            reply->abort();
+            reply->deleteLater();
+        }
     }
 
     m_trackInos.remove(itemId);
@@ -370,17 +382,29 @@ void MediaCache::removeItem(const QString &itemId) {
 }
 
 void MediaCache::clearCache() {
-    for (const auto &ad : m_activeDownloads)
-        cancelDownload(ad.itemId);
+    // Aborting a reply can run its finished handler synchronously,
+    // which would otherwise refill the download queue mid-clear.
+    m_suppressAutoDownload = true;
 
-    for (auto it = m_coverDownloads.begin();
-         it != m_coverDownloads.end(); ++it) {
-        if (it.value()) {
-            it.value()->abort();
-            it.value()->deleteLater();
+    QStringList itemIds;
+    for (const auto &ad : m_activeDownloads) {
+        if (!itemIds.contains(ad.itemId))
+            itemIds.append(ad.itemId);
+    }
+    for (const QString &itemId : itemIds)
+        cancelDownload(itemId);
+
+    // Detach the cover replies from the map before aborting them:
+    // their finished handlers erase from m_coverDownloads, which would
+    // invalidate an iterator held over the map.
+    const QList<QNetworkReply *> coverReplies = m_coverDownloads.values();
+    m_coverDownloads.clear();
+    for (QNetworkReply *reply : coverReplies) {
+        if (reply) {
+            reply->abort();
+            reply->deleteLater();
         }
     }
-    m_coverDownloads.clear();
 
     m_downloadQueue.clear();
     m_trackInos.clear();
@@ -389,6 +413,9 @@ void MediaCache::clearCache() {
     m_totalBytesDownloaded = 0;
     m_lastSpeedSample = 0;
     m_downloadSpeed = 0.0;
+    if (m_speedTimer->isActive())
+        m_speedTimer->stop();
+    emit downloadSpeedChanged();
 
     QDir dir(cacheBasePath());
     if (dir.exists())
@@ -401,6 +428,8 @@ void MediaCache::clearCache() {
     recalculateTotalSize();
     emit cacheCleared();
     emit downloadQueueProgressChanged();
+
+    m_suppressAutoDownload = false;
 }
 
 void MediaCache::resumePendingDownloads() {
@@ -418,13 +447,19 @@ void MediaCache::cancelDownload(const QString &itemId) {
             }),
         m_downloadQueue.end());
 
+    // The QFile is owned by the reply's finished handler. Mark the
+    // replies as cancelled and abort them only after the active list
+    // has been updated, otherwise the handler may use an already
+    // deleted QFile (use-after-free).
+    QList<QNetworkReply *> replies;
     for (int i = m_activeDownloads.size() - 1; i >= 0; --i) {
         auto &ad = m_activeDownloads[i];
-        if (ad.itemId == itemId) {
-            if (ad.reply) {
-                ad.reply->abort();
-                ad.reply->deleteLater();
-            }
+        if (ad.itemId != itemId)
+            continue;
+        if (ad.reply) {
+            ad.reply->setProperty("absigamiCancelled", true);
+            replies.append(ad.reply);
+        } else {
             if (ad.file) {
                 ad.file->remove();
                 delete ad.file;
@@ -432,6 +467,13 @@ void MediaCache::cancelDownload(const QString &itemId) {
             m_activeDownloads.removeAt(i);
         }
     }
+
+    m_activeDownloadItems.remove(itemId);
+    saveManifest();
+    emit downloadQueueProgressChanged();
+
+    for (QNetworkReply *reply : replies)
+        reply->abort();
 }
 
 qint64 MediaCache::totalSize() const {
@@ -519,13 +561,38 @@ double MediaCache::downloadSpeed() const {
 }
 
 void MediaCache::updateDownloadSpeed() {
+    if (m_activeDownloads.isEmpty()) {
+        if (m_downloadSpeed != 0.0) {
+            m_downloadSpeed = 0.0;
+            emit downloadSpeedChanged();
+        }
+        return;
+    }
+
     qint64 now = m_totalBytesDownloaded;
-    m_downloadSpeed = static_cast<double>(now - m_lastSpeedSample) / 2.0;
+    double speed = static_cast<double>(now - m_lastSpeedSample) / 2.0;
     m_lastSpeedSample = now;
-    emit downloadSpeedChanged();
+    if (qAbs(speed - m_downloadSpeed) >= 1.0) {
+        m_downloadSpeed = speed;
+        emit downloadSpeedChanged();
+    }
 }
 
 void MediaCache::downloadNextTrack() {
+    if (m_suppressAutoDownload)
+        return;
+    if (m_downloadQueue.isEmpty()) {
+        if (m_activeDownloads.isEmpty()) {
+            if (m_speedTimer->isActive())
+                m_speedTimer->stop();
+            if (m_downloadSpeed != 0.0) {
+                m_downloadSpeed = 0.0;
+                emit downloadSpeedChanged();
+            }
+        }
+        return;
+    }
+
     while (m_activeDownloads.size() < MAX_CONCURRENT_DOWNLOADS
            && !m_downloadQueue.isEmpty()) {
         PendingDownload next = m_downloadQueue.takeFirst();
@@ -551,8 +618,8 @@ void MediaCache::downloadNextTrack() {
                 ino = inos.at(next.trackIndex);
         }
         QString urlStr = m_serverUrl + QStringLiteral(
-            "/api/items/%1/file/%2?token=%3")
-            .arg(next.itemId, ino, m_token);
+            "/api/items/%1/file/%2")
+            .arg(next.itemId, ino);
 
         QUrl reqUrl(urlStr);
         QNetworkRequest req(reqUrl);
@@ -562,6 +629,11 @@ void MediaCache::downloadNextTrack() {
         QNetworkReply *reply = m_nam->get(req);
 
         m_activeDownloads.append({next.itemId, next.trackIndex, file, reply});
+
+        if (!m_speedTimer->isActive()) {
+            m_lastSpeedSample = m_totalBytesDownloaded;
+            m_speedTimer->start();
+        }
 
         connect(reply, &QNetworkReply::sslErrors, this,
             [this, reply, next](const QList<QSslError> &errors) {
@@ -588,16 +660,18 @@ void MediaCache::downloadNextTrack() {
 
         connect(reply, &QNetworkReply::finished, this,
             [this, next, file, reply]() {
+                const bool cancelled = reply->property(
+                    "absigamiCancelled").toBool();
+
                 file->close();
 
-                bool success = reply->error()
-                    == QNetworkReply::NoError;
+                bool success = !cancelled
+                    && reply->error() == QNetworkReply::NoError;
 
                 reply->deleteLater();
 
-                if (!success) {
+                if (!success)
                     file->remove();
-                }
                 delete file;
 
                 for (int i = 0; i < m_activeDownloads.size(); ++i) {
@@ -605,6 +679,13 @@ void MediaCache::downloadNextTrack() {
                         m_activeDownloads.removeAt(i);
                         break;
                     }
+                }
+
+                if (cancelled) {
+                    // User cancellation: no error, no manifest change.
+                    emit downloadQueueProgressChanged();
+                    downloadNextTrack();
+                    return;
                 }
 
                 if (success) {
