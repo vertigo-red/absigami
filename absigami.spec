@@ -40,7 +40,11 @@ BuildRequires:  cmake(Qt6QuickControls2)
 BuildRequires:  cmake(Qt6Widgets)
 BuildRequires:  cmake(Qt6Keychain)
 BuildRequires:  cmake(Qt6LinguistTools)
+%if 0%{?suse_version}
+BuildRequires:  %{primary_python}-cpplint
+%else
 BuildRequires:  python3dist(cpplint)
+%endif
 
 %description
 Kirigami client for Audiobookshelf
