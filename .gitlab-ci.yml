@@ -50,7 +50,7 @@ test_job:
     - zypper install -y
       findutils
       make
-      python314-cpplint
+      'python3dist(cpplint)'
   script:
     - make lint
   only:
