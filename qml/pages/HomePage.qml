@@ -20,6 +20,14 @@ Kirigami.Page {
     property var progressMap: ({})
     property var personalizedEntities: []
     property string lastErrorMessage: ""
+
+    // Precomputed search indexes (lowercased keys + display fields), rebuilt
+    // when the library/models change rather than on every keystroke.
+    property var searchBookIndex: []
+    property var searchSeriesIndex: []
+    property var searchAuthorIndex: []
+    property var searchCollectionIndex: []
+    property var searchPlaylistIndex: []
     onIsAudiobookLibraryChanged: rebuildContentTabModel()
 
     actions: [
@@ -66,6 +74,15 @@ Kirigami.Page {
         interval: 1
         repeat: false
         onTriggered: rebuildModels()
+    }
+
+    // Debounce search input so fast typing does not run a full library
+    // scan on every keystroke; the scan runs once after a short pause.
+    Timer {
+        id: searchTimer
+        interval: 250
+        repeat: false
+        onTriggered: doSearch(searchField.text)
     }
 
     Component {
@@ -168,7 +185,14 @@ Kirigami.Page {
                 Layout.rightMargin: Kirigami.Units.largeSpacing
                 Layout.topMargin: Kirigami.Units.smallSpacing
                 placeholderText: qsTr("Search books, authors, series, collections, playlists...")
-                onTextChanged: doSearch(text)
+                onTextChanged: {
+                    if (text.trim().length === 0) {
+                        searchTimer.stop()
+                        doSearch(text)
+                    } else {
+                        searchTimer.restart()
+                    }
+                }
             }
 
             Kirigami.Separator {
@@ -541,6 +565,7 @@ Kirigami.Page {
         }
         function onLibraryItemsFetched(items) {
             allItems = items
+            searchBookIndex = Models.buildBookSearchIndex(items)
             pendingRequests--
             if (pendingRequests <= 0) isLoading = false
             rebuildTimer.start()
@@ -748,20 +773,9 @@ Kirigami.Page {
 
         if (query.trim().length === 0) return
 
-        var seriesList = []
-        for (var si = 0; si < seriesModel.count; ++si)
-            seriesList.push(seriesModel.get(si))
-        var authorList = []
-        for (var ai = 0; ai < authorModel.count; ++ai)
-            authorList.push(authorModel.get(ai))
-        var collectionsList = []
-        for (var ci = 0; ci < collectionsModel.count; ++ci)
-            collectionsList.push(collectionsModel.get(ci))
-        var playlistList = []
-        for (var pi = 0; pi < playlistModel.count; ++pi)
-            playlistList.push(playlistModel.get(pi))
-
-        var result = Models.doSearchData(query, allItems, seriesList, authorList, collectionsList, playlistList)
+        var result = Models.doSearchData(query, searchBookIndex,
+            searchSeriesIndex, searchAuthorIndex,
+            searchCollectionIndex, searchPlaylistIndex)
 
         for (var bi = 0; bi < result.books.length; ++bi)
             searchBooksModel.append(result.books[bi])
@@ -832,6 +846,43 @@ Kirigami.Page {
 
         isAudiobookLibrary = data.hasAudiobooks
         rebuildCachedModel()
+        rebuildSearchEntityIndexes()
+    }
+
+    function rebuildSearchEntityIndexes() {
+        var series = []
+        for (var si = 0; si < seriesModel.count; ++si) {
+            var s = seriesModel.get(si)
+            series.push({ name: s.name, count: s.count,
+                          nameLower: (s.name || "").toLowerCase() })
+        }
+        searchSeriesIndex = series
+
+        var authors = []
+        for (var ai = 0; ai < authorModel.count; ++ai) {
+            var a = authorModel.get(ai)
+            authors.push({ name: a.name, count: a.count,
+                           nameLower: (a.name || "").toLowerCase() })
+        }
+        searchAuthorIndex = authors
+
+        var collections = []
+        for (var ci = 0; ci < collectionsModel.count; ++ci) {
+            var c = collectionsModel.get(ci)
+            collections.push({ name: c.name, bookCount: c.bookCount,
+                               bookIds: c.bookIds,
+                               nameLower: (c.name || "").toLowerCase() })
+        }
+        searchCollectionIndex = collections
+
+        var playlists = []
+        for (var pi = 0; pi < playlistModel.count; ++pi) {
+            var pl = playlistModel.get(pi)
+            playlists.push({ name: pl.name, count: pl.count,
+                             itemIds: pl.itemIds, id: pl.id,
+                             nameLower: (pl.name || "").toLowerCase() })
+        }
+        searchPlaylistIndex = playlists
     }
 
     function rebuildCachedModel() {

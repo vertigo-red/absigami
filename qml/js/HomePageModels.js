@@ -191,7 +191,43 @@ function rebuildModelsData(allItems, progressMap, personalizedEntities) {
     }
 }
 
-function doSearchData(query, allItems, seriesList, authorList, collectionsList, playlistList) {
+// Precompute the per-book display fields and lowercased search keys once,
+// when the library is loaded, so that searching only has to run indexOf
+// over ready-made strings instead of re-extracting metadata on every
+// keystroke (which blocks the UI thread on large libraries).
+function buildBookSearchIndex(allItems) {
+    var index = []
+    for (var i = 0; i < allItems.length; ++i) {
+        var item = allItems[i]
+        var media = item.media || {}
+        var metadata = media.metadata || {}
+        var itemIsEbook = BU.isEbook(item)
+        var an = BU.extractAuthorName(item)
+        var trkCount = itemIsEbook ? 1
+            : ((media.audioFiles || []).length || 1)
+        index.push({
+            titleLower: (metadata.title || "").toLowerCase(),
+            authorLower: an.toLowerCase(),
+            entry: {
+                id: item.id,
+                name: metadata.title || item.id,
+                author: an,
+                isEbook: itemIsEbook,
+                seriesName: BU.extractSeriesName(item),
+                trackCount: trkCount,
+                progressText: "",
+                progressDuration: 0,
+                progressPages: 0
+            }
+        })
+    }
+    return index
+}
+
+// All lists passed here are precomputed search indexes: book entries carry
+// titleLower/authorLower, entity entries carry nameLower. Filtering is a
+// plain substring test with no per-item metadata extraction or case folding.
+function doSearchData(query, bookIndex, seriesList, authorList, collectionsList, playlistList) {
     var q = query.toLowerCase().trim()
     var books = []
     var series = []
@@ -202,54 +238,33 @@ function doSearchData(query, allItems, seriesList, authorList, collectionsList, 
     if (q.length === 0)
         return { books: books, series: series, authors: authors, collections: collections, playlists: playlists }
 
-    for (var i = 0; i < allItems.length; ++i) {
-        var item = allItems[i]
-        var media = item.media || {}
-        var metadata = media.metadata || {}
-        var title = (metadata.title || "").toLowerCase()
-        var author = BU.extractAuthorName(item).toLowerCase()
-        if (title.indexOf(q) >= 0 || author.indexOf(q) >= 0) {
-            var itemIsEbook = BU.isEbook(item)
-            var sn = BU.extractSeriesName(item)
-            var an = BU.extractAuthorName(item)
-            var trkCount = itemIsEbook ? 1
-                : ((media.audioFiles || []).length || 1)
-
-            books.push({
-                id: item.id,
-                name: metadata.title || item.id,
-                author: an,
-                isEbook: itemIsEbook,
-                seriesName: sn,
-                trackCount: trkCount,
-                progressText: "",
-                progressDuration: 0,
-                progressPages: 0
-            })
-        }
+    for (var i = 0; i < bookIndex.length; ++i) {
+        var b = bookIndex[i]
+        if (b.titleLower.indexOf(q) >= 0 || b.authorLower.indexOf(q) >= 0)
+            books.push(b.entry)
     }
 
     for (var si = 0; si < seriesList.length; ++si) {
         var s = seriesList[si]
-        if (s.name.toLowerCase().indexOf(q) >= 0)
+        if (s.nameLower.indexOf(q) >= 0)
             series.push({ name: s.name, count: s.count })
     }
 
     for (var ai = 0; ai < authorList.length; ++ai) {
         var a = authorList[ai]
-        if (a.name.toLowerCase().indexOf(q) >= 0)
+        if (a.nameLower.indexOf(q) >= 0)
             authors.push({ name: a.name, count: a.count })
     }
 
     for (var ci = 0; ci < collectionsList.length; ++ci) {
         var c = collectionsList[ci]
-        if (c.name.toLowerCase().indexOf(q) >= 0)
+        if (c.nameLower.indexOf(q) >= 0)
             collections.push({ name: c.name, bookCount: c.bookCount, bookIds: c.bookIds })
     }
 
     for (var pi = 0; pi < playlistList.length; ++pi) {
         var pl = playlistList[pi]
-        if (pl.name.toLowerCase().indexOf(q) >= 0)
+        if (pl.nameLower.indexOf(q) >= 0)
             playlists.push({ name: pl.name, count: pl.count, itemIds: pl.itemIds, id: pl.id })
     }
 
