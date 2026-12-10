@@ -176,6 +176,7 @@ void AudiobookshelfApi::setServerUrl(const QString &url) {
         clean.chop(1);
     if (m_serverUrl != clean) {
         m_serverUrl = clean;
+        emit serverUrlChanged();
     }
     m_mediaCache->setServerUrl(m_serverUrl);
     m_mediaCache->addTrustedHost(QUrl(m_serverUrl).host());
@@ -244,8 +245,12 @@ void AudiobookshelfApi::makeGetRequest(
     std::function<void(const QJsonDocument &)> onSuccess,
     std::function<void(const QString &)> onError,
     int retriesLeft,
-    bool allowAuthRetry) {
-    QNetworkReply *reply = m_nam->get(makeRequest(path));
+    bool allowAuthRetry,
+    int timeoutMs) {
+    QNetworkRequest request = makeRequest(path);
+    if (timeoutMs > 0)
+        request.setTransferTimeout(timeoutMs);
+    QNetworkReply *reply = m_nam->get(request);
     connectSslErrorHandling(reply, QString(), -1, nullptr);
 
     auto ctx = std::make_shared<QString>(path);
@@ -256,7 +261,8 @@ void AudiobookshelfApi::makeGetRequest(
     auto retries = std::make_shared<int>(retriesLeft);
 
     connect(reply, &QNetworkReply::finished, this,
-        [this, reply, ctx, succ, err, retries, allowAuthRetry]() {
+        [this, reply, ctx, succ, err, retries, allowAuthRetry,
+         timeoutMs]() {
         reply->deleteLater();
         int httpStatus = reply->attribute(
             QNetworkRequest::HttpStatusCodeAttribute).toInt();
@@ -291,9 +297,9 @@ void AudiobookshelfApi::makeGetRequest(
                 QTimer::singleShot(
                     std::chrono::milliseconds(delay),
                     [this, ctx, succ, err, retries,
-                     allowAuthRetry]() {
+                     allowAuthRetry, timeoutMs]() {
                         makeGetRequest(*ctx, *succ, *err, *retries,
-                                       allowAuthRetry);
+                                       allowAuthRetry, timeoutMs);
                     });
                 return;
             }
@@ -1008,6 +1014,15 @@ void AudiobookshelfApi::refreshToken() {
 }
 
 void AudiobookshelfApi::authorize() {
+    authorizeInternal(3, 0);
+}
+
+void AudiobookshelfApi::authorizeStartup() {
+    authorizeInternal(0, 15000);
+}
+
+void AudiobookshelfApi::authorizeInternal(
+    int retriesLeft, int timeoutMs) {
     makeGetRequest(QStringLiteral("/api/me"),
         [this](const QJsonDocument &doc) {
             QJsonObject obj = doc.object();
@@ -1031,7 +1046,8 @@ void AudiobookshelfApi::authorize() {
             if (m_offlineMode)
                 exitOfflineMode();
             emit authorizeError(msg);
-        });
+        },
+        retriesLeft, true, timeoutMs);
 }
 
 void AudiobookshelfApi::persistCredentials() {
@@ -1040,19 +1056,42 @@ void AudiobookshelfApi::persistCredentials() {
 }
 
 void AudiobookshelfApi::restoreCredentials() {
+    if (!m_restoringCredentials) {
+        m_restoringCredentials = true;
+        emit restoringCredentialsChanged();
+    }
+
+    auto finishRestore = [this]() {
+        if (!m_restoringCredentials)
+            return;
+        m_restoringCredentials = false;
+        emit restoringCredentialsChanged();
+    };
+
+    // Do not keep the login form busy forever if the system
+    // keychain is locked or unresponsive.
+    QTimer::singleShot(5000, this, finishRestore);
+
     auto conn = std::make_shared<QMetaObject::Connection>();
     *conn = connect(m_credentialStore,
         &CredentialStore::credentialsLoaded, this,
-        [this, conn](const Credentials &c) {
+        [this, conn, finishRestore](const Credentials &c) {
             disconnect(*conn);
-            if (!c.valid)
+            if (!c.valid) {
+                finishRestore();
                 return;
+            }
             setServerUrl(c.serverUrl);
             m_username = c.username;
             m_token = c.token;
             m_refreshToken = c.refreshToken;
+            if (!c.serverUrl.isEmpty()
+                && m_settings->serverUrl() != c.serverUrl) {
+                m_settings->setServerUrl(c.serverUrl);
+            }
             emit loggedInChanged();
             emit credentialsRestored();
+            finishRestore();
             m_mediaCache->setToken(m_token);
             m_mediaCache->resumePendingDownloads();
         });

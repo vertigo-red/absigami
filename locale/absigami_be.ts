@@ -201,7 +201,7 @@
         <translation>Выйсці</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="523"/>
+        <location filename="../qml/App.qml" line="522"/>
         <source>About</source>
         <translation>Аб праграме</translation>
     </message>
@@ -449,59 +449,59 @@
         <translation>Absigami</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="28"/>
+        <location filename="../qml/pages/HomePage.qml" line="36"/>
         <source>Search</source>
         <translation>Пошук</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="40"/>
+        <location filename="../qml/pages/HomePage.qml" line="48"/>
         <source>Sync</source>
         <translation>Сінхранізацыя</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="114"/>
+        <location filename="../qml/pages/HomePage.qml" line="131"/>
         <source>Library</source>
         <translation>Бібліятэка</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="170"/>
+        <location filename="../qml/pages/HomePage.qml" line="187"/>
         <source>Search books, authors, series, collections, playlists...</source>
         <translation>Пошук кніг, аўтараў, серый, калекцый, плэйлістоў...</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="192"/>
+        <location filename="../qml/pages/HomePage.qml" line="216"/>
         <source>Start typing to search</source>
         <translation>Пачніце ўводзіць тэкст для пошуку</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="205"/>
+        <location filename="../qml/pages/HomePage.qml" line="229"/>
         <source>No results found</source>
         <translation>Нічога не знойдзена</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="211"/>
+        <location filename="../qml/pages/HomePage.qml" line="235"/>
         <source>Books</source>
         <translation>Кнігі</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="226"/>
-        <location filename="../qml/pages/HomePage.qml" line="786"/>
+        <location filename="../qml/pages/HomePage.qml" line="250"/>
+        <location filename="../qml/pages/HomePage.qml" line="802"/>
         <source>Series</source>
         <translation>Серыі</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="240"/>
-        <location filename="../qml/pages/HomePage.qml" line="337"/>
-        <location filename="../qml/pages/HomePage.qml" line="376"/>
+        <location filename="../qml/pages/HomePage.qml" line="264"/>
+        <location filename="../qml/pages/HomePage.qml" line="363"/>
+        <location filename="../qml/pages/HomePage.qml" line="402"/>
         <source>(unnamed series)</source>
         <translation>(серыя без назвы)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="239"/>
-        <location filename="../qml/pages/HomePage.qml" line="375"/>
-        <location filename="../qml/pages/HomePage.qml" line="399"/>
-        <location filename="../qml/pages/HomePage.qml" line="421"/>
-        <location filename="../qml/pages/HomePage.qml" line="464"/>
+        <location filename="../qml/pages/HomePage.qml" line="263"/>
+        <location filename="../qml/pages/HomePage.qml" line="401"/>
+        <location filename="../qml/pages/HomePage.qml" line="425"/>
+        <location filename="../qml/pages/HomePage.qml" line="447"/>
+        <location filename="../qml/pages/HomePage.qml" line="490"/>
         <source>%n book(s)</source>
         <translation>
             <numerusform>%n кніга</numerusform>
@@ -510,20 +510,20 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="252"/>
-        <location filename="../qml/pages/HomePage.qml" line="790"/>
+        <location filename="../qml/pages/HomePage.qml" line="278"/>
+        <location filename="../qml/pages/HomePage.qml" line="806"/>
         <source>Playlists</source>
         <translation>Плэйлісты</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="266"/>
-        <location filename="../qml/pages/HomePage.qml" line="444"/>
+        <location filename="../qml/pages/HomePage.qml" line="292"/>
+        <location filename="../qml/pages/HomePage.qml" line="470"/>
         <source>(unnamed playlist)</source>
         <translation>(плэйліст без назвы)</translation>
     </message>
     <message numerus="yes">
-        <location filename="../qml/pages/HomePage.qml" line="265"/>
-        <location filename="../qml/pages/HomePage.qml" line="443"/>
+        <location filename="../qml/pages/HomePage.qml" line="291"/>
+        <location filename="../qml/pages/HomePage.qml" line="469"/>
         <source>%n item(s)</source>
         <translation>
             <numerusform>%n элемент</numerusform>
@@ -532,108 +532,108 @@
         </translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="98"/>
+        <location filename="../qml/pages/HomePage.qml" line="115"/>
         <source>Offline mode — server unavailable. Showing cached books. Reconnecting automatically…</source>
         <translation>Афлайн-рэжым — сервер недаступны. Паказаны закешаваныя кнігі. Аўтаматычнае перападключэнне…</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="299"/>
+        <location filename="../qml/pages/HomePage.qml" line="325"/>
         <source>Started Books</source>
         <translation>Пачатыя кнігі</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="322"/>
+        <location filename="../qml/pages/HomePage.qml" line="348"/>
         <source>Series with Unstarted Books</source>
         <translation>Серыі з непачатымі кнігамі</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="336"/>
+        <location filename="../qml/pages/HomePage.qml" line="362"/>
         <source>%1 / %2 books</source>
         <translation>%1 / %2 кніг</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="355"/>
+        <location filename="../qml/pages/HomePage.qml" line="381"/>
         <source>No in-progress books</source>
         <translation>Няма кніг у працэсе</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="366"/>
+        <location filename="../qml/pages/HomePage.qml" line="392"/>
         <source>No books in this library</source>
         <translation>Няма кніг у гэтай бібліятэцы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="390"/>
+        <location filename="../qml/pages/HomePage.qml" line="416"/>
         <source>No series</source>
         <translation>Няма серый</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="400"/>
+        <location filename="../qml/pages/HomePage.qml" line="426"/>
         <source>(unknown author)</source>
         <translation>(невядомы аўтар)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="412"/>
+        <location filename="../qml/pages/HomePage.qml" line="438"/>
         <source>No authors</source>
         <translation>Няма аўтараў</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="422"/>
+        <location filename="../qml/pages/HomePage.qml" line="448"/>
         <source>(unnamed collection)</source>
         <translation>(калекцыя без назвы)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="434"/>
+        <location filename="../qml/pages/HomePage.qml" line="460"/>
         <source>No collections</source>
         <translation>Няма калекцый</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="456"/>
+        <location filename="../qml/pages/HomePage.qml" line="482"/>
         <source>No playlists</source>
         <translation>Няма плэйлістоў</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="465"/>
+        <location filename="../qml/pages/HomePage.qml" line="491"/>
         <source>(unknown narrator)</source>
         <translation>(невядомы чытач)</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="477"/>
+        <location filename="../qml/pages/HomePage.qml" line="503"/>
         <source>No narrators</source>
         <translation>Няма чытачоў</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="784"/>
+        <location filename="../qml/pages/HomePage.qml" line="800"/>
         <source>In Progress</source>
         <translation>У працэсе</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="785"/>
+        <location filename="../qml/pages/HomePage.qml" line="801"/>
         <source>All</source>
         <translation>Усе</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="787"/>
+        <location filename="../qml/pages/HomePage.qml" line="803"/>
         <source>Authors</source>
         <translation>Аўтары</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="788"/>
+        <location filename="../qml/pages/HomePage.qml" line="804"/>
         <source>Collections</source>
         <translation>Калекцыі</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="791"/>
+        <location filename="../qml/pages/HomePage.qml" line="807"/>
         <source>Narrators</source>
         <translation>Чытачы</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="780"/>
-        <location filename="../qml/pages/HomePage.qml" line="793"/>
+        <location filename="../qml/pages/HomePage.qml" line="796"/>
+        <location filename="../qml/pages/HomePage.qml" line="809"/>
         <source>Cached</source>
         <translation>Закэшаваныя</translation>
     </message>
     <message>
-        <location filename="../qml/pages/HomePage.qml" line="488"/>
+        <location filename="../qml/pages/HomePage.qml" line="514"/>
         <source>No cached books</source>
         <translation>Няма закэшаваных кніг</translation>
     </message>
@@ -641,73 +641,104 @@
 <context>
     <name>LoginPage</name>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="7"/>
-        <location filename="../qml/pages/LoginPage.qml" line="129"/>
+        <location filename="../qml/pages/LoginPage.qml" line="8"/>
+        <location filename="../qml/pages/LoginPage.qml" line="197"/>
         <source>Login</source>
         <translation>Увайсці</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="44"/>
+        <location filename="../qml/pages/LoginPage.qml" line="89"/>
         <source>Absigami</source>
         <translation>Absigami</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="57"/>
+        <location filename="../qml/pages/LoginPage.qml" line="119"/>
         <source>https://server.audiobookshelf.com</source>
         <translation>https://server.audiobookshelf.com</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="82"/>
+        <location filename="../qml/pages/LoginPage.qml" line="146"/>
         <source>Username</source>
         <translation>Імя карыстальніка</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="98"/>
+        <location filename="../qml/pages/LoginPage.qml" line="168"/>
         <source>Password</source>
         <translation>Пароль</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="127"/>
+        <location filename="../qml/pages/LoginPage.qml" line="36"/>
+        <location filename="../qml/pages/LoginPage.qml" line="195"/>
         <source>Connecting...</source>
         <translation>Падключэнне...</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="128"/>
+        <location filename="../qml/pages/LoginPage.qml" line="32"/>
+        <source>Restoring saved session...</source>
+        <translation>Аднаўленне захаванай сесіі...</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LoginPage.qml" line="35"/>
+        <source>Connecting to %1...</source>
+        <translation>Падключэнне да %1...</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LoginPage.qml" line="38"/>
+        <source>Signing in...</source>
+        <translation>Выконваецца ўваход...</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LoginPage.qml" line="40"/>
+        <source>Checking server...</source>
+        <translation>Праверка сервера...</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LoginPage.qml" line="167"/>
+        <source>Not required — restoring session</source>
+        <translation>Не патрабуецца — сесія аднаўляецца</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LoginPage.qml" line="194"/>
+        <source>Restoring session...</source>
+        <translation>Аднаўленне сесіі...</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/LoginPage.qml" line="196"/>
         <source>Logging in...</source>
         <translation>Уваход у сістэму...</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="158"/>
+        <location filename="../qml/pages/LoginPage.qml" line="225"/>
         <source>Login with SSO</source>
         <translation>Увайсці праз SSO</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="172"/>
+        <location filename="../qml/pages/LoginPage.qml" line="239"/>
         <source>SSO setup information</source>
         <translation>Інфармацыя аб наладцы SSO</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="180"/>
+        <location filename="../qml/pages/LoginPage.qml" line="247"/>
         <source>SSO login requires the server to allow authentication from this app. Add absigami://oauth to the allowed mobile redirect URIs in the Audiobookshelf server settings.</source>
         <translation>Для ўваходу праз SSO сервер павінен дазваляць аўтэнтыфікацыю з гэтай праграмы. Дадайце absigami://oauth у поле «Дазволеныя URI перанакіравання з мабільных прылад» у наладах сервера Audiobookshelf.</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="197"/>
+        <location filename="../qml/pages/LoginPage.qml" line="264"/>
         <source>Offline mode</source>
         <translation>Афлайн-рэжым</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="217"/>
+        <location filename="../qml/pages/LoginPage.qml" line="294"/>
         <source>Server ping failed: %1</source>
         <translation>Сервер не адказвае: %1</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="223"/>
+        <location filename="../qml/pages/LoginPage.qml" line="299"/>
         <source>Server is not initialized</source>
         <translation>Сервер не ініцыялізаваны</translation>
     </message>
     <message>
-        <location filename="../qml/pages/LoginPage.qml" line="236"/>
+        <location filename="../qml/pages/LoginPage.qml" line="311"/>
         <source>Server check failed: %1</source>
         <translation>Праверка сервера не ўдалася: %1</translation>
     </message>

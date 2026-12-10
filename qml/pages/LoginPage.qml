@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 Kirigami.ScrollablePage {
+    id: page
     title: qsTr("Login")
 
     property string errorMessage: ""
@@ -13,15 +14,59 @@ Kirigami.ScrollablePage {
     property bool autoLoggingIn: false
     property bool isLoginPage: true
 
+    // Set once the page finished its initial binding pass and can
+    // react to user edits instead of programmatic text updates.
+    property bool uiReady: false
+    property bool suppressUrlCheck: false
+
+    readonly property bool startupBusy:
+        Api.restoringCredentials || autoLoggingIn
+    readonly property bool busy:
+        startupBusy || loggingIn || checkingServer
+    readonly property string serverHost: {
+        var url = urlField.text.trim()
+        return url.replace(/^https?:\/\//, "").replace(/\/.*$/, "")
+    }
+    readonly property string busyText: {
+        if (Api.restoringCredentials)
+            return qsTr("Restoring saved session...")
+        if (autoLoggingIn)
+            return serverHost !== ""
+                ? qsTr("Connecting to %1...").arg(serverHost)
+                : qsTr("Connecting...")
+        if (loggingIn)
+            return qsTr("Signing in...")
+        if (checkingServer)
+            return qsTr("Checking server...")
+        return ""
+    }
+
     function startServerCheck() {
         if (urlField.text.trim() === "")
             return
-        errorLabel.text = ""
+        if (startupBusy)
+            return
+        debounceTimer.stop()
         serverVerified = false
         checkingServer = true
-        spinner.running = true
         Api.setServerUrl(urlField.text)
         Api.pingServer()
+    }
+
+    // Called by App.qml when restoring the saved session fails.
+    function finishAutoLogin(msg) {
+        if (!autoLoggingIn && errorMessage === msg)
+            return
+        debounceTimer.stop()
+        autoLoggingIn = false
+        checkingServer = false
+        errorMessage = msg
+        // The saved session implies the server was reachable
+        // earlier, so let the user edit credentials right away.
+        serverVerified = true
+        // Refresh auth methods (local/SSO) in the background.
+        Api.fetchServerStatus(urlField.text)
+        passField.forceActiveFocus()
     }
 
     Timer {
@@ -46,6 +91,23 @@ Kirigami.ScrollablePage {
             Layout.alignment: Qt.AlignHCenter
         }
 
+        RowLayout {
+            Layout.alignment: Qt.AlignHCenter
+            Layout.topMargin: Kirigami.Units.smallSpacing
+            spacing: Kirigami.Units.smallSpacing
+            visible: page.busy
+
+            Controls.BusyIndicator {
+                running: page.busy
+                visible: page.busy
+            }
+
+            Controls.Label {
+                text: page.busyText
+                visible: text !== ""
+            }
+        }
+
         Kirigami.Separator {
             Layout.fillWidth: true
             Layout.topMargin: Kirigami.Units.smallSpacing
@@ -57,10 +119,13 @@ Kirigami.ScrollablePage {
             placeholderText: qsTr("https://server.audiobookshelf.com")
             text: AppSettings.serverUrl || "https://demo.audiobookshelf.com"
             Layout.fillWidth: true
-            enabled: !loggingIn
+            enabled: !loggingIn && !page.startupBusy
             onTextChanged: {
+                if (!page.uiReady || page.suppressUrlCheck)
+                    return
                 AppSettings.serverUrl = text
                 serverVerified = false
+                errorMessage = ""
                 debounceTimer.restart()
             }
 
@@ -72,7 +137,6 @@ Kirigami.ScrollablePage {
                     debounceTimer.stop()
                     checkingServer = false
                     serverVerified = false
-                    spinner.running = false
                 }
             }
         }
@@ -84,7 +148,11 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             enabled: serverVerified && !loggingIn && localEnabled
             visible: localEnabled
-            onTextChanged: AppSettings.username = text
+            onTextChanged: {
+                AppSettings.username = text
+                if (page.uiReady)
+                    errorMessage = ""
+            }
 
             rightActions: Kirigami.Action {
                 icon.name: "edit-clear"
@@ -95,10 +163,16 @@ Kirigami.ScrollablePage {
 
         Kirigami.PasswordField {
             id: passField
-            placeholderText: qsTr("Password")
+            placeholderText: page.startupBusy
+                ? qsTr("Not required — restoring session")
+                : qsTr("Password")
             Layout.fillWidth: true
             enabled: serverVerified && !loggingIn && localEnabled
             visible: localEnabled
+            onTextChanged: {
+                if (page.uiReady)
+                    errorMessage = ""
+            }
             onAccepted: {
                 if (loginBtn.enabled)
                     loginBtn.clicked()
@@ -107,14 +181,7 @@ Kirigami.ScrollablePage {
 
         Item { height: Kirigami.Units.smallSpacing; width: 1; visible: localEnabled }
 
-        Controls.BusyIndicator {
-            id: spinner
-            running: false
-            Layout.alignment: Qt.AlignHCenter
-        }
-
         Kirigami.SelectableLabel {
-            id: errorLabel
             color: Kirigami.Theme.negativeTextColor
             text: errorMessage
             visible: text !== ""
@@ -124,20 +191,20 @@ Kirigami.ScrollablePage {
 
         Controls.Button {
             id: loginBtn
-            text: checkingServer ? qsTr("Connecting...")
+            text: page.autoLoggingIn ? qsTr("Restoring session...")
+                  : checkingServer ? qsTr("Connecting...")
                   : loggingIn ? qsTr("Logging in...")
                   : qsTr("Login")
             enabled: {
-                if (checkingServer || loggingIn) return false
+                if (page.busy) return false
                 return serverVerified && userField.text !== ""
                        && passField.text !== ""
             }
             Layout.fillWidth: true
             visible: localEnabled
             onClicked: {
-                errorLabel.text = ""
+                errorMessage = ""
                 loggingIn = true
-                spinner.running = true
                 Api.login(urlField.text, userField.text, passField.text)
             }
         }
@@ -158,9 +225,9 @@ Kirigami.ScrollablePage {
                 text: qsTr("Login with SSO")
                 icon.name: "network-connect"
                 Layout.fillWidth: true
-                enabled: !loggingIn
+                enabled: !page.busy
                 onClicked: {
-                    errorLabel.text = ""
+                    errorMessage = ""
                     pageStack.push(Qt.resolvedUrl("OidcAuthPage.qml"), {
                         serverUrl: AppSettings.serverUrl
                     })
@@ -171,7 +238,7 @@ Kirigami.ScrollablePage {
                 icon.name: "dialog-information"
                 text: qsTr("SSO setup information")
                 display: Controls.AbstractButton.IconOnly
-                enabled: !loggingIn
+                enabled: !page.busy
                 onClicked: infoVisible = !infoVisible
             }
         }
@@ -199,32 +266,40 @@ Kirigami.ScrollablePage {
             visible: Api.offlineAvailable
             Layout.fillWidth: true
             onClicked: {
-                errorLabel.text = ""
+                errorMessage = ""
                 Api.enterOfflineMode()
                 pageStack.push(Qt.resolvedUrl("HomePage.qml"))
             }
         }
     }
 
+    Component.onCompleted: {
+        uiReady = true
+        if (!Api.restoringCredentials)
+            startServerCheck()
+    }
+
     Connections {
         target: Api
+        function onRestoringCredentialsChanged() {
+            if (!Api.restoringCredentials && !autoLoggingIn)
+                startServerCheck()
+        }
         function onPingSuccess() {
             Api.fetchServerStatus(urlField.text)
         }
         function onPingError(msg) {
             checkingServer = false
-            spinner.running = false
-            errorLabel.text = qsTr("Server ping failed: %1").arg(msg)
+            if (errorMessage === "")
+                errorMessage = qsTr("Server ping failed: %1").arg(msg)
         }
         function onServerStatusFetched(statusData) {
             checkingServer = false
-            spinner.running = false
             if (!statusData.isInit) {
-                errorLabel.text = qsTr("Server is not initialized")
+                errorMessage = qsTr("Server is not initialized")
                 return
             }
             serverVerified = true
-            errorLabel.text = ""
             if (statusData.authMethods) {
                 oidcEnabled = statusData.authMethods.indexOf("openid") >= 0
                 localEnabled = statusData.authMethods.indexOf("local") >= 0
@@ -232,35 +307,32 @@ Kirigami.ScrollablePage {
         }
         function onServerStatusError(msg) {
             checkingServer = false
-            spinner.running = false
-            errorLabel.text = qsTr("Server check failed: %1").arg(msg)
+            if (errorMessage === "")
+                errorMessage = qsTr("Server check failed: %1").arg(msg)
         }
         function onCredentialsRestored() {
-            spinner.running = true
+            debounceTimer.stop()
+            suppressUrlCheck = true
+            if (Api.serverUrl !== "")
+                urlField.text = Api.serverUrl
+            if (Api.username !== "")
+                userField.text = Api.username
+            suppressUrlCheck = false
             autoLoggingIn = true
         }
         function onAuthorizeSuccess() {
-            spinner.running = false
             autoLoggingIn = false
         }
         function onAuthorizeError(msg) {
-            spinner.running = false
-            if (autoLoggingIn) {
-                autoLoggingIn = false
-                return
-            }
-            errorLabel.text = msg
+            if (autoLoggingIn)
+                finishAutoLogin(msg)
         }
         function onLoginError(msg) {
             loggingIn = false
-            spinner.running = false
-            autoLoggingIn = false
-            errorLabel.text = msg
+            errorMessage = msg
         }
         function onLoginSuccess(token) {
             loggingIn = false
-            spinner.running = false
-            autoLoggingIn = false
         }
     }
 }

@@ -32,12 +32,21 @@ class AudiobookshelfApi : public QObject {
                NOTIFY offlineModeChanged)
     Q_PROPERTY(bool offlineAvailable READ offlineAvailable
                NOTIFY offlineAvailableChanged)
+    Q_PROPERTY(bool restoringCredentials
+               READ restoringCredentials
+               NOTIFY restoringCredentialsChanged)
+    Q_PROPERTY(QString serverUrl READ serverUrl
+               NOTIFY serverUrlChanged)
 
  public:
     explicit AudiobookshelfApi(Settings *settings,
                               QObject *parent = nullptr);
 
     bool isLoggedIn() const;
+    bool restoringCredentials() const {
+        return m_restoringCredentials;
+    }
+    QString serverUrl() const { return m_serverUrl; }
     QString username() const { return m_username; }
     bool canDownload() const { return m_canDownload; }
     bool offlineMode() const { return m_offlineMode; }
@@ -84,6 +93,7 @@ class AudiobookshelfApi : public QObject {
     Q_INVOKABLE void fetchCollections(
         const QString &libraryId);
     Q_INVOKABLE void authorize();
+    Q_INVOKABLE void authorizeStartup();
     Q_INVOKABLE void persistCredentials();
     Q_INVOKABLE void restoreCredentials();
     Q_INVOKABLE void clearPersistedCredentials();
@@ -199,6 +209,8 @@ class AudiobookshelfApi : public QObject {
     void canDownloadChanged();
     void playerEngineChanged();
     void credentialsRestored();
+    void restoringCredentialsChanged();
+    void serverUrlChanged();
     void offlineModeChanged();
     void offlineAvailableChanged();
 
@@ -258,7 +270,9 @@ class AudiobookshelfApi : public QObject {
     void makeGetRequest(const QString &path,
         std::function<void(const QJsonDocument &)> onSuccess,
         std::function<void(const QString &)> onError,
-        int retriesLeft = 3, bool allowAuthRetry = true);
+        int retriesLeft = 3, bool allowAuthRetry = true,
+        int timeoutMs = 0);
+    void authorizeInternal(int retriesLeft, int timeoutMs);
     void maybeEnterOfflineAfterNetworkError(bool confirmed);
     void connectSslErrorHandling(QNetworkReply *reply,
         const QString &itemId, int trackIndex,
@@ -328,6 +342,7 @@ class AudiobookshelfApi : public QObject {
     // Auth retry on 401
     QList<AuthRetryContext> m_pendingAuthRetries;
     bool m_retryingAuth = false;
+    bool m_restoringCredentials = true;
 
     // Offline mode
     bool m_offlineMode = false;

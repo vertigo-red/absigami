@@ -498,7 +498,6 @@ Kirigami.ApplicationWindow {
                     Layout.fillWidth: true
                     onClicked: {
                         drawer.close()
-                        root.refreshAttempted = false
                         Api.stopAutoSync()
                         Api.clearPersistedCredentials()
                         Api.logout()
@@ -554,19 +553,15 @@ Kirigami.ApplicationWindow {
         }
     }
 
-    property bool refreshAttempted: false
-
     Connections {
         target: Api
         function onLoginSuccess(token) {
-            refreshAttempted = false
             Api.persistCredentials()
             Api.startAutoSync()
             pageStack.clear()
             pageStack.push(Qt.resolvedUrl("pages/HomePage.qml"))
         }
         function onAuthorizeSuccess() {
-            refreshAttempted = false
             Api.startAutoSync()
             pageStack.clear()
             pageStack.push(Qt.resolvedUrl("pages/HomePage.qml"))
@@ -577,17 +572,12 @@ Kirigami.ApplicationWindow {
                     pageStack.push(Qt.resolvedUrl("pages/HomePage.qml"))
                 return
             }
-            if (Api.offlineAvailable) {
-                refreshAttempted = false
-                pageStack.clear()
-                pageStack.push(Qt.resolvedUrl("pages/LoginPage.qml"), { errorMessage: msg })
-            } else if (refreshAttempted) {
-                refreshAttempted = false
-                pageStack.clear()
-                pageStack.push(Qt.resolvedUrl("pages/LoginPage.qml"), { errorMessage: msg })
+            const current = pageStack.currentItem
+            if (current && current.isLoginPage) {
+                current.finishAutoLogin(msg)
             } else {
-                refreshAttempted = true
-                Api.refreshToken()
+                pageStack.clear()
+                pageStack.push(Qt.resolvedUrl("pages/LoginPage.qml"), { errorMessage: msg })
             }
         }
         function onTokenRefreshed() {
@@ -595,7 +585,7 @@ Kirigami.ApplicationWindow {
         }
         function onCredentialsRestored() {
             if (Api.loggedIn)
-                Api.authorize()
+                Api.authorizeStartup()
         }
     }
 
