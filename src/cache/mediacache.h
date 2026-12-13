@@ -39,6 +39,8 @@ class MediaCache : public QObject {
     Q_INVOKABLE void removeItem(const QString &itemId);
     Q_INVOKABLE void clearCache();
     Q_INVOKABLE void resumePendingDownloads();
+    Q_INVOKABLE void touchItem(const QString &itemId);
+    qint64 itemLastAccessMs(const QString &itemId) const;
     Q_INVOKABLE void cacheCover(const QString &itemId);
     Q_INVOKABLE QString localCoverUrl(
         const QString &itemId) const;
@@ -93,6 +95,7 @@ class MediaCache : public QObject {
         QSet<int> cachedTracks;
         QHash<int, qint64> trackSizes;
         qint64 coverSize = 0;
+        qint64 lastAccessMs = 0;
     };
     QHash<QString, ItemCacheState> m_manifest;
 

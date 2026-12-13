@@ -64,6 +64,7 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     , m_mediaCache(new MediaCache(this))
     , m_syncTimer(new QTimer(this))
     , m_offlineTimer(new QTimer(this))
+    , m_cleanupTimer(new QTimer(this))
     , m_credentialStore(new CredentialStore(this)) {
     auto *diskCache = new QNetworkDiskCache(this);
     diskCache->setCacheDirectory(
@@ -79,6 +80,12 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     m_offlineTimer->setInterval(10000);
     connect(m_offlineTimer, &QTimer::timeout,
         this, &AudiobookshelfApi::pingServer);
+    m_cleanupTimer->setInterval(60 * 60 * 1000);
+    connect(m_cleanupTimer, &QTimer::timeout,
+        this, &AudiobookshelfApi::runCacheMaintenance);
+    m_cleanupTimer->start();
+    QTimer::singleShot(0, this,
+        &AudiobookshelfApi::runCacheMaintenance);
     connect(m_syncTimer, &QTimer::timeout,
         this, &AudiobookshelfApi::fetchLibraries);
     connect(m_syncTimer, &QTimer::timeout, this, [this]() {
@@ -94,6 +101,10 @@ AudiobookshelfApi::AudiobookshelfApi(Settings *settings, QObject *parent)
     connect(m_settings, &Settings::syncIntervalChanged, this, [this]() {
         m_syncTimer->setInterval(m_settings->syncInterval() * 1000);
     });
+    connect(m_settings, &Settings::autoCleanupModeChanged, this,
+        &AudiobookshelfApi::runCacheMaintenance);
+    connect(m_settings, &Settings::autoCleanupUnusedPeriodChanged, this,
+        &AudiobookshelfApi::runCacheMaintenance);
 
     m_mediaCache->setNetworkAccessManager(m_nam);
     m_mediaCache->setSettings(m_settings);
@@ -1560,6 +1571,9 @@ void AudiobookshelfApi::updateProgress(
     savePendingProgressCache();
     applyLocalProgress(progress);
 
+    if (progress.value(QStringLiteral("isFinished")).toBool())
+        scheduleFinishCleanup(libraryItemId);
+
     // Offline changes are queued and flushed after reconnecting.
     if (m_offlineMode)
         return;
@@ -1789,21 +1803,89 @@ void AudiobookshelfApi::removeCachedItem(
     m_mediaCache->removeItem(itemId);
 }
 
+void AudiobookshelfApi::touchCachedItem(
+    const QString &itemId) {
+    m_mediaCache->touchItem(itemId);
+}
+
 void AudiobookshelfApi::clearMediaCache() {
     m_mediaCache->clearCache();
 }
 
-void AudiobookshelfApi::clearFinishedMediaCache() {
-    QStringList cached = m_mediaCache->cachedItems();
+bool AudiobookshelfApi::isItemFinished(
+    const QString &itemId) const {
+    for (const QVariant &p : m_userProgress) {
+        QVariantMap pm = p.toMap();
+        if (pm.value(QStringLiteral("libraryItemId")).toString() == itemId)
+            return pm.value(QStringLiteral("isFinished")).toBool();
+    }
+    return false;
+}
+
+void AudiobookshelfApi::scheduleFinishCleanup(
+    const QString &itemId) {
+    if (m_settings->autoCleanupMode()
+        != Settings::AutoCleanupAfterFinish)
+        return;
+    if (m_pendingFinishCleanup.contains(itemId))
+        return;
+    if (m_mediaCache->itemProgress(itemId) <= 0.0
+        && m_mediaCache->localCoverUrl(itemId).isEmpty())
+        return;
+
+    m_pendingFinishCleanup.insert(itemId);
+    const int delayMs =
+        m_settings->autoCleanupDelaySeconds() * 1000;
+    QTimer::singleShot(delayMs, this, [this, itemId]() {
+        m_pendingFinishCleanup.remove(itemId);
+        if (m_settings->autoCleanupMode()
+            != Settings::AutoCleanupAfterFinish)
+            return;
+        if (m_playerEngine
+            && m_playerEngine->property(
+                   "currentBookId").toString() == itemId
+            && m_playerEngine->property("playing").toBool())
+            return;
+        if (isItemFinished(itemId))
+            m_mediaCache->removeItem(itemId);
+    });
+}
+
+void AudiobookshelfApi::runCacheMaintenance() {
+    if (m_settings->autoCleanupMode()
+        != Settings::AutoCleanupUnused)
+        return;
+
+    int days = 7;
+    switch (m_settings->autoCleanupUnusedPeriod()) {
+    case Settings::AutoCleanupMonth:
+        days = 30;
+        break;
+    case Settings::AutoCleanupYear:
+        days = 365;
+        break;
+    default:
+        break;
+    }
+
+    const qint64 cutoff = QDateTime::currentMSecsSinceEpoch()
+        - static_cast<qint64>(days) * 24 * 60 * 60 * 1000;
+    const QStringList cached = m_mediaCache->cachedItems();
     for (const QString &itemId : cached) {
-        for (const QVariant &p : m_userProgress) {
-            QVariantMap pm = p.toMap();
-            if (pm.value(QStringLiteral("libraryItemId")).toString() == itemId
-                && pm.value(QStringLiteral("isFinished")).toBool()) {
-                m_mediaCache->removeItem(itemId);
-                break;
-            }
-        }
+        if (m_playerEngine
+            && m_playerEngine->property(
+                   "currentBookId").toString() == itemId)
+            continue;
+        if (m_mediaCache->itemLastAccessMs(itemId) < cutoff)
+            m_mediaCache->removeItem(itemId);
+    }
+}
+
+void AudiobookshelfApi::clearFinishedMediaCache() {
+    const QStringList cached = m_mediaCache->cachedItems();
+    for (const QString &itemId : cached) {
+        if (isItemFinished(itemId))
+            m_mediaCache->removeItem(itemId);
     }
 }
 

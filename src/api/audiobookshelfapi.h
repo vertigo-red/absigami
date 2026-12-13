@@ -131,6 +131,8 @@ class AudiobookshelfApi : public QObject {
         const QString &itemId) const;
     Q_INVOKABLE void removeCachedItem(
         const QString &itemId);
+    Q_INVOKABLE void touchCachedItem(
+        const QString &itemId);
     Q_INVOKABLE void clearMediaCache();
     Q_INVOKABLE void clearFinishedMediaCache();
     Q_INVOKABLE void ensureCachedCovers();
@@ -307,6 +309,10 @@ class AudiobookshelfApi : public QObject {
     void flushPendingProgress();
     void failPendingAuthRetries(const QString &message);
 
+    bool isItemFinished(const QString &itemId) const;
+    void scheduleFinishCleanup(const QString &itemId);
+    void runCacheMaintenance();
+
     QString cacheKey(const QString &path) const;
 
     Settings *m_settings;
@@ -316,6 +322,7 @@ class AudiobookshelfApi : public QObject {
     QObject *m_playerEngine = nullptr;
     QTimer *m_syncTimer;
     QTimer *m_offlineTimer;
+    QTimer *m_cleanupTimer;
     QString m_serverUrl;
     QString m_webPath;
     QString m_token;
@@ -338,6 +345,7 @@ class AudiobookshelfApi : public QObject {
     int m_nextDecisionId = 0;
     QMap<int, SslPendingDecision> m_pendingSslDecisions;
     QSet<QString> m_sessionTrustedHosts;
+    QSet<QString> m_pendingFinishCleanup;
 
     // Auth retry on 401
     QList<AuthRetryContext> m_pendingAuthRetries;

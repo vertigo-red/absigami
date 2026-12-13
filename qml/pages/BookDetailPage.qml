@@ -660,6 +660,7 @@ Kirigami.ScrollablePage {
     Component.onCompleted: {
         Api.emitCachedItem(bookId)
         Api.fetchItem(bookId)
+        Api.touchCachedItem(bookId)
         applyServerProgress()
     }
 

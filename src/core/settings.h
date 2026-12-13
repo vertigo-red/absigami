@@ -34,6 +34,16 @@ class Settings : public QObject {
                WRITE setReaderPageTheme NOTIFY readerPageThemeChanged)
     Q_PROPERTY(int autoCacheMode READ autoCacheMode
                WRITE setAutoCacheMode NOTIFY autoCacheModeChanged)
+    Q_PROPERTY(int autoCleanupMode READ autoCleanupMode
+               WRITE setAutoCleanupMode NOTIFY autoCleanupModeChanged)
+    Q_PROPERTY(int autoCleanupDelaySeconds
+               READ autoCleanupDelaySeconds
+               WRITE setAutoCleanupDelaySeconds
+               NOTIFY autoCleanupDelaySecondsChanged)
+    Q_PROPERTY(int autoCleanupUnusedPeriod
+               READ autoCleanupUnusedPeriod
+               WRITE setAutoCleanupUnusedPeriod
+               NOTIFY autoCleanupUnusedPeriodChanged)
     Q_PROPERTY(QString deviceId READ deviceId CONSTANT)
 
  public:
@@ -44,6 +54,20 @@ class Settings : public QObject {
         AutoCacheAudioOnly = 3
     };
     Q_ENUM(AutoCacheMode)
+
+    enum AutoCleanupMode {
+        AutoCleanupOff = 0,
+        AutoCleanupAfterFinish = 1,
+        AutoCleanupUnused = 2
+    };
+    Q_ENUM(AutoCleanupMode)
+
+    enum AutoCleanupUnusedPeriod {
+        AutoCleanupWeek = 0,
+        AutoCleanupMonth = 1,
+        AutoCleanupYear = 2
+    };
+    Q_ENUM(AutoCleanupUnusedPeriod)
     explicit Settings(QObject *parent = nullptr);
 
     // Account — auto-save
@@ -78,6 +102,13 @@ class Settings : public QObject {
     void setAutoCacheMode(int mode);
     Q_INVOKABLE bool autoCacheAudioEnabled() const;
     Q_INVOKABLE bool autoCacheEbookEnabled() const;
+
+    int autoCleanupMode() const;
+    void setAutoCleanupMode(int mode);
+    int autoCleanupDelaySeconds() const;
+    void setAutoCleanupDelaySeconds(int seconds);
+    int autoCleanupUnusedPeriod() const;
+    void setAutoCleanupUnusedPeriod(int period);
 
     // Device ID — auto-generated, read-only
     QString deviceId() const;
@@ -119,6 +150,18 @@ class Settings : public QObject {
     Q_INVOKABLE void saveAutoCacheMode();
     Q_INVOKABLE void resetAutoCacheMode();
 
+    Q_INVOKABLE int savedAutoCleanupMode() const;
+    Q_INVOKABLE void saveAutoCleanupMode();
+    Q_INVOKABLE void resetAutoCleanupMode();
+
+    Q_INVOKABLE int savedAutoCleanupDelaySeconds() const;
+    Q_INVOKABLE void saveAutoCleanupDelaySeconds();
+    Q_INVOKABLE void resetAutoCleanupDelaySeconds();
+
+    Q_INVOKABLE int savedAutoCleanupUnusedPeriod() const;
+    Q_INVOKABLE void saveAutoCleanupUnusedPeriod();
+    Q_INVOKABLE void resetAutoCleanupUnusedPeriod();
+
     // SSL pinned certificates
     Q_INVOKABLE void pinSslFingerprint(
         const QString &host, const QString &fingerprint);
@@ -138,6 +181,9 @@ class Settings : public QObject {
     void sleepTimerTrackActivityChanged();
     void readerPageThemeChanged();
     void autoCacheModeChanged();
+    void autoCleanupModeChanged();
+    void autoCleanupDelaySecondsChanged();
+    void autoCleanupUnusedPeriodChanged();
 
  private:
     void saveValue(const QString &key, const QVariant &value);
@@ -169,6 +215,9 @@ class Settings : public QObject {
     bool m_sleepTimerTrackActivity = true;
     int m_readerPageTheme = 0;
     int m_autoCacheMode = AutoCacheAll;
+    int m_autoCleanupMode = AutoCleanupOff;
+    int m_autoCleanupDelaySeconds = 10;
+    int m_autoCleanupUnusedPeriod = AutoCleanupWeek;
     QString m_deviceId;
     QMap<QString, QString> m_sslPins;
 };

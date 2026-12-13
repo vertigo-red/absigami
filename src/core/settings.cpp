@@ -34,6 +34,17 @@ Settings::Settings(QObject *parent)
     m_autoCacheMode = qBound(0,
         loadValue(QStringLiteral("autoCacheMode"), AutoCacheAll).toInt(),
         3);
+    m_autoCleanupMode = qBound(0,
+        loadValue(QStringLiteral("autoCleanupMode"), AutoCleanupOff).toInt(),
+        2);
+    m_autoCleanupDelaySeconds = qBound(1,
+        loadValue(
+            QStringLiteral("autoCleanupDelaySeconds"), 10).toInt(),
+        3600);
+    m_autoCleanupUnusedPeriod = qBound(0,
+        loadValue(QStringLiteral("autoCleanupUnusedPeriod"),
+                  AutoCleanupWeek).toInt(),
+        2);
 
     m_deviceId = m_settings->value(
         QStringLiteral("deviceId")).toString();
@@ -214,6 +225,40 @@ bool Settings::autoCacheEbookEnabled() const {
         || m_autoCacheMode == AutoCacheTextOnly;
 }
 
+int Settings::autoCleanupMode() const { return m_autoCleanupMode; }
+
+void Settings::setAutoCleanupMode(int mode) {
+    mode = qBound(0, mode, 2);
+    if (m_autoCleanupMode != mode) {
+        m_autoCleanupMode = mode;
+        emit autoCleanupModeChanged();
+    }
+}
+
+int Settings::autoCleanupDelaySeconds() const {
+    return m_autoCleanupDelaySeconds;
+}
+
+void Settings::setAutoCleanupDelaySeconds(int seconds) {
+    seconds = qBound(1, seconds, 3600);
+    if (m_autoCleanupDelaySeconds != seconds) {
+        m_autoCleanupDelaySeconds = seconds;
+        emit autoCleanupDelaySecondsChanged();
+    }
+}
+
+int Settings::autoCleanupUnusedPeriod() const {
+    return m_autoCleanupUnusedPeriod;
+}
+
+void Settings::setAutoCleanupUnusedPeriod(int period) {
+    period = qBound(0, period, 2);
+    if (m_autoCleanupUnusedPeriod != period) {
+        m_autoCleanupUnusedPeriod = period;
+        emit autoCleanupUnusedPeriodChanged();
+    }
+}
+
 // ─── Device ID ────────────────────────────────────────────────────
 
 QString Settings::deviceId() const {
@@ -346,6 +391,57 @@ void Settings::resetAutoCacheMode() {
     resetStoredValue(QStringLiteral("autoCacheMode"),
                      m_autoCacheMode, static_cast<int>(AutoCacheAll),
                      [this] { emit autoCacheModeChanged(); });
+}
+
+int Settings::savedAutoCleanupMode() const {
+    return storedValue(
+        QStringLiteral("autoCleanupMode"),
+        static_cast<int>(AutoCleanupOff));
+}
+
+void Settings::saveAutoCleanupMode() {
+    storeValue(QStringLiteral("autoCleanupMode"), m_autoCleanupMode);
+}
+
+void Settings::resetAutoCleanupMode() {
+    resetStoredValue(QStringLiteral("autoCleanupMode"),
+                     m_autoCleanupMode,
+                     static_cast<int>(AutoCleanupOff),
+                     [this] { emit autoCleanupModeChanged(); });
+}
+
+int Settings::savedAutoCleanupDelaySeconds() const {
+    return storedValue(
+        QStringLiteral("autoCleanupDelaySeconds"), 10);
+}
+
+void Settings::saveAutoCleanupDelaySeconds() {
+    storeValue(QStringLiteral("autoCleanupDelaySeconds"),
+               m_autoCleanupDelaySeconds);
+}
+
+void Settings::resetAutoCleanupDelaySeconds() {
+    resetStoredValue(QStringLiteral("autoCleanupDelaySeconds"),
+                     m_autoCleanupDelaySeconds, 10,
+                     [this] { emit autoCleanupDelaySecondsChanged(); });
+}
+
+int Settings::savedAutoCleanupUnusedPeriod() const {
+    return storedValue(
+        QStringLiteral("autoCleanupUnusedPeriod"),
+        static_cast<int>(AutoCleanupWeek));
+}
+
+void Settings::saveAutoCleanupUnusedPeriod() {
+    storeValue(QStringLiteral("autoCleanupUnusedPeriod"),
+               m_autoCleanupUnusedPeriod);
+}
+
+void Settings::resetAutoCleanupUnusedPeriod() {
+    resetStoredValue(QStringLiteral("autoCleanupUnusedPeriod"),
+                     m_autoCleanupUnusedPeriod,
+                     static_cast<int>(AutoCleanupWeek),
+                     [this] { emit autoCleanupUnusedPeriodChanged(); });
 }
 
 // ─── SSL pinned certificates ──────────────────────────────────────

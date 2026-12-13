@@ -59,149 +59,191 @@
         <translation>Налады</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="121"/>
+        <location filename="../qml/App.qml" line="127"/>
         <source>Sync interval:</source>
         <translation>Інтэрвал сінхранізацыі:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="138"/>
-        <location filename="../qml/App.qml" line="167"/>
-        <location filename="../qml/App.qml" line="217"/>
+        <location filename="../qml/App.qml" line="144"/>
+        <location filename="../qml/App.qml" line="173"/>
+        <location filename="../qml/App.qml" line="223"/>
+        <location filename="../qml/App.qml" line="397"/>
         <source>sec</source>
         <translation>с</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="150"/>
+        <location filename="../qml/App.qml" line="156"/>
         <source>Progress interval:</source>
         <translation>Інтэрвал абнаўлення прагрэсу:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="177"/>
+        <location filename="../qml/App.qml" line="183"/>
         <source>Player</source>
         <translation>Прайгравальнік</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="186"/>
+        <location filename="../qml/App.qml" line="192"/>
         <source>Lock player controls (except play/pause)</source>
         <translation>Блакаваць кіраванне прайгравальнікам (акрамя прайгр./паўзы)</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="200"/>
+        <location filename="../qml/App.qml" line="206"/>
         <source>Seek step:</source>
         <translation>Крок перамоткі:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="227"/>
+        <location filename="../qml/App.qml" line="233"/>
         <source>Sleep Timer</source>
         <translation>Таймер сну</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="236"/>
+        <location filename="../qml/App.qml" line="242"/>
         <source>Enable sleep timer</source>
         <translation>Уключыць таймер сну</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="264"/>
+        <location filename="../qml/App.qml" line="270"/>
         <source>min</source>
         <translation>хв</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="272"/>
+        <location filename="../qml/App.qml" line="278"/>
         <source>Track user activity</source>
         <translation>Улічваць актыўнасць карыстальніка</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="284"/>
+        <location filename="../qml/App.qml" line="290"/>
         <source>Reader</source>
         <translation>Рыдар</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="298"/>
+        <location filename="../qml/App.qml" line="304"/>
         <source>Page theme:</source>
         <translation>Тэма старонкі:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="303"/>
+        <location filename="../qml/App.qml" line="309"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="303"/>
+        <location filename="../qml/App.qml" line="309"/>
         <source>Dark</source>
         <translation>Цёмная</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="303"/>
+        <location filename="../qml/App.qml" line="309"/>
         <source>Natural</source>
         <translation>Натуральная</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="393"/>
+        <location filename="../qml/App.qml" line="358"/>
+        <source>Auto cleanup:</source>
+        <translation>Аўтаачыстка:</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="363"/>
+        <source>After finishing</source>
+        <translation>Пасля завяршэння</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="363"/>
+        <source>Unused media</source>
+        <translation>Невыкарыстоўваемыя</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="380"/>
+        <source>Delete after finishing:</source>
+        <translation>Выдаляць пасля завяршэння:</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="410"/>
+        <source>Delete unused after:</source>
+        <translation>Выдаляць невыкарыстоўваемыя праз:</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="415"/>
+        <source>Week</source>
+        <translation>Тыдзень</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="415"/>
+        <source>Month</source>
+        <translation>Месяц</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="415"/>
+        <source>Year</source>
+        <translation>Год</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="472"/>
         <source>Save</source>
         <translation>Захаваць</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="444"/>
+        <location filename="../qml/App.qml" line="538"/>
         <source>Reset</source>
         <translation>Скінуць</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="317"/>
+        <location filename="../qml/App.qml" line="323"/>
         <source>Media Cache</source>
         <translation>Кэш медыя</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="331"/>
+        <location filename="../qml/App.qml" line="337"/>
         <source>Automatically cache:</source>
         <translation>Кэшаваць аўтаматычна:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="336"/>
+        <location filename="../qml/App.qml" line="342"/>
+        <location filename="../qml/App.qml" line="363"/>
         <source>Off</source>
         <translation>Выкл</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="336"/>
+        <location filename="../qml/App.qml" line="342"/>
         <source>On</source>
         <translation>Укл</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="336"/>
+        <location filename="../qml/App.qml" line="342"/>
         <source>Text books only</source>
         <translation>Толькі тэкставыя кнігі</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="336"/>
+        <location filename="../qml/App.qml" line="342"/>
         <source>Audio books only</source>
         <translation>Толькі аўдыякнігі</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="346"/>
+        <location filename="../qml/App.qml" line="425"/>
         <source>Cached: %1</source>
         <translation>У кэшы: %1</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="360"/>
+        <location filename="../qml/App.qml" line="439"/>
         <source>Clear Cache</source>
         <translation>Ачысціць кэш</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="376"/>
+        <location filename="../qml/App.qml" line="455"/>
         <source>Clear Finished Cache</source>
         <translation>Ачысціць кэш завершаных</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="482"/>
+        <location filename="../qml/App.qml" line="585"/>
         <source>Account</source>
         <translation>Уліковы запіс</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="497"/>
+        <location filename="../qml/App.qml" line="600"/>
         <source>Logout</source>
         <translation>Выйсці</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="522"/>
+        <location filename="../qml/App.qml" line="625"/>
         <source>About</source>
         <translation>Аб праграме</translation>
     </message>

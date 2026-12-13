@@ -4,6 +4,7 @@
 #include "settings.h"
 #include "sslfingerprint.h"
 
+#include <QDateTime>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -114,6 +115,14 @@ void MediaCache::loadManifest() {
             QStringLiteral("totalTracks")).toInt();
         state.coverSize = entry.value(
             QStringLiteral("coverSize")).toVariant().toLongLong();
+        state.lastAccessMs = entry.value(
+            QStringLiteral("lastAccessMs")).toVariant().toLongLong();
+        if (state.lastAccessMs <= 0) {
+            // Manifests written by older versions have no access
+            // timestamp; use the item directory's modification time.
+            state.lastAccessMs = QFileInfo(
+                itemDirPath(itemId)).lastModified().toMSecsSinceEpoch();
+        }
 
         QJsonArray cached = entry.value(
             QStringLiteral("cachedTracks")).toArray();
@@ -167,6 +176,9 @@ void MediaCache::saveManifest() {
         if (it.value().coverSize > 0)
             entry[QStringLiteral("coverSize")]
                 = it.value().coverSize;
+        if (it.value().lastAccessMs > 0)
+            entry[QStringLiteral("lastAccessMs")]
+                = it.value().lastAccessMs;
 
         QJsonArray cached;
         QJsonObject sizes;
@@ -222,6 +234,7 @@ void MediaCache::cacheItem(
     m_activeDownloadItems.insert(itemId);
     ItemCacheState &state = m_manifest[itemId];
     state.totalTracks = trackCount;
+    state.lastAccessMs = QDateTime::currentMSecsSinceEpoch();
 
     for (int i = 0; i < trackCount; ++i) {
         if (!state.cachedTracks.contains(i)) {
@@ -352,6 +365,21 @@ QStringList MediaCache::cachedItems() const {
             result.append(it.key());
     }
     return result;
+}
+
+void MediaCache::touchItem(const QString &itemId) {
+    auto it = m_manifest.find(itemId);
+    if (it == m_manifest.end())
+        return;
+    it.value().lastAccessMs = QDateTime::currentMSecsSinceEpoch();
+    saveManifest();
+}
+
+qint64 MediaCache::itemLastAccessMs(const QString &itemId) const {
+    auto it = m_manifest.find(itemId);
+    if (it == m_manifest.end())
+        return 0;
+    return it.value().lastAccessMs;
 }
 
 void MediaCache::removeItem(const QString &itemId) {

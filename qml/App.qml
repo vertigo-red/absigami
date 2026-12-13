@@ -100,6 +100,9 @@ Kirigami.ApplicationWindow {
                 property bool savedSleepTimerTrackActivity: AppSettings.savedSleepTimerTrackActivity()
                 property int savedReaderTheme: AppSettings.savedReaderPageTheme()
                 property int savedAutoCacheMode: AppSettings.savedAutoCacheMode()
+                property int savedAutoCleanupMode: AppSettings.savedAutoCleanupMode()
+                property int savedAutoCleanupDelay: AppSettings.savedAutoCleanupDelaySeconds()
+                property int savedAutoCleanupPeriod: AppSettings.savedAutoCleanupUnusedPeriod()
                 property bool intervalDirty: intervalSpin.value !== saved
                 property bool progressIntervalDirty: progressIntervalSpin.value !== savedProgress
                 property bool playerLockDirty: playerLockCheck.checked !== savedPlayerLock
@@ -109,6 +112,9 @@ Kirigami.ApplicationWindow {
                 property bool sleepTimerTrackDirty: sleepTimerTrackCheck.checked !== savedSleepTimerTrackActivity
                 property bool readerThemeDirty: themeCombo.currentIndex !== savedReaderTheme
                 property bool autoCacheModeDirty: autoCacheCombo.currentIndex !== savedAutoCacheMode
+                property bool autoCleanupModeDirty: autoCleanupCombo.currentIndex !== savedAutoCleanupMode
+                property bool autoCleanupDelayDirty: autoCleanupDelaySpin.value !== savedAutoCleanupDelay
+                property bool autoCleanupPeriodDirty: autoCleanupPeriodCombo.currentIndex !== savedAutoCleanupPeriod
             }
 
             RowLayout {
@@ -342,6 +348,79 @@ Kirigami.ApplicationWindow {
                 }
             }
 
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Label {
+                    text: qsTr("Auto cleanup:")
+                }
+
+                Controls.ComboBox {
+                    id: autoCleanupCombo
+                    model: [qsTr("Off"), qsTr("After finishing"), qsTr("Unused media")]
+                    Layout.fillWidth: true
+                    font.bold: settingsState.autoCleanupModeDirty
+                    Component.onCompleted: currentIndex = settingsState.savedAutoCleanupMode
+
+                    onActivated: AppSettings.autoCleanupMode = currentIndex
+                }
+            }
+
+            RowLayout {
+                visible: autoCleanupCombo.currentIndex === 1
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Label {
+                    text: qsTr("Delete after finishing:")
+                }
+
+                Controls.SpinBox {
+                    id: autoCleanupDelaySpin
+                    from: 1
+                    to: 3600
+                    stepSize: 1
+                    value: settingsState.savedAutoCleanupDelay
+                    editable: true
+                    Layout.fillWidth: true
+                    font.bold: settingsState.autoCleanupDelayDirty
+
+                    onValueModified: AppSettings.autoCleanupDelaySeconds = value
+                }
+
+                Controls.Label {
+                    text: qsTr("sec")
+                    font.bold: settingsState.autoCleanupDelayDirty
+                }
+            }
+
+            RowLayout {
+                visible: autoCleanupCombo.currentIndex === 2
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Label {
+                    text: qsTr("Delete unused after:")
+                }
+
+                Controls.ComboBox {
+                    id: autoCleanupPeriodCombo
+                    model: [qsTr("Week"), qsTr("Month"), qsTr("Year")]
+                    Layout.fillWidth: true
+                    font.bold: settingsState.autoCleanupPeriodDirty
+                    Component.onCompleted: currentIndex = settingsState.savedAutoCleanupPeriod
+
+                    onActivated: AppSettings.autoCleanupUnusedPeriod = currentIndex
+                }
+            }
+
             Controls.Label {
                 text: qsTr("Cached: %1").arg(formatBytes(Api.mediaCacheSize))
                 leftPadding: Kirigami.Units.largeSpacing
@@ -391,7 +470,7 @@ Kirigami.ApplicationWindow {
 
                 Controls.Button {
                     text: qsTr("Save")
-                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.seekStepDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty || settingsState.sleepTimerTrackDirty || settingsState.readerThemeDirty || settingsState.autoCacheModeDirty
+                    enabled: settingsState.intervalDirty || settingsState.progressIntervalDirty || settingsState.playerLockDirty || settingsState.seekStepDirty || settingsState.sleepTimerEnabledDirty || settingsState.sleepTimerDirty || settingsState.sleepTimerTrackDirty || settingsState.readerThemeDirty || settingsState.autoCacheModeDirty || settingsState.autoCleanupModeDirty || settingsState.autoCleanupDelayDirty || settingsState.autoCleanupPeriodDirty
                     Layout.fillWidth: true
                     onClicked: {
                         if (settingsState.intervalDirty) {
@@ -437,6 +516,21 @@ Kirigami.ApplicationWindow {
                             AppSettings.autoCacheMode = autoCacheCombo.currentIndex
                             AppSettings.saveAutoCacheMode()
                         }
+                        if (settingsState.autoCleanupModeDirty) {
+                            settingsState.savedAutoCleanupMode = autoCleanupCombo.currentIndex
+                            AppSettings.autoCleanupMode = autoCleanupCombo.currentIndex
+                            AppSettings.saveAutoCleanupMode()
+                        }
+                        if (settingsState.autoCleanupDelayDirty) {
+                            settingsState.savedAutoCleanupDelay = autoCleanupDelaySpin.value
+                            AppSettings.autoCleanupDelaySeconds = autoCleanupDelaySpin.value
+                            AppSettings.saveAutoCleanupDelaySeconds()
+                        }
+                        if (settingsState.autoCleanupPeriodDirty) {
+                            settingsState.savedAutoCleanupPeriod = autoCleanupPeriodCombo.currentIndex
+                            AppSettings.autoCleanupUnusedPeriod = autoCleanupPeriodCombo.currentIndex
+                            AppSettings.saveAutoCleanupUnusedPeriod()
+                        }
                     }
                 }
 
@@ -470,6 +564,15 @@ Kirigami.ApplicationWindow {
                         autoCacheCombo.currentIndex = 1
                         AppSettings.resetAutoCacheMode()
                         settingsState.savedAutoCacheMode = 1
+                        autoCleanupCombo.currentIndex = 0
+                        AppSettings.resetAutoCleanupMode()
+                        settingsState.savedAutoCleanupMode = 0
+                        autoCleanupDelaySpin.value = 10
+                        AppSettings.resetAutoCleanupDelaySeconds()
+                        settingsState.savedAutoCleanupDelay = 10
+                        autoCleanupPeriodCombo.currentIndex = 0
+                        AppSettings.resetAutoCleanupUnusedPeriod()
+                        settingsState.savedAutoCleanupPeriod = 0
                     }
                 }
             }
