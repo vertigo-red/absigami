@@ -25,6 +25,11 @@ Kirigami.Page {
     property double targetFraction: 0.0
     property bool pendingSave: false
 
+    // Kirigami does not recolor resource SVGs (icon.source) via icon.color,
+    // so pick a pre-colored variant matching the theme instead.
+    readonly property bool darkTheme:
+        Kirigami.Theme.backgroundColor.hslLightness < 0.5
+
     title: bookName
 
     function syncProgress() {
@@ -60,8 +65,9 @@ Kirigami.Page {
         },
         Kirigami.Action {
             icon.name: page.rsvpActive ? "x-office-document" : ""
-            icon.source: page.rsvpActive ? "" : "qrc:/rsvp.svg"
-            icon.color: Kirigami.Theme.textColor
+            icon.source: page.rsvpActive
+                ? ""
+                : (page.darkTheme ? "qrc:/rsvp-white.svg" : "qrc:/rsvp.svg")
             text: page.rsvpActive ? qsTr("Page mode") : qsTr("RSVP")
             enabled: page.activeReader
                 ? (page.activeReader.supportsRsvp || false) : false

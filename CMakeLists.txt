@@ -171,12 +171,16 @@ set_source_files_properties(
 set_source_files_properties(
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/rsvp.svg" PROPERTIES QT_RESOURCE_ALIAS "rsvp.svg"
 )
+set_source_files_properties(
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/rsvp-white.svg" PROPERTIES QT_RESOURCE_ALIAS "rsvp-white.svg"
+)
 qt_add_resources(absigami "app_resources"
     PREFIX "/"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}"
     FILES
         resources/absigami.svg
         resources/rsvp.svg
+        resources/rsvp-white.svg
 )
 
 install(TARGETS absigami RUNTIME DESTINATION bin)
