@@ -557,15 +557,38 @@ QString TextBookDocument::rsvpWord() const {
 }
 
 int TextBookDocument::rsvpOrpIndex(const QString &word) const {
-    const int length = word.size();
-    if (length <= 1)
+    if (word.isEmpty())
         return 0;
-    int index = length <= 5
-        ? 1 : qMax(1, qRound((length - 1) * 0.3));
-    index = qMin(index, length - 1);
-    if (index > 0 && word.at(index).isLowSurrogate())
-        --index;
-    return index;
+
+    // Standard Spritz-style ORP table, keyed on the number of letters/digits.
+    const auto codePoints = word.toUcs4();
+    int coreLength = 0;
+    for (char32_t ch : codePoints) {
+        if (QChar::isLetterOrNumber(ch))
+            ++coreLength;
+    }
+
+    int pivotOrdinal = 0;
+    if (coreLength >= 2 && coreLength <= 5)
+        pivotOrdinal = 1;
+    else if (coreLength >= 6 && coreLength <= 9)
+        pivotOrdinal = 2;
+    else if (coreLength >= 10 && coreLength <= 13)
+        pivotOrdinal = 3;
+    else if (coreLength >= 14)
+        pivotOrdinal = 4;
+
+    int seen = 0;
+    int index = 0;
+    for (char32_t ch : codePoints) {
+        if (QChar::isLetterOrNumber(ch)) {
+            if (seen == pivotOrdinal)
+                return index;
+            ++seen;
+        }
+        index += ch > 0xFFFF ? 2 : 1;
+    }
+    return 0;
 }
 
 QString TextBookDocument::rsvpPrefix() const {
@@ -575,13 +598,20 @@ QString TextBookDocument::rsvpPrefix() const {
 
 QString TextBookDocument::rsvpPivot() const {
     const QString word = rsvpWord();
-    return word.mid(rsvpOrpIndex(word), 1);
+    const int index = rsvpOrpIndex(word);
+    if (index >= word.size())
+        return QString();
+    const int length = word.at(index).isHighSurrogate() ? 2 : 1;
+    return word.mid(index, length);
 }
 
 QString TextBookDocument::rsvpSuffix() const {
     const QString word = rsvpWord();
     const int index = rsvpOrpIndex(word);
-    return index >= word.size() ? QString() : word.mid(index + 1);
+    if (index >= word.size())
+        return QString();
+    const int length = word.at(index).isHighSurrogate() ? 2 : 1;
+    return word.mid(index + length);
 }
 
 int TextBookDocument::rsvpIndex() const {
