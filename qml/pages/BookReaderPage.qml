@@ -69,6 +69,18 @@ Kirigami.Page {
                 if (page.activeReader)
                     page.activeReader.toggleRsvp()
             }
+        },
+        Kirigami.Action {
+            separator: true
+        },
+        Kirigami.Action {
+            icon.name: "dialog-ok-apply"
+            text: qsTr("Mark finished")
+            onTriggered: {
+                if (page.activeReader)
+                    page.activeReader.goToFraction(1.0)
+                Api.updateProgress(page.bookId, 0, 0, 1, 100, 100)
+            }
         }
     ]
 
@@ -140,11 +152,6 @@ Kirigami.Page {
             onRsvpWpmRequested: (wpm) => {
                 AppSettings.readerRsvpWpm = wpm
                 if (page.activeReader) page.activeReader.setRsvpWpm(wpm)
-            }
-            onMarkFinishedRequested: {
-                if (page.activeReader)
-                    page.activeReader.goToFraction(1.0)
-                Api.updateProgress(page.bookId, 0, 0, 1, 100, 100)
             }
         }
     }

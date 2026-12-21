@@ -432,14 +432,19 @@
         <translation>Абнавіць прагрэс</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookReaderPage.qml" line="63"/>
+        <location filename="../qml/pages/BookReaderPage.qml" line="65"/>
         <source>Page mode</source>
         <translation>Старонкавы рэжым</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookReaderPage.qml" line="63"/>
+        <location filename="../qml/pages/BookReaderPage.qml" line="65"/>
         <source>RSVP</source>
         <translation>RSVP</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/BookReaderPage.qml" line="78"/>
+        <source>Mark finished</source>
+        <translation>Пазначыць завершаным</translation>
     </message>
 </context>
 <context>
@@ -886,14 +891,13 @@
         <translation type="vanished">RSVP</translation>
     </message>
     <message>
-        <location filename="../qml/components/ReaderToolBar.qml" line="78"/>
+        <location filename="../qml/components/ReaderToolBar.qml" line="77"/>
         <source>wpm</source>
         <translation>сл/хв</translation>
     </message>
     <message>
-        <location filename="../qml/components/ReaderToolBar.qml" line="100"/>
         <source>Mark finished</source>
-        <translation>Пазначыць завершаным</translation>
+        <translation type="vanished">Пазначыць завершаным</translation>
     </message>
 </context>
 <context>

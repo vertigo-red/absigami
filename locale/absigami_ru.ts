@@ -432,14 +432,19 @@
         <translation>Обновить прогресс</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookReaderPage.qml" line="63"/>
+        <location filename="../qml/pages/BookReaderPage.qml" line="65"/>
         <source>Page mode</source>
         <translation>Постраничный режим</translation>
     </message>
     <message>
-        <location filename="../qml/pages/BookReaderPage.qml" line="63"/>
+        <location filename="../qml/pages/BookReaderPage.qml" line="65"/>
         <source>RSVP</source>
         <translation>RSVP</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/BookReaderPage.qml" line="78"/>
+        <source>Mark finished</source>
+        <translation>Отметить завершённым</translation>
     </message>
 </context>
 <context>
@@ -886,14 +891,13 @@
         <translation type="vanished">RSVP</translation>
     </message>
     <message>
-        <location filename="../qml/components/ReaderToolBar.qml" line="78"/>
+        <location filename="../qml/components/ReaderToolBar.qml" line="77"/>
         <source>wpm</source>
         <translation>слов/мин</translation>
     </message>
     <message>
-        <location filename="../qml/components/ReaderToolBar.qml" line="100"/>
         <source>Mark finished</source>
-        <translation>Отметить завершённым</translation>
+        <translation type="vanished">Отметить завершённым</translation>
     </message>
 </context>
 <context>

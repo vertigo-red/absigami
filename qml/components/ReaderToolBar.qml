@@ -21,7 +21,6 @@ RowLayout {
     signal fontDownRequested()
     signal rsvpPlayRequested()
     signal rsvpWpmRequested(int wpm)
-    signal markFinishedRequested()
 
     spacing: Kirigami.Units.smallSpacing
 
@@ -94,10 +93,5 @@ RowLayout {
             icon.name: "zoom-in"
             onClicked: root.fontUpRequested()
         }
-    }
-
-    Controls.Button {
-        text: qsTr("Mark finished")
-        onClicked: root.markFinishedRequested()
     }
 }
