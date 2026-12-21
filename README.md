@@ -19,6 +19,8 @@ native software.
 - Browse and search your Audiobookshelf library
 - Stream audiobooks with playback progress tracking
 - Read ebooks (EPUB, PDF, FB2, MOBI, comic books) with a native reader
+- Optional RSVP speed-reading mode with ORP highlighting for text books
+  (EPUB/FB2)
 - Login via local account or OpenID Connect (SSO) using the system browser
 - Cache books for offline listening
 - MPRIS integration (media keys, lock screen controls)

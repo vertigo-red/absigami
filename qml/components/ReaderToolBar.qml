@@ -8,6 +8,10 @@ RowLayout {
 
     property double fraction: 0.0
     property bool showTextControls: false
+    property bool showRsvpControls: false
+    property bool rsvpActive: false
+    property bool rsvpPlaying: false
+    property int rsvpWpm: 250
     property string label: Math.round(root.fraction * 100) + "%"
 
     signal prevRequested()
@@ -15,6 +19,8 @@ RowLayout {
     signal seekRequested(double fraction)
     signal fontUpRequested()
     signal fontDownRequested()
+    signal rsvpPlayRequested()
+    signal rsvpWpmRequested(int wpm)
     signal markFinishedRequested()
 
     spacing: Kirigami.Units.smallSpacing
@@ -45,6 +51,34 @@ RowLayout {
 
     Item {
         Layout.fillWidth: true
+    }
+
+    RowLayout {
+        visible: root.showRsvpControls
+        spacing: Kirigami.Units.smallSpacing
+
+        Controls.ToolButton {
+            visible: root.rsvpActive
+            icon.name: root.rsvpPlaying ? "media-playback-pause" : "media-playback-start"
+            onClicked: root.rsvpPlayRequested()
+        }
+
+        Controls.SpinBox {
+            visible: root.rsvpActive
+            from: 80
+            to: 900
+            stepSize: 25
+            value: root.rsvpWpm
+            Layout.preferredWidth: 90
+            onValueModified: root.rsvpWpmRequested(value)
+        }
+
+        Controls.Label {
+            visible: root.rsvpActive
+            text: qsTr("wpm")
+            color: Kirigami.Theme.disabledTextColor
+            font.pointSize: Kirigami.Theme.defaultFont.pointSize - 1
+        }
     }
 
     RowLayout {

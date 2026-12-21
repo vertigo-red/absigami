@@ -31,6 +31,8 @@ Settings::Settings(QObject *parent)
         QStringLiteral("sleepTimerTrackActivity"), true).toBool();
     m_readerPageTheme = qBound(0,
         loadValue(QStringLiteral("readerPageTheme"), 0).toInt(), 2);
+    m_readerRsvpWpm = qBound(80,
+        loadValue(QStringLiteral("readerRsvpWpm"), 250).toInt(), 900);
     m_autoCacheMode = qBound(0,
         loadValue(QStringLiteral("autoCacheMode"), AutoCacheAll).toInt(),
         3);
@@ -200,6 +202,16 @@ void Settings::setReaderPageTheme(int theme) {
     if (m_readerPageTheme != theme) {
         m_readerPageTheme = theme;
         emit readerPageThemeChanged();
+    }
+}
+
+int Settings::readerRsvpWpm() const { return m_readerRsvpWpm; }
+
+void Settings::setReaderRsvpWpm(int wpm) {
+    wpm = qBound(80, wpm, 900);
+    if (m_readerRsvpWpm != wpm) {
+        m_readerRsvpWpm = wpm;
+        emit readerRsvpWpmChanged();
     }
 }
 
@@ -377,6 +389,20 @@ void Settings::resetReaderPageTheme() {
     resetStoredValue(QStringLiteral("readerPageTheme"),
                      m_readerPageTheme, 0,
                      [this] { emit readerPageThemeChanged(); });
+}
+
+int Settings::savedReaderRsvpWpm() const {
+    return storedValue(QStringLiteral("readerRsvpWpm"), 250);
+}
+
+void Settings::saveReaderRsvpWpm() {
+    storeValue(QStringLiteral("readerRsvpWpm"), m_readerRsvpWpm);
+}
+
+void Settings::resetReaderRsvpWpm() {
+    resetStoredValue(QStringLiteral("readerRsvpWpm"),
+                     m_readerRsvpWpm, 250,
+                     [this] { emit readerRsvpWpmChanged(); });
 }
 
 int Settings::savedAutoCacheMode() const {

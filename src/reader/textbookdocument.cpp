@@ -10,6 +10,7 @@
 #include <KArchiveFile>
 #include <KZip>
 
+#include <QChar>
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
@@ -18,6 +19,7 @@
 #include <QImageReader>
 #include <QPalette>
 #include <QPainter>
+#include <QRegularExpression>
 #include <QSet>
 #include <QStandardPaths>
 #include <QAbstractTextDocumentLayout>
@@ -25,6 +27,7 @@
 #include <QTextCursor>
 #include <QTextDocument>
 #include <QTextFragment>
+#include <QTimer>
 #include <QUrl>
 #include <QUuid>
 #include <QXmlStreamReader>
@@ -193,8 +196,21 @@ void fb2Node(QXmlStreamReader &reader,
 
 TextBookDocument::TextBookDocument(QObject *parent)
     : BookDocumentBase(parent)
-    , m_doc(new QTextDocument(this)) {
+    , m_doc(new QTextDocument(this))
+    , m_rsvpTimer(new QTimer(this)) {
     m_doc->setDefaultFont(QFont(QStringLiteral("Sans Serif"), m_fontSize));
+    m_rsvpTimer->setSingleShot(true);
+    connect(m_rsvpTimer, &QTimer::timeout, this, [this]() {
+        if (!m_rsvpPlaying)
+            return;
+        if (m_rsvpIndex + 1 >= m_rsvpWords.size()) {
+            m_rsvpPlaying = false;
+            emit rsvpPlayingChanged();
+            return;
+        }
+        setRsvpIndexInternal(m_rsvpIndex + 1);
+        updateRsvpTimer();
+    });
 }
 
 TextBookDocument::~TextBookDocument() {
@@ -222,6 +238,7 @@ bool TextBookDocument::maybeOpen() {
     m_error.clear();
     emit errorChanged();
     relayout();
+    rebuildRsvpWords();
     return true;
 }
 
@@ -231,10 +248,19 @@ void TextBookDocument::setSource(const QString &path) {
     m_source = path;
     m_openStarted = false;
     m_ready = false;
+    if (m_rsvpPlaying) {
+        m_rsvpPlaying = false;
+        emit rsvpPlayingChanged();
+    }
+    m_rsvpTimer->stop();
+    m_rsvpWords.clear();
+    m_rsvpIndex = 0;
     m_doc->clear();
     m_pageCount = 0;
     emit sourceChanged();
     emit readyChanged();
+    emit rsvpWordsChanged();
+    emit rsvpWordChanged();
     maybeOpen();
 }
 
@@ -330,6 +356,8 @@ QString TextBookDocument::error() const {
 
 void TextBookDocument::onPageChanged() {
     emit imageChanged();
+    if (!m_rsvpActive)
+        syncRsvpToFraction();
 }
 
 void TextBookDocument::relayout() {
@@ -430,6 +458,191 @@ QString TextBookDocument::resolveFb2Image(const QString &href) const {
     if (!href.startsWith(QLatin1Char('#')))
         return {};
     return m_fb2ImageCache.value(href.mid(1));
+}
+
+void TextBookDocument::rebuildRsvpWords() {
+    m_rsvpWords.clear();
+    if (m_doc) {
+        const QString text = m_doc->toPlainText();
+        static const QRegularExpression re(QStringLiteral("\\S+"));
+        auto it = re.globalMatch(text);
+        while (it.hasNext())
+            m_rsvpWords.append(it.next().captured());
+    }
+    if (m_rsvpIndex >= m_rsvpWords.size())
+        m_rsvpIndex = qMax(0, m_rsvpWords.size() - 1);
+    emit rsvpWordsChanged();
+    emit rsvpWordChanged();
+    syncRsvpToFraction();
+}
+
+void TextBookDocument::syncRsvpToFraction() {
+    if (m_rsvpWords.isEmpty())
+        return;
+    const int idx = qBound(0,
+        static_cast<int>(qRound(fraction()
+            * static_cast<double>(m_rsvpWords.size() - 1))),
+        m_rsvpWords.size() - 1);
+    setRsvpIndexInternal(idx);
+}
+
+void TextBookDocument::updateRsvpTimer() {
+    if (!m_rsvpPlaying) {
+        m_rsvpTimer->stop();
+        return;
+    }
+    const int wpm = qBound(80, m_rsvpWpm, 900);
+    const int interval = qMax(40, 60000 / wpm);
+    m_rsvpTimer->start(interval);
+}
+
+void TextBookDocument::setRsvpIndexInternal(int index) {
+    if (m_rsvpWords.isEmpty()) {
+        if (m_rsvpIndex != 0) {
+            m_rsvpIndex = 0;
+            emit rsvpWordChanged();
+        }
+        return;
+    }
+    index = qBound(0, index, m_rsvpWords.size() - 1);
+    if (m_rsvpIndex == index)
+        return;
+    m_rsvpIndex = index;
+    emit rsvpWordChanged();
+}
+
+bool TextBookDocument::rsvpActive() const {
+    return m_rsvpActive;
+}
+
+void TextBookDocument::setRsvpActive(bool active) {
+    if (m_rsvpActive == active)
+        return;
+    m_rsvpActive = active;
+    if (m_rsvpActive) {
+        syncRsvpToFraction();
+    } else {
+        if (m_rsvpPlaying) {
+            m_rsvpPlaying = false;
+            emit rsvpPlayingChanged();
+        }
+        m_rsvpTimer->stop();
+        goToFraction(rsvpFraction());
+    }
+    emit rsvpActiveChanged();
+}
+
+bool TextBookDocument::rsvpPlaying() const {
+    return m_rsvpPlaying;
+}
+
+int TextBookDocument::rsvpWpm() const {
+    return m_rsvpWpm;
+}
+
+void TextBookDocument::setRsvpWpm(int wpm) {
+    wpm = qBound(80, wpm, 900);
+    if (m_rsvpWpm == wpm)
+        return;
+    m_rsvpWpm = wpm;
+    emit rsvpWpmChanged();
+    if (m_rsvpPlaying)
+        updateRsvpTimer();
+}
+
+QString TextBookDocument::rsvpWord() const {
+    if (m_rsvpIndex < 0 || m_rsvpIndex >= m_rsvpWords.size())
+        return QString();
+    return m_rsvpWords.at(m_rsvpIndex);
+}
+
+int TextBookDocument::rsvpOrpIndex(const QString &word) const {
+    const int length = word.size();
+    if (length <= 1)
+        return 0;
+    int index = length <= 5
+        ? 1 : qMax(1, qRound((length - 1) * 0.3));
+    index = qMin(index, length - 1);
+    if (index > 0 && word.at(index).isLowSurrogate())
+        --index;
+    return index;
+}
+
+QString TextBookDocument::rsvpPrefix() const {
+    const QString word = rsvpWord();
+    return word.left(rsvpOrpIndex(word));
+}
+
+QString TextBookDocument::rsvpPivot() const {
+    const QString word = rsvpWord();
+    return word.mid(rsvpOrpIndex(word), 1);
+}
+
+QString TextBookDocument::rsvpSuffix() const {
+    const QString word = rsvpWord();
+    const int index = rsvpOrpIndex(word);
+    return index >= word.size() ? QString() : word.mid(index + 1);
+}
+
+int TextBookDocument::rsvpIndex() const {
+    return m_rsvpIndex;
+}
+
+int TextBookDocument::rsvpWordCount() const {
+    return m_rsvpWords.size();
+}
+
+double TextBookDocument::rsvpFraction() const {
+    if (m_rsvpWords.size() <= 1)
+        return fraction();
+    return static_cast<double>(m_rsvpIndex)
+        / static_cast<double>(m_rsvpWords.size() - 1);
+}
+
+void TextBookDocument::setRsvpFraction(double fraction) {
+    if (m_rsvpWords.isEmpty())
+        return;
+    fraction = qBound(0.0, fraction, 1.0);
+    const int idx = qRound(fraction
+        * static_cast<double>(m_rsvpWords.size() - 1));
+    setRsvpIndexInternal(idx);
+}
+
+void TextBookDocument::rsvpPlay() {
+    if (m_rsvpWords.isEmpty())
+        return;
+    if (m_rsvpIndex >= m_rsvpWords.size() - 1)
+        setRsvpIndexInternal(0);
+    if (m_rsvpPlaying)
+        return;
+    m_rsvpPlaying = true;
+    emit rsvpPlayingChanged();
+    updateRsvpTimer();
+}
+
+void TextBookDocument::rsvpPause() {
+    if (!m_rsvpPlaying)
+        return;
+    m_rsvpPlaying = false;
+    m_rsvpTimer->stop();
+    emit rsvpPlayingChanged();
+}
+
+void TextBookDocument::rsvpToggle() {
+    if (m_rsvpPlaying)
+        rsvpPause();
+    else
+        rsvpPlay();
+}
+
+void TextBookDocument::rsvpNextWord() {
+    rsvpPause();
+    setRsvpIndexInternal(m_rsvpIndex + 1);
+}
+
+void TextBookDocument::rsvpPrevWord() {
+    rsvpPause();
+    setRsvpIndexInternal(m_rsvpIndex - 1);
 }
 
 bool TextBookDocument::loadEpub() {

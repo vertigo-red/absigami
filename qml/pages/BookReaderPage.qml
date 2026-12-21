@@ -19,6 +19,8 @@ Kirigami.Page {
     property string errorMessage: ""
 
     property QtObject activeReader: textReader
+    property bool rsvpActive: activeReader
+        ? (activeReader.rsvpActive || false) : false
     property double fraction: activeReader ? activeReader.fraction : 0.0
     property double targetFraction: 0.0
     property bool pendingSave: false
@@ -55,6 +57,16 @@ Kirigami.Page {
             icon.name: "document-save"
             text: qsTr("Update progress")
             onTriggered: syncProgress()
+        },
+        Kirigami.Action {
+            icon.name: page.rsvpActive ? "view-page-contiguous" : "view-reader"
+            text: page.rsvpActive ? qsTr("Page mode") : qsTr("RSVP")
+            enabled: page.activeReader
+                ? (page.activeReader.supportsRsvp || false) : false
+            onTriggered: {
+                if (page.activeReader)
+                    page.activeReader.toggleRsvp()
+            }
         }
     ]
 
@@ -111,11 +123,22 @@ Kirigami.Page {
             visible: !page.loadingReader
             fraction: page.fraction
             showTextControls: page.activeReader ? page.activeReader.supportsFontSize : false
+            showRsvpControls: page.activeReader
+                ? (page.activeReader.supportsRsvp || false) : false
+            rsvpActive: page.rsvpActive
+            rsvpPlaying: page.activeReader
+                ? (page.activeReader.rsvpPlaying || false) : false
+            rsvpWpm: AppSettings.readerRsvpWpm
             onPrevRequested: if (page.activeReader) page.activeReader.prevPage()
             onNextRequested: if (page.activeReader) page.activeReader.nextPage()
             onSeekRequested: (f) => { if (page.activeReader) page.activeReader.goToFraction(f) }
             onFontUpRequested: if (page.activeReader) page.activeReader.fontUp()
             onFontDownRequested: if (page.activeReader) page.activeReader.fontDown()
+            onRsvpPlayRequested: if (page.activeReader) page.activeReader.rsvpTogglePlay()
+            onRsvpWpmRequested: (wpm) => {
+                AppSettings.readerRsvpWpm = wpm
+                if (page.activeReader) page.activeReader.setRsvpWpm(wpm)
+            }
             onMarkFinishedRequested: {
                 if (page.activeReader)
                     page.activeReader.goToFraction(1.0)

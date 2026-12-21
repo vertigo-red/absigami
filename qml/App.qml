@@ -99,6 +99,7 @@ Kirigami.ApplicationWindow {
                 property int savedSleepTimerMinutes: AppSettings.savedSleepTimerMinutes()
                 property bool savedSleepTimerTrackActivity: AppSettings.savedSleepTimerTrackActivity()
                 property int savedReaderTheme: AppSettings.savedReaderPageTheme()
+                property int savedReaderRsvpWpm: AppSettings.savedReaderRsvpWpm()
                 property int savedAutoCacheMode: AppSettings.savedAutoCacheMode()
                 property int savedAutoCleanupMode: AppSettings.savedAutoCleanupMode()
                 property int savedAutoCleanupDelay: AppSettings.savedAutoCleanupDelaySeconds()
@@ -111,6 +112,7 @@ Kirigami.ApplicationWindow {
                 property bool sleepTimerDirty: sleepTimerSpin.value !== savedSleepTimerMinutes
                 property bool sleepTimerTrackDirty: sleepTimerTrackCheck.checked !== savedSleepTimerTrackActivity
                 property bool readerThemeDirty: themeCombo.currentIndex !== savedReaderTheme
+                property bool readerRsvpWpmDirty: rsvpWpmSpin.value !== savedReaderRsvpWpm
                 property bool autoCacheModeDirty: autoCacheCombo.currentIndex !== savedAutoCacheMode
                 property bool autoCleanupModeDirty: autoCleanupCombo.currentIndex !== savedAutoCleanupMode
                 property bool autoCleanupDelayDirty: autoCleanupDelaySpin.value !== savedAutoCleanupDelay
@@ -315,6 +317,33 @@ Kirigami.ApplicationWindow {
                 }
             }
 
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: Kirigami.Units.largeSpacing
+                Layout.rightMargin: Kirigami.Units.largeSpacing
+                spacing: Kirigami.Units.smallSpacing
+
+                Controls.Label {
+                    text: qsTr("RSVP speed:")
+                }
+
+                Controls.SpinBox {
+                    id: rsvpWpmSpin
+                    from: 80
+                    to: 900
+                    stepSize: 25
+                    value: settingsState.savedReaderRsvpWpm
+                    Layout.fillWidth: true
+                    font.bold: settingsState.readerRsvpWpmDirty
+
+                    onValueModified: AppSettings.readerRsvpWpm = value
+                }
+
+                Controls.Label {
+                    text: qsTr("wpm")
+                }
+            }
+
             Item { height: Kirigami.Units.smallSpacing; width: parent.width }
 
             Kirigami.Separator { Layout.fillWidth: true }
@@ -511,6 +540,11 @@ Kirigami.ApplicationWindow {
                             AppSettings.readerPageTheme = themeCombo.currentIndex
                             AppSettings.saveReaderPageTheme()
                         }
+                        if (settingsState.readerRsvpWpmDirty) {
+                            settingsState.savedReaderRsvpWpm = rsvpWpmSpin.value
+                            AppSettings.readerRsvpWpm = rsvpWpmSpin.value
+                            AppSettings.saveReaderRsvpWpm()
+                        }
                         if (settingsState.autoCacheModeDirty) {
                             settingsState.savedAutoCacheMode = autoCacheCombo.currentIndex
                             AppSettings.autoCacheMode = autoCacheCombo.currentIndex
@@ -561,6 +595,9 @@ Kirigami.ApplicationWindow {
                         themeCombo.currentIndex = 0
                         AppSettings.resetReaderPageTheme()
                         settingsState.savedReaderTheme = 0
+                        rsvpWpmSpin.value = 250
+                        AppSettings.resetReaderRsvpWpm()
+                        settingsState.savedReaderRsvpWpm = 250
                         autoCacheCombo.currentIndex = 1
                         AppSettings.resetAutoCacheMode()
                         settingsState.savedAutoCacheMode = 1

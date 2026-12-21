@@ -32,6 +32,8 @@ class Settings : public QObject {
                NOTIFY sleepTimerTrackActivityChanged)
     Q_PROPERTY(int readerPageTheme READ readerPageTheme
                WRITE setReaderPageTheme NOTIFY readerPageThemeChanged)
+    Q_PROPERTY(int readerRsvpWpm READ readerRsvpWpm
+               WRITE setReaderRsvpWpm NOTIFY readerRsvpWpmChanged)
     Q_PROPERTY(int autoCacheMode READ autoCacheMode
                WRITE setAutoCacheMode NOTIFY autoCacheModeChanged)
     Q_PROPERTY(int autoCleanupMode READ autoCleanupMode
@@ -96,6 +98,8 @@ class Settings : public QObject {
     // Reader
     int readerPageTheme() const;
     void setReaderPageTheme(int theme);
+    int readerRsvpWpm() const;
+    void setReaderRsvpWpm(int wpm);
 
     // Cache
     int autoCacheMode() const;
@@ -146,6 +150,10 @@ class Settings : public QObject {
     Q_INVOKABLE void saveReaderPageTheme();
     Q_INVOKABLE void resetReaderPageTheme();
 
+    Q_INVOKABLE int savedReaderRsvpWpm() const;
+    Q_INVOKABLE void saveReaderRsvpWpm();
+    Q_INVOKABLE void resetReaderRsvpWpm();
+
     Q_INVOKABLE int savedAutoCacheMode() const;
     Q_INVOKABLE void saveAutoCacheMode();
     Q_INVOKABLE void resetAutoCacheMode();
@@ -180,6 +188,7 @@ class Settings : public QObject {
     void sleepTimerMinutesChanged();
     void sleepTimerTrackActivityChanged();
     void readerPageThemeChanged();
+    void readerRsvpWpmChanged();
     void autoCacheModeChanged();
     void autoCleanupModeChanged();
     void autoCleanupDelaySecondsChanged();
@@ -214,6 +223,7 @@ class Settings : public QObject {
     int m_sleepTimerMinutes = 30;
     bool m_sleepTimerTrackActivity = true;
     int m_readerPageTheme = 0;
+    int m_readerRsvpWpm = 250;
     int m_autoCacheMode = AutoCacheAll;
     int m_autoCleanupMode = AutoCleanupOff;
     int m_autoCleanupDelaySeconds = 10;

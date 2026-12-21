@@ -59,191 +59,201 @@
         <translation>Налады</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="127"/>
+        <location filename="../qml/App.qml" line="129"/>
         <source>Sync interval:</source>
         <translation>Інтэрвал сінхранізацыі:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="144"/>
-        <location filename="../qml/App.qml" line="173"/>
-        <location filename="../qml/App.qml" line="223"/>
-        <location filename="../qml/App.qml" line="397"/>
+        <location filename="../qml/App.qml" line="146"/>
+        <location filename="../qml/App.qml" line="175"/>
+        <location filename="../qml/App.qml" line="225"/>
+        <location filename="../qml/App.qml" line="426"/>
         <source>sec</source>
         <translation>с</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="156"/>
+        <location filename="../qml/App.qml" line="158"/>
         <source>Progress interval:</source>
         <translation>Інтэрвал абнаўлення прагрэсу:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="183"/>
+        <location filename="../qml/App.qml" line="185"/>
         <source>Player</source>
         <translation>Прайгравальнік</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="192"/>
+        <location filename="../qml/App.qml" line="194"/>
         <source>Lock player controls (except play/pause)</source>
         <translation>Блакаваць кіраванне прайгравальнікам (акрамя прайгр./паўзы)</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="206"/>
+        <location filename="../qml/App.qml" line="208"/>
         <source>Seek step:</source>
         <translation>Крок перамоткі:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="233"/>
+        <location filename="../qml/App.qml" line="235"/>
         <source>Sleep Timer</source>
         <translation>Таймер сну</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="242"/>
+        <location filename="../qml/App.qml" line="244"/>
         <source>Enable sleep timer</source>
         <translation>Уключыць таймер сну</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="270"/>
+        <location filename="../qml/App.qml" line="272"/>
         <source>min</source>
         <translation>хв</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="278"/>
+        <location filename="../qml/App.qml" line="280"/>
         <source>Track user activity</source>
         <translation>Улічваць актыўнасць карыстальніка</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="290"/>
+        <location filename="../qml/App.qml" line="292"/>
         <source>Reader</source>
         <translation>Рыдар</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="304"/>
+        <location filename="../qml/App.qml" line="306"/>
         <source>Page theme:</source>
         <translation>Тэма старонкі:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="309"/>
+        <location filename="../qml/App.qml" line="311"/>
         <source>Light</source>
         <translation>Светлая</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="309"/>
+        <location filename="../qml/App.qml" line="311"/>
         <source>Dark</source>
         <translation>Цёмная</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="309"/>
+        <location filename="../qml/App.qml" line="311"/>
         <source>Natural</source>
         <translation>Натуральная</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="358"/>
+        <location filename="../qml/App.qml" line="327"/>
+        <source>RSVP speed:</source>
+        <translation>Хуткасць RSVP:</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="343"/>
+        <source>wpm</source>
+        <translation>сл/хв</translation>
+    </message>
+    <message>
+        <location filename="../qml/App.qml" line="387"/>
         <source>Auto cleanup:</source>
         <translation>Аўтаачыстка:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="363"/>
+        <location filename="../qml/App.qml" line="392"/>
         <source>After finishing</source>
         <translation>Пасля завяршэння</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="363"/>
+        <location filename="../qml/App.qml" line="392"/>
         <source>Unused media</source>
         <translation>Невыкарыстоўваемыя</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="380"/>
+        <location filename="../qml/App.qml" line="409"/>
         <source>Delete after finishing:</source>
         <translation>Выдаляць пасля завяршэння:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="410"/>
+        <location filename="../qml/App.qml" line="439"/>
         <source>Delete unused after:</source>
         <translation>Выдаляць невыкарыстоўваемыя праз:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="415"/>
+        <location filename="../qml/App.qml" line="444"/>
         <source>Week</source>
         <translation>Тыдзень</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="415"/>
+        <location filename="../qml/App.qml" line="444"/>
         <source>Month</source>
         <translation>Месяц</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="415"/>
+        <location filename="../qml/App.qml" line="444"/>
         <source>Year</source>
         <translation>Год</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="472"/>
+        <location filename="../qml/App.qml" line="501"/>
         <source>Save</source>
         <translation>Захаваць</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="538"/>
+        <location filename="../qml/App.qml" line="572"/>
         <source>Reset</source>
         <translation>Скінуць</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="323"/>
+        <location filename="../qml/App.qml" line="352"/>
         <source>Media Cache</source>
         <translation>Кэш медыя</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="337"/>
+        <location filename="../qml/App.qml" line="366"/>
         <source>Automatically cache:</source>
         <translation>Кэшаваць аўтаматычна:</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="342"/>
-        <location filename="../qml/App.qml" line="363"/>
+        <location filename="../qml/App.qml" line="371"/>
+        <location filename="../qml/App.qml" line="392"/>
         <source>Off</source>
         <translation>Выкл</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="342"/>
+        <location filename="../qml/App.qml" line="371"/>
         <source>On</source>
         <translation>Укл</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="342"/>
+        <location filename="../qml/App.qml" line="371"/>
         <source>Text books only</source>
         <translation>Толькі тэкставыя кнігі</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="342"/>
+        <location filename="../qml/App.qml" line="371"/>
         <source>Audio books only</source>
         <translation>Толькі аўдыякнігі</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="425"/>
+        <location filename="../qml/App.qml" line="454"/>
         <source>Cached: %1</source>
         <translation>У кэшы: %1</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="439"/>
+        <location filename="../qml/App.qml" line="468"/>
         <source>Clear Cache</source>
         <translation>Ачысціць кэш</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="455"/>
+        <location filename="../qml/App.qml" line="484"/>
         <source>Clear Finished Cache</source>
         <translation>Ачысціць кэш завершаных</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="585"/>
+        <location filename="../qml/App.qml" line="622"/>
         <source>Account</source>
         <translation>Уліковы запіс</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="600"/>
+        <location filename="../qml/App.qml" line="637"/>
         <source>Logout</source>
         <translation>Выйсці</translation>
     </message>
     <message>
-        <location filename="../qml/App.qml" line="625"/>
+        <location filename="../qml/App.qml" line="662"/>
         <source>About</source>
         <translation>Аб праграме</translation>
     </message>
@@ -417,9 +427,19 @@
 <context>
     <name>BookReaderPage</name>
     <message>
-        <location filename="../qml/pages/BookReaderPage.qml" line="56"/>
+        <location filename="../qml/pages/BookReaderPage.qml" line="58"/>
         <source>Update progress</source>
         <translation>Абнавіць прагрэс</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/BookReaderPage.qml" line="63"/>
+        <source>Page mode</source>
+        <translation>Старонкавы рэжым</translation>
+    </message>
+    <message>
+        <location filename="../qml/pages/BookReaderPage.qml" line="63"/>
+        <source>RSVP</source>
+        <translation>RSVP</translation>
     </message>
 </context>
 <context>
@@ -858,7 +878,20 @@
 <context>
     <name>ReaderToolBar</name>
     <message>
-        <location filename="../qml/components/ReaderToolBar.qml" line="66"/>
+        <source>Page mode</source>
+        <translation type="vanished">Старонкавы рэжым</translation>
+    </message>
+    <message>
+        <source>RSVP</source>
+        <translation type="vanished">RSVP</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ReaderToolBar.qml" line="78"/>
+        <source>wpm</source>
+        <translation>сл/хв</translation>
+    </message>
+    <message>
+        <location filename="../qml/components/ReaderToolBar.qml" line="100"/>
         <source>Mark finished</source>
         <translation>Пазначыць завершаным</translation>
     </message>
