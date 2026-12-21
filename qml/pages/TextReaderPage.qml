@@ -98,14 +98,15 @@ Item {
         }
 
         ColumnLayout {
+            id: rsvpColumn
             anchors.fill: parent
-            anchors.margins: Kirigami.Units.largeSpacing
+            anchors.margins: Kirigami.Units.smallSpacing
             visible: doc.rsvpActive
-            spacing: Kirigami.Units.largeSpacing
+            spacing: Kirigami.Units.smallSpacing
 
-            property int rsvpFontPointSize: Math.max(
-                Kirigami.Theme.defaultFont.pointSize * 3,
-                18)
+            property int rsvpFontPointSize: Math.max(8, Math.round(
+                Math.min(Qt.application.font.pointSize * 3, 36)
+                * Math.min(viewport.width / 800, viewport.height / 600)))
             property color rsvpWordColor: AppSettings.readerPageTheme === 1
                 ? Kirigami.Theme.textColor
                 : (AppSettings.readerPageTheme === 2
@@ -127,7 +128,7 @@ Item {
                     wrapMode: Text.NoWrap
                     elide: Text.ElideLeft
                     font.bold: true
-                    font.pointSize: rsvpFontPointSize
+                    font.pointSize: rsvpColumn.rsvpFontPointSize
                     color: rsvpWordColor
                 }
 
@@ -147,7 +148,7 @@ Item {
                         text: doc.rsvpPivot
                         wrapMode: Text.NoWrap
                         font.bold: true
-                        font.pointSize: rsvpFontPointSize
+                        font.pointSize: rsvpColumn.rsvpFontPointSize
                         color: "white"
                     }
                 }
@@ -162,7 +163,7 @@ Item {
                     wrapMode: Text.NoWrap
                     elide: Text.ElideRight
                     font.bold: true
-                    font.pointSize: rsvpFontPointSize
+                    font.pointSize: rsvpColumn.rsvpFontPointSize
                     color: rsvpWordColor
                 }
             }

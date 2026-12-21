@@ -59,7 +59,9 @@ Kirigami.Page {
             onTriggered: syncProgress()
         },
         Kirigami.Action {
-            icon.name: page.rsvpActive ? "view-page-contiguous" : "view-reader"
+            icon.name: page.rsvpActive ? "x-office-document" : ""
+            icon.source: page.rsvpActive ? "" : "qrc:/rsvp.svg"
+            icon.color: Kirigami.Theme.textColor
             text: page.rsvpActive ? qsTr("Page mode") : qsTr("RSVP")
             enabled: page.activeReader
                 ? (page.activeReader.supportsRsvp || false) : false

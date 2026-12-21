@@ -168,10 +168,15 @@ target_link_libraries(absigami
 set_source_files_properties(
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/absigami.svg" PROPERTIES QT_RESOURCE_ALIAS "absigami.svg"
 )
+set_source_files_properties(
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/rsvp.svg" PROPERTIES QT_RESOURCE_ALIAS "rsvp.svg"
+)
 qt_add_resources(absigami "app_resources"
     PREFIX "/"
     BASE "${CMAKE_CURRENT_SOURCE_DIR}"
-    FILES resources/absigami.svg
+    FILES
+        resources/absigami.svg
+        resources/rsvp.svg
 )
 
 install(TARGETS absigami RUNTIME DESTINATION bin)
