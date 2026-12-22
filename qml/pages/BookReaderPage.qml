@@ -155,6 +155,8 @@ Kirigami.Page {
             onFontUpRequested: if (page.activeReader) page.activeReader.fontUp()
             onFontDownRequested: if (page.activeReader) page.activeReader.fontDown()
             onRsvpPlayRequested: if (page.activeReader) page.activeReader.rsvpTogglePlay()
+            onRsvpPrevWordRequested: if (page.activeReader) page.activeReader.prevPage()
+            onRsvpNextWordRequested: if (page.activeReader) page.activeReader.nextPage()
             onRsvpWpmRequested: (wpm) => {
                 AppSettings.readerRsvpWpm = wpm
                 if (page.activeReader) page.activeReader.setRsvpWpm(wpm)

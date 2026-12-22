@@ -20,11 +20,14 @@ RowLayout {
     signal fontUpRequested()
     signal fontDownRequested()
     signal rsvpPlayRequested()
+    signal rsvpPrevWordRequested()
+    signal rsvpNextWordRequested()
     signal rsvpWpmRequested(int wpm)
 
     spacing: Kirigami.Units.smallSpacing
 
     Controls.ToolButton {
+        visible: !root.rsvpActive
         icon.name: "go-previous"
         onClicked: root.prevRequested()
     }
@@ -38,6 +41,7 @@ RowLayout {
     }
 
     Controls.ToolButton {
+        visible: !root.rsvpActive
         icon.name: "go-next"
         onClicked: root.nextRequested()
     }
@@ -58,8 +62,22 @@ RowLayout {
 
         Controls.ToolButton {
             visible: root.rsvpActive
+            enabled: !root.rsvpPlaying
+            icon.name: "go-previous"
+            onClicked: root.rsvpPrevWordRequested()
+        }
+
+        Controls.ToolButton {
+            visible: root.rsvpActive
             icon.name: root.rsvpPlaying ? "media-playback-pause" : "media-playback-start"
             onClicked: root.rsvpPlayRequested()
+        }
+
+        Controls.ToolButton {
+            visible: root.rsvpActive
+            enabled: !root.rsvpPlaying
+            icon.name: "go-next"
+            onClicked: root.rsvpNextWordRequested()
         }
 
         Controls.SpinBox {
