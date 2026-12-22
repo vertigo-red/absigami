@@ -31,6 +31,7 @@ find_package(Qt6LinguistTools REQUIRED)
 
 qt_standard_project_setup()
 qt_policy(SET QTP0001 NEW)
+qt_policy(SET QTP0002 NEW)
 qt_policy(SET QTP0004 NEW)
 
 set(ABOUT_DEPS "")
@@ -212,4 +213,6 @@ qt_add_resources(absigami "app_resources"
         resources/rsvp-white.svg
 )
 
-install(TARGETS absigami RUNTIME DESTINATION bin)
+if(NOT ANDROID)
+    install(TARGETS absigami RUNTIME DESTINATION bin)
+endif()
