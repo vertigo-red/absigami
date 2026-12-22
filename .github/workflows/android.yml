@@ -44,7 +44,7 @@ jobs:
           pip install aqtinstall==3.2.1
           aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -O "$RUNNER_TEMP/Qt" -m qtshadertools
           aqt install-qt linux android "$QT_VERSION" android_arm64_v8a -O "$RUNNER_TEMP/Qt" \
-            -m qtshadertools qtmultimedia qtpdf
+            -m qtshadertools qtmultimedia
           echo "QT_HOST_PATH=$RUNNER_TEMP/Qt/$QT_VERSION/gcc_64" >> "$GITHUB_ENV"
           echo "QT_ANDROID=$RUNNER_TEMP/Qt/$QT_VERSION/android_arm64_v8a" >> "$GITHUB_ENV"
 
