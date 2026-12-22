@@ -58,6 +58,11 @@ SingleInstance::SingleInstance(const QStringList &arguments,
     , m_lockFile(new QLockFile(
           QStandardPaths::writableLocation(QStandardPaths::TempLocation)
           + QStringLiteral("/absigami.lock"))) {
+#ifdef Q_OS_ANDROID
+    // Android routes new intents to the existing activity.
+    m_isPrimary = true;
+    return;
+#endif
     m_isPrimary = m_lockFile->tryLock(100);
 
     const QString callbackUrl = findCallbackUrl(arguments);

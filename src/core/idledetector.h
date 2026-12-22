@@ -32,10 +32,14 @@ class IdleDetector : public QObject {
     void resumingFromIdle();
 
  private:
+#ifdef Q_OS_ANDROID
+    bool eventFilter(QObject *, QEvent *) override;
+#else
     void onTimeout(int id, int msec);
     void onWatchdog(int id, int msec);
     void onResume();
     void scheduleWatchdog();
+#endif
 
     QTimer *m_displayTimer = nullptr;
     QElapsedTimer m_elapsed;

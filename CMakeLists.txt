@@ -19,9 +19,9 @@ endif()
 
 project(absigami VERSION "${GIT_VERSION}")
 
-find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia DBus Pdf)
+find_package(Qt6 6.8 REQUIRED COMPONENTS Core Quick QuickControls2 Widgets Network Multimedia)
 find_package(KF6Kirigami REQUIRED)
-find_package(KF6IdleTime REQUIRED)
+
 find_package(KF6Archive REQUIRED)
 
 find_package(Qt6LinguistTools)
@@ -41,19 +41,23 @@ add_about_dep("Qt QuickControls2" "${Qt6QuickControls2_VERSION}")
 add_about_dep("Qt Widgets" "${Qt6Widgets_VERSION}")
 add_about_dep("Qt Network" "${Qt6Network_VERSION}")
 add_about_dep("Qt Multimedia" "${Qt6Multimedia_VERSION}")
-add_about_dep("Qt DBus" "${Qt6DBus_VERSION}")
 add_about_dep("KF6 Kirigami" "${KF6Kirigami_VERSION}")
-add_about_dep("KF6 IdleTime" "${KF6IdleTime_VERSION}")
 add_about_dep("KF6 Archive" "${KF6Archive_VERSION}")
-add_about_dep("Qt Pdf" "${Qt6Pdf_VERSION}")
+if(NOT ANDROID)
+    find_package(Qt6 REQUIRED COMPONENTS DBus Pdf)
+    find_package(KF6IdleTime REQUIRED)
+    add_about_dep("Qt DBus" "${Qt6DBus_VERSION}")
+    add_about_dep("KF6 IdleTime" "${KF6IdleTime_VERSION}")
+    add_about_dep("Qt Pdf" "${Qt6Pdf_VERSION}")
 
-find_package(Qt6Keychain REQUIRED)
-if(NOT Qt6Keychain_VERSION)
-    file(STRINGS "${Qt6Keychain_DIR}/Qt6KeychainConfigVersion.cmake" _ver REGEX "^set\\(PACKAGE_VERSION")
-    string(REGEX REPLACE ".*\"([^\"]+)\".*" "\\1" Qt6Keychain_VERSION "${_ver}")
+    find_package(Qt6Keychain REQUIRED)
+    if(NOT Qt6Keychain_VERSION)
+        file(STRINGS "${Qt6Keychain_DIR}/Qt6KeychainConfigVersion.cmake" _ver REGEX "^set\\(PACKAGE_VERSION")
+        string(REGEX REPLACE ".*\"([^\"]+)\".*" "\\1" Qt6Keychain_VERSION "${_ver}")
+    endif()
+    add_about_dep("Qt6 Keychain" "${Qt6Keychain_VERSION}")
+    message(STATUS "Qt6Keychain: ${Qt6Keychain_VERSION}")
 endif()
-add_about_dep("Qt6 Keychain" "${Qt6Keychain_VERSION}")
-message(STATUS "Qt6Keychain: ${Qt6Keychain_VERSION}")
 
 # Parse git submodules for about page
 if(EXISTS "${CMAKE_SOURCE_DIR}/.gitmodules")
@@ -81,18 +85,41 @@ qt_add_executable(absigami
     src/api/audiobookshelfapi.cpp
     src/cache/jsoncache.cpp
     src/cache/mediacache.cpp
-    src/player/mprisplayer.cpp
-    src/core/credentialstore.cpp
     src/core/settings.cpp
     src/core/singleinstance.cpp
-    src/core/idledetector.cpp
     src/reader/xhtmltohtml.cpp
     src/reader/textbookdocument.cpp
     src/reader/cbzreader.cpp
-    src/reader/pdfbookdocument.cpp
     src/reader/bookdocumentbase.cpp
     src/reader/bookpageitem.cpp
 )
+if(ANDROID)
+    target_sources(absigami PRIVATE
+        src/core/credentialstore.h src/core/idledetector.h src/reader/pdfbookdocument.h
+        src/android/credentialstore.cpp src/android/idledetector.cpp src/android/pdfbookdocument.cpp
+    )
+    set_target_properties(absigami PROPERTIES
+        QT_ANDROID_PACKAGE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/android"
+        QT_ANDROID_PACKAGE_NAME "org.absigami.app"
+        QT_ANDROID_MIN_SDK_VERSION 28
+        QT_ANDROID_TARGET_SDK_VERSION 35
+    )
+    include(FetchContent)
+    FetchContent_Declare(android_openssl
+        URL https://github.com/KDAB/android_openssl/archive/b71f1470962019bd89534a2919f5925f93bc5779.zip
+    )
+    FetchContent_MakeAvailable(android_openssl)
+    include("${android_openssl_SOURCE_DIR}/android_openssl.cmake")
+    add_android_openssl_libraries(absigami)
+else()
+    target_sources(absigami PRIVATE
+        src/player/mprisplayer.cpp
+        src/core/credentialstore.cpp
+        src/core/idledetector.cpp
+        src/reader/pdfbookdocument.cpp
+    )
+    target_link_libraries(absigami PRIVATE Qt6::DBus Qt6::Pdf KF6::IdleTime Qt6Keychain::Qt6Keychain)
+endif()
 target_include_directories(absigami PRIVATE ${CMAKE_BINARY_DIR})
 target_include_directories(absigami PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src/api
@@ -157,12 +184,8 @@ target_link_libraries(absigami
     Qt6::Widgets
     Qt6::Network
     Qt6::Multimedia
-    Qt6::DBus
-    Qt6::Pdf
     KF6::Kirigami
-    KF6::IdleTime
     KF6::Archive
-    Qt6Keychain::Qt6Keychain
 )
 
 set_source_files_properties(

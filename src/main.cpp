@@ -5,7 +5,9 @@
 #include "bookpageitem.h"
 #include "cbzreader.h"
 #include "idledetector.h"
+#ifndef Q_OS_ANDROID
 #include "mprisplayer.h"
+#endif
 #include "pdfbookdocument.h"
 #include "settings.h"
 #include "singleinstance.h"
@@ -73,11 +75,13 @@ int main(int argc, char *argv[]) {
         "abs", 1, 0, "AppSettings", settings);
     qmlRegisterSingletonInstance<AudiobookshelfApi>(
         "abs", 1, 0, "Api", api);
+#ifndef Q_OS_ANDROID
     auto *mpris = new MprisPlayer(&app);
     QObject::connect(mpris, &MprisPlayer::quitRequested,
         &QApplication::quit);
     qmlRegisterSingletonInstance<MprisPlayer>("abs", 1, 0, "Mpris",
         mpris);
+#endif
     qmlRegisterSingletonInstance<IdleDetector>("abs", 1, 0, "IdleDetector",
         new IdleDetector(&app));
 
@@ -104,6 +108,8 @@ int main(int argc, char *argv[]) {
         api->closeSession();
     });
 
+    QObject::connect(&engine, &QQmlApplicationEngine::objectCreationFailed,
+        &app, [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
     engine.loadFromModule(QStringLiteral("abs"), QStringLiteral("App"));
 
     return app.exec();

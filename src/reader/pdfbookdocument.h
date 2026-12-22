@@ -7,7 +7,11 @@
 #include <QImage>
 #include <QString>
 
+#ifdef Q_OS_ANDROID
+#include <QJniObject>
+#else
 class QPdfDocument;
+#endif
 
 class PdfBookDocument : public BookDocumentBase {
     Q_OBJECT
@@ -44,7 +48,11 @@ class PdfBookDocument : public BookDocumentBase {
  private:
     void renderCurrent();
 
+#ifdef Q_OS_ANDROID
+    QJniObject m_renderer{"org/absigami/app/AndroidBridge"};
+#else
     QPdfDocument *m_doc = nullptr;
+#endif
     QString m_source;
     int m_viewportWidth = 0;
     int m_viewportHeight = 0;

@@ -82,12 +82,14 @@ Item {
         bookDuration = 0
         bookPosition = 0
         trackDurations = []
-        Mpris.setPlaybackStatus("Stopped")
-        Mpris.setTitle("")
-        Mpris.setAlbum("")
-        Mpris.setArtist("")
-        Mpris.setDuration(0)
-        Mpris.setPosition(0)
+        if (Qt.platform.os !== "android") {
+            Mpris.setPlaybackStatus("Stopped")
+            Mpris.setTitle("")
+            Mpris.setAlbum("")
+            Mpris.setArtist("")
+            Mpris.setDuration(0)
+            Mpris.setPosition(0)
+        }
     }
     function seek(pos) {
         resetActivityTimer()
@@ -137,11 +139,13 @@ Item {
                 && Api.itemCacheProgress(currentBookId) < 1.0)
             Api.cacheItem(currentBookId, durations.length)
 
-        Mpris.setTitle(title)
-        Mpris.setAlbum(title)
-        Mpris.setArtist(root.currentAuthor)
-        Mpris.setArtUrl(root.currentArtUrl)
-        Mpris.setDuration(total)
+        if (Qt.platform.os !== "android") {
+            Mpris.setTitle(title)
+            Mpris.setAlbum(title)
+            Mpris.setArtist(root.currentAuthor)
+            Mpris.setArtUrl(root.currentArtUrl)
+            Mpris.setDuration(total)
+        }
     }
 
     function updateMprisMetadata() {
@@ -150,11 +154,13 @@ Item {
             status = "Playing"
         else if (player.playbackState === MediaPlayer.PausedState)
             status = "Paused"
-        Mpris.setPlaybackStatus(status)
-        Mpris.setPosition(bookPosition)
-        Mpris.setCanSeek(player.seekable)
-        Mpris.setCanPause(player.playbackState === MediaPlayer.PlayingState)
-        Mpris.setCanPlay(player.playbackState !== MediaPlayer.PlayingState)
+        if (Qt.platform.os !== "android") {
+            Mpris.setPlaybackStatus(status)
+            Mpris.setPosition(bookPosition)
+            Mpris.setCanSeek(player.seekable)
+            Mpris.setCanPause(player.playbackState === MediaPlayer.PlayingState)
+            Mpris.setCanPlay(player.playbackState !== MediaPlayer.PlayingState)
+        }
     }
 
     MediaPlayer {
@@ -273,7 +279,7 @@ Item {
     }
 
     Connections {
-        target: Mpris
+        target: Qt.platform.os === "android" ? null : Mpris
         function onPlayRequested() { root.resetActivityTimer(); player.play() }
         function onPauseRequested() { root.resetActivityTimer(); player.pause() }
         function onPlayPauseRequested() { root.resetActivityTimer(); player.playing ? player.pause() : player.play() }
