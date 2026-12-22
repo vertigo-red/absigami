@@ -106,6 +106,7 @@ jobs:
       - name: Verify debug APK
         run: |
           cp build-android/android-build/build/outputs/apk/debug/*.apk absigami-arm64-v8a-debug.apk
+          unzip -tq absigami-arm64-v8a-debug.apk lib/arm64-v8a/libomp.so
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify absigami-arm64-v8a-debug.apk
 
       - uses: actions/upload-artifact@v7
@@ -124,15 +125,16 @@ jobs:
           image="system-images;android-34;google_apis;x86_64"
           sdkmanager "emulator" "$image"
           echo no | avdmanager create avd -n test -k "$image" -d pixel_5
-          emulator -avd test -no-window -gpu swiftshader_indirect -no-audio -no-snapshot > emulator.log 2>&1 &
-          trap 'tail emulator.log; adb logcat -d | grep -Ei "absigami|qt[.:]|qml|fatal|linker" | tail -100' ERR
+          adb start-server
+          emulator -avd test -no-window -gpu swiftshader -no-audio -no-snapshot > emulator.log 2>&1 &
+          trap 'tail emulator.log; timeout 10 adb logcat -d | grep -Ei "absigami|qt[.:]|qml|fatal|linker" | tail -100' ERR
           timeout 180 adb wait-for-device
           timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
           adb shell input keyevent 82
           adb shell getprop ro.product.cpu.abilist
-          adb install absigami-arm64-v8a-debug.apk
+          timeout 90 adb install absigami-arm64-v8a-debug.apk
           adb logcat -c
-          adb shell am start -W -n org.absigami.app/org.qtproject.qt.android.bindings.QtActivity
+          timeout 60 adb shell am start -W -n org.absigami.app/org.qtproject.qt.android.bindings.QtActivity
           sleep 25
           adb exec-out screencap -p > login.png
           adb shell pidof org.absigami.app

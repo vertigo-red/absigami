@@ -118,6 +118,17 @@ if(ANDROID)
     FetchContent_MakeAvailable(android_openssl)
     include("${android_openssl_SOURCE_DIR}/android_openssl.cmake")
     add_android_openssl_libraries(absigami)
+
+    # Kirigami links the NDK OpenMP runtime, which Android does not ship.
+    execute_process(COMMAND "${CMAKE_CXX_COMPILER}" -print-resource-dir
+        OUTPUT_VARIABLE clang_resources OUTPUT_STRIP_TRAILING_WHITESPACE)
+    set(omp_runtime "${clang_resources}/lib/linux/${CMAKE_ANDROID_ARCH}/libomp.so")
+    if(CMAKE_ANDROID_ARCH_ABI STREQUAL "arm64-v8a")
+        set(omp_runtime "${clang_resources}/lib/linux/aarch64/libomp.so")
+    endif()
+    if(EXISTS "${omp_runtime}")
+        set_property(TARGET absigami APPEND PROPERTY QT_ANDROID_EXTRA_LIBS "${omp_runtime}")
+    endif()
 else()
     target_sources(absigami PRIVATE
         src/player/mprisplayer.cpp
