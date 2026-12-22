@@ -275,6 +275,8 @@ Kirigami.ScrollablePage {
 
     Component.onCompleted: {
         uiReady = true
+        if (Qt.platform.os === "android")
+            console.info("Absigami login ready")
         if (!Api.restoringCredentials)
             startServerCheck()
     }

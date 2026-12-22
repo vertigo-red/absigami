@@ -2,9 +2,13 @@
 
 #include "singleinstance.h"
 
+#ifdef Q_OS_ANDROID
+#include <QDesktopServices>
+#else
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QStandardPaths>
+#endif
 #include <QUrl>
 
 static QString normalizedCallbackUrl(const QString &input) {
@@ -52,17 +56,31 @@ QString findCallbackUrl(const QStringList &arguments) {
     return QString();
 }
 
+#ifdef Q_OS_ANDROID
+SingleInstance::SingleInstance(const QStringList &, QObject *parent)
+    : QObject(parent) {
+    QDesktopServices::setUrlHandler(QStringLiteral("absigami"), this, "receiveCallback");
+}
+
+SingleInstance::~SingleInstance() {
+    QDesktopServices::unsetUrlHandler(QStringLiteral("absigami"));
+}
+
+void SingleInstance::receiveCallback(const QUrl &url) {
+    if (url.host() == QStringLiteral("oauth"))
+        emit urlReceived(url.toString(QUrl::FullyEncoded));
+}
+#else
+SingleInstance::~SingleInstance() {
+    delete m_lockFile;
+}
+
 SingleInstance::SingleInstance(const QStringList &arguments,
                                QObject *parent)
     : QObject(parent)
     , m_lockFile(new QLockFile(
           QStandardPaths::writableLocation(QStandardPaths::TempLocation)
           + QStringLiteral("/absigami.lock"))) {
-#ifdef Q_OS_ANDROID
-    // Android routes new intents to the existing activity.
-    m_isPrimary = true;
-    return;
-#endif
     m_isPrimary = m_lockFile->tryLock(100);
 
     const QString callbackUrl = findCallbackUrl(arguments);
@@ -103,3 +121,4 @@ SingleInstance::SingleInstance(const QStringList &arguments,
             });
     }
 }
+#endif

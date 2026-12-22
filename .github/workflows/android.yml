@@ -51,7 +51,7 @@ jobs:
           echo "QT_HOST_PATH=$RUNNER_TEMP/Qt/$QT_VERSION/gcc_64" >> "$GITHUB_ENV"
           echo "QT_ANDROID=$RUNNER_TEMP/Qt/$QT_VERSION/android_arm64_v8a" >> "$GITHUB_ENV"
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends libegl1 libgl1 libxkbcommon0 libfontconfig1
+          sudo apt-get install -y --no-install-recommends acl libegl1 libgl1 libxkbcommon0 libfontconfig1
 
       - name: Install host and Android Qt
         if: steps.deps.outputs.cache-hit != 'true'
@@ -96,6 +96,8 @@ jobs:
 
       - name: Build Absigami
         run: |
+          # KDE installs its QML modules in lib/qml, Qt's deployment scanner uses qml.
+          cp -a "$QT_ANDROID/lib/qml/." "$QT_ANDROID/qml/"
           "$QT_ANDROID/bin/qt-cmake" -G "Unix Makefiles" -S . -B build-android -DQT_HOST_PATH="$QT_HOST_PATH" \
             -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DECM_DIR="$RUNNER_TEMP/ecm/share/ECM/cmake" \
             -DCMAKE_BUILD_TYPE=Debug -DQT_ANDROID_COMPILE_SDK_VERSION=35
@@ -111,4 +113,37 @@ jobs:
           path: absigami-arm64-v8a-debug.apk
           archive: false
           if-no-files-found: error
+          retention-days: 7
+
+      - name: Launch the ARM64 APK on Android 14
+        timeout-minutes: 12
+        run: |
+          set -eo pipefail
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          image="system-images;android-34;google_apis;x86_64"
+          sdkmanager "emulator" "$image"
+          echo no | avdmanager create avd -n test -k "$image" -d pixel_5
+          emulator -avd test -no-window -gpu swiftshader_indirect -no-audio -no-snapshot > emulator.log 2>&1 &
+          trap 'tail emulator.log; adb logcat -d | grep -Ei "absigami|qt[.:]|qml|fatal|linker" | tail -100' ERR
+          timeout 180 adb wait-for-device
+          timeout 240 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 2; done'
+          adb shell input keyevent 82
+          adb shell getprop ro.product.cpu.abilist
+          adb install absigami-arm64-v8a-debug.apk
+          adb logcat -c
+          adb shell am start -W -n org.absigami.app/org.qtproject.qt.android.bindings.QtActivity
+          sleep 25
+          adb exec-out screencap -p > login.png
+          adb shell pidof org.absigami.app
+          adb logcat -d > startup.log
+          grep -F 'Absigami login ready' startup.log
+          adb shell dumpsys activity activities | grep -E 'ResumedActivity.*org.absigami.app'
+          adb emu kill
+
+      - uses: actions/upload-artifact@v7
+        if: always() && hashFiles('login.png') != ''
+        with:
+          path: login.png
+          archive: false
           retention-days: 7

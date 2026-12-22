@@ -4,6 +4,9 @@
 
 #include <QObject>
 #include <QLockFile>
+#ifdef Q_OS_ANDROID
+#include <QUrl>
+#endif
 #include <QStringList>
 
 QString findCallbackUrl(const QStringList &arguments);
@@ -15,7 +18,7 @@ class SingleInstance : public QObject {
  public:
     explicit SingleInstance(const QStringList &arguments,
                             QObject *parent = nullptr);
-    ~SingleInstance() override { delete m_lockFile; }
+    ~SingleInstance() override;
 
     bool isPrimary() const { return m_isPrimary; }
 
@@ -24,6 +27,10 @@ class SingleInstance : public QObject {
     void urlReceived(const QString &url);
 
  private:
+#ifdef Q_OS_ANDROID
+    Q_INVOKABLE void receiveCallback(const QUrl &url);
+#else
     QLockFile *m_lockFile;
+#endif
     bool m_isPrimary = true;
 };

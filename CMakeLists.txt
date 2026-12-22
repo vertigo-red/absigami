@@ -24,7 +24,10 @@ find_package(KF6Kirigami REQUIRED)
 
 find_package(KF6Archive REQUIRED)
 
-find_package(Qt6LinguistTools)
+if(ANDROID)
+    set(Qt6LinguistTools_DIR "${QT_HOST_PATH}/lib/cmake/Qt6LinguistTools")
+endif()
+find_package(Qt6LinguistTools REQUIRED)
 
 qt_standard_project_setup()
 qt_policy(SET QTP0001 NEW)
@@ -104,6 +107,9 @@ if(ANDROID)
         QT_ANDROID_MIN_SDK_VERSION 28
         QT_ANDROID_TARGET_SDK_VERSION 35
     )
+    if(POLICY CMP0135)
+        cmake_policy(SET CMP0135 NEW)
+    endif()
     include(FetchContent)
     FetchContent_Declare(android_openssl
         URL https://github.com/KDAB/android_openssl/archive/b71f1470962019bd89534a2919f5925f93bc5779.zip
