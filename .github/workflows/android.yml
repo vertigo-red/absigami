@@ -1,0 +1,85 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master, main, develop]
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    name: Debug APK (arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      QT_VERSION: '6.8.3'
+      KF_VERSION: '6.15.0'
+      NDK_VERSION: '26.1.10909125'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK and NDK
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;$NDK_VERSION"
+          for var in ANDROID_NDK ANDROID_NDK_ROOT ANDROID_NDK_HOME; do
+            echo "$var=$ANDROID_HOME/ndk/$NDK_VERSION" >> "$GITHUB_ENV"
+          done
+
+      - name: Install host and Android Qt
+        run: |
+          python3 -m venv "$RUNNER_TEMP/aqt"
+          source "$RUNNER_TEMP/aqt/bin/activate"
+          pip install aqtinstall==3.2.1
+          aqt install-qt linux desktop "$QT_VERSION" linux_gcc_64 -O "$RUNNER_TEMP/Qt" -m qtshadertools
+          aqt install-qt linux android "$QT_VERSION" android_arm64_v8a -O "$RUNNER_TEMP/Qt" \
+            -m qtshadertools qtmultimedia qtpdf
+          echo "QT_HOST_PATH=$RUNNER_TEMP/Qt/$QT_VERSION/gcc_64" >> "$GITHUB_ENV"
+          echo "QT_ANDROID=$RUNNER_TEMP/Qt/$QT_VERSION/android_arm64_v8a" >> "$GITHUB_ENV"
+
+      - name: Install KDE build tools
+        working-directory: ${{ runner.temp }}
+        run: |
+          for dep in extra-cmake-modules karchive kirigami; do
+            git clone --depth 1 --branch "v$KF_VERSION" "https://github.com/KDE/$dep.git"
+          done
+          cmake -S extra-cmake-modules -B ecm-build -G "Unix Makefiles" \
+            -DBUILD_TESTING=OFF -DCMAKE_INSTALL_PREFIX="$RUNNER_TEMP/ecm"
+          make -C ecm-build install
+
+      - name: Cross-compile KArchive, Kirigami and Absigami
+        run: |
+          configure_android() {
+            "$QT_ANDROID/bin/qt-cmake" -G "Unix Makefiles" -DQT_HOST_PATH="$QT_HOST_PATH" \
+              -DANDROID_ABI=arm64-v8a -DANDROID_PLATFORM=android-28 -DECM_DIR="$RUNNER_TEMP/ecm/share/ECM/cmake" \
+              -DCMAKE_INSTALL_PREFIX="$QT_ANDROID" -DBUILD_TESTING=OFF "$@"
+          }
+          configure_android -S "$RUNNER_TEMP/karchive" -B archive-build -DWITH_BZIP2=OFF \
+            -DWITH_LIBLZMA=OFF -DWITH_OPENSSL=OFF -DWITH_LIBZSTD=OFF
+          make -C archive-build -j2 install
+          configure_android -S "$RUNNER_TEMP/kirigami" -B kirigami-build -DDESKTOP_ENABLED=OFF -DUSE_DBUS=OFF
+          make -C kirigami-build -j2 install
+          configure_android -S . -B build-android -DCMAKE_BUILD_TYPE=Debug -DQT_ANDROID_COMPILE_SDK_VERSION=35
+          make -C build-android -j2 apk
+
+      - name: Verify debug APK
+        run: |
+          cp build-android/android-build/build/outputs/apk/debug/*.apk absigami-arm64-v8a-debug.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify absigami-arm64-v8a-debug.apk
+
+      - uses: actions/upload-artifact@v7
+        with:
+          path: absigami-arm64-v8a-debug.apk
+          archive: false
+          if-no-files-found: error
+          retention-days: 7
